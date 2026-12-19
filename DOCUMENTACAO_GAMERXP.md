@@ -344,12 +344,12 @@ gamerxp/
 - [x] **[F0.5]** Configurar `opencode.json` e os 7 subagentes em `.opencode/agents/` com protocolo obrigatório de leitura/handoff pela Seção 7.
 - [x] **[F0.6]** Atualizar `DOCUMENTACAO_GAMERXP.md` (Seções 1, 4 e 7), gerar `PASSO_A_PASSO_PRODUCAO.md` e realizar commit inicial local.
 
-#### Fase 1 — Base Electron + React + Tailwind + SQLite (`sql.js`)
-- [ ] **[F1.1]** Criar contratos/tipos compartilhados em `src/shared/types.ts` e canais IPC em `src/shared/ipc.ts` (estações, sessões, incidentes, fila de alertas e estado do HUD).
-- [ ] **[F1.2]** Criar `src/preload/index.ts` e `src/preload/index.d.ts` com `contextBridge` seguro (`contextIsolation: true`, `nodeIntegration: false`).
-- [ ] **[F1.3]** Implementar `src/main/db.ts` usando **`sql.js` (WASM)** com persistência automática em arquivo no `userData` + backup JSON (`stations`, `sessions`, `incidents`, `hud_presets`, `hud_match_history`, `app_settings`).
-- [ ] **[F1.4]** Criar entrypoints `src/main/index.ts`, `src/main/ipc.ts` e bootstrap `src/renderer/index.html` + `src/renderer/src/main.tsx` + `src/renderer/src/index.css` (Tailwind v4).
-- [ ] **[F1.5]** Criar shell de navegação `Dashboard.tsx` com as abas **Gestão de Tempo**, **Corujão (HUD)**, **Estações** e **Histórico / Incidentes**, validar `typecheck` + `build` + revisão `@reviewer`.
+#### Fase 1 — Base Electron + React + Tailwind + SQLite (`sql.js`) ✅
+- [x] **[F1.1]** Criar contratos/tipos compartilhados em `src/shared/types.ts` e canais IPC em `src/shared/ipc.ts` (estações, sessões, incidentes, fila de alertas e estado do HUD).
+- [x] **[F1.2]** Criar `src/preload/index.ts` e `src/preload/index.d.ts` com `contextBridge` seguro (`contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`).
+- [x] **[F1.3]** Implementar `src/main/db.ts` usando **`sql.js` (WASM)** com persistência automática atômica em arquivo no `userData`, `transaction()` com rollback e backup JSON (`stations`, `sessions`, `incidents`, `hud_presets`, `hud_match_history`, `app_settings`).
+- [x] **[F1.4]** Criar entrypoints `src/main/index.ts`, `src/main/ipc.ts` e bootstrap `src/renderer/index.html` + `src/renderer/src/main.tsx` + `src/renderer/src/index.css` (Tailwind v4).
+- [x] **[F1.5]** Criar shell de navegação `Dashboard.tsx` com as abas **Gestão de Tempo**, **Corujão (HUD)**, **Estações** e **Histórico / Incidentes**, validar `typecheck` + `test` + `build` + revisão `@reviewer`.
 
 #### Fase 2 — Gestão de Tempo + Alerta Persistente + Botão de Incidente
 - [ ] **[F2.1]** Implementar CRUD completo de estações (`pc`, `console`, `vr`, `kart_kard`) na aba Estações + seed inicial editável.
@@ -498,7 +498,7 @@ Todos os 10 IDs abaixo foram **verificados diretamente nesta máquina** via `ope
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "default_agent": "plan",
+  "default_agent": "build",
   "model": "opencode/deepseek-v4.1-flash-free",
   "small_model": "opencode/hy4-flash-free",
   "agents": {
@@ -694,3 +694,28 @@ Em vez de pedir tudo na mesma conversa (o que explode o contexto):
   5. **Sem admin e sem GitHub:** nunca rodar instaladores que exijam UAC e nunca adicionar `git remote`.
   6. **Decisões em aberto da Seção 6:** `"o kard"` (Kart/Simulador vs Cartão/Kard), comportamento padrão do Botão de Incidente e servidor opcional do OBS Studio ainda aguardam confirmação do dono antes de finalizar F2/F5.
 - **Próxima etapa sugerida:** `[F1.1]` — criar `src/shared/types.ts` e `src/shared/ipc.ts` (delegar a `@builder-core`).
+
+### #002 — Base Completa da Fase 1: Electron + React + Tailwind v4 + `sql.js` + IPC + Dashboard (`F1.1`–`F1.5`)
+- **Data/Hora:** 2026-12-19 20:20 (-03:00)
+- **Agente / Modelo:** Orquestrador + subagentes OpenCode (`subq-savant-1.4-free` em `F1.1`/`F1.2`/`F1.4-main`, `deepseek-v4.1-flash-free` em `F1.3` e `F1-review`, `hy4-flash-free` em `F1.4-renderer`/`F1.5`)
+- **Etapas concluídas (Seção 4):** `[F1.1]`, `[F1.2]`, `[F1.3]`, `[F1.4]`, `[F1.5]`
+- **Arquivos criados/alterados:**
+  - `src/shared/types.ts`, `src/shared/ipc.ts`, `vitest.config.ts`, `tsconfig.node.json` (`@shared/*`), `opencode.json` (`default_agent: "build"`), `electron-builder.yml` (limpeza de `files` duplicados)
+  - `src/preload/index.ts`, `src/preload/index.d.ts` (`window.gamerxp` via `contextBridge`)
+  - `src/main/db.ts`, `src/main/__tests__/db.test.ts`, `src/main/ipc.ts`, `src/main/index.ts`
+  - `src/renderer/index.html`, `src/renderer/src/{main.tsx,index.css,App.tsx}`, `src/renderer/src/lib/cn.ts`, `src/renderer/src/routes/{Dashboard.tsx,AlertModal.tsx,HudOutput.tsx}`
+- **Contratos / Interfaces / Schemas afetados:**
+  - **27 canais** em `IPC_CHANNELS` (**24 handlers invoke** no Main + **3 eventos push** com unsubscribe) e interface `GamerXpApi` 1:1 entre `shared`, `preload` e `main`.
+  - `GamerXpDatabase` (`sql.js` WASM puro, sem `better-sqlite3`): 6 tabelas + seed automático de 10 estações + `transaction()` atômica com rollback + backup JSON automático.
+- **Validação executada:**
+  - `npm.cmd run typecheck` → exit `0` (`tsconfig.node.json` + `tsconfig.web.json`)
+  - `npm.cmd run test` → **8/8 testes passando** em `src/main/__tests__/db.test.ts` (inclui rollback de `transaction()`)
+  - `npm.cmd run build` → `out/main/index.js` (`31,32 kB`), `out/preload/index.js` (`3,92 kB`), `out/renderer/index.html` (`0,48 kB`), CSS (`35,12 kB`), JS (`808,02 kB`)
+  - Verificação de assets no bundle: `./assets/games/valorant/logo.svg` presente (`True`) e `"/assets/games/` ausente (`False`)
+  - **Revisão independente (`F1-review` — `deepseek-v4.1-flash-free`):** `APROVADO COM RESSALVAS`; aplicados ajustes: caminhos `./assets/games/...` (compatível com `loadFile` no `.exe`), `transaction()` em `applyIncident`, guards de `pause`/`resume`/`station_swap`/`finished`/`addMs <= 0`, `extendSession` de `expired_unacked` a partir de `Date.now()`, `ackAlert` resolvendo sessão antes de remover da fila, `activeSessionsCount` filtrando `status === 'active'`, cap de 100 e no-op guard no Undo do HUD, stubs de janela HUD retornando `ok: false`, `app.requestSingleInstanceLock()`, `sandbox: true`, `will-navigate` deny, CSP em produção e remoção de entradas redundantes em `electron-builder.yml`.
+- **Avisos para o próximo agente:**
+  1. **`opencode.json` usa `"default_agent": "build"`** — anteriormente `"plan"` bloqueou o primeiro worker delegado em modo somente leitura. Workers de revisão (`role: "review"`) devem sempre receber instrução explícita de não editar arquivos.
+  2. **Assets em `src/renderer/**`:** sempre use **`./assets/...`** (nunca `/assets/...`) para funcionar corretamente sob `file://` após empacotamento `dist:win`.
+  3. **Pendências conscientes para F2/F3 (da revisão `F1-review`):** (a) implementar restauração automática a partir do `backupPath` JSON caso `gamerxp.sqlite` corrompa; (b) conectar `onSessionsTick` + formatação de segundos abaixo de `1 min` no `Dashboard`; (c) remover os casts locais redundantes de `window.gamerxp` quando editar as rotas em F2/F3; (d) substituir os stubs `ok: false` de janela HUD (`HUD_IDENTIFY_DISPLAYS`, `HUD_OPEN_WINDOW`, `HUD_CLOSE_WINDOW`) na F3; (e) `vitest.config.ts` ainda não entra no `include` de `tsconfig.node.json`.
+  4. **Decisões em aberto da Seção 6 (para F2):** confirmar significado de `"o kard"` e se o padrão do Botão de Incidente deve ser **Repor 100% do tempo inicial**.
+- **Próxima etapa sugerida:** `[F2.1]` — CRUD completo de estações e início da Fase 2 (`timerEngine.ts`, `alertWindow.ts`, `TimeTab.tsx`, `IncidentModal.tsx`).

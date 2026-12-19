@@ -1,0 +1,235 @@
+// Contratos compartilhados entre main, preload e renderer do GamerXP.
+
+// ---------------------------------------------------------------------------
+// Estações
+// ---------------------------------------------------------------------------
+
+export type StationCategory = 'pc' | 'console' | 'vr' | 'kart_kard'
+
+export interface Station {
+  id: string
+  name: string
+  category: StationCategory
+  active: boolean
+  createdAt: number
+  updatedAt: number
+}
+
+export interface CreateStationInput {
+  name: string
+  category: StationCategory
+  active?: boolean
+}
+
+export interface UpdateStationInput {
+  id: string
+  name?: string
+  category?: StationCategory
+  active?: boolean
+}
+
+// ---------------------------------------------------------------------------
+// Sessões de clientes
+// ---------------------------------------------------------------------------
+
+export type SessionStatus = 'active' | 'paused_incident' | 'expired_unacked' | 'finished'
+
+export interface ClientSession {
+  id: string
+  customerName: string
+  stationId: string
+  originalStartedAt: number
+  startedAt: number
+  initialDurationMs: number
+  expectedEndAt: number
+  pausedRemainingMs: number | null
+  status: SessionStatus
+  notes: string | null
+}
+
+export interface CreateSessionInput {
+  customerName: string
+  stationId: string
+  durationMs: number
+  notes?: string | null
+}
+
+export interface ExtendSessionInput {
+  sessionId: string
+  addMs: number
+}
+
+// ---------------------------------------------------------------------------
+// Incidentes
+// ---------------------------------------------------------------------------
+
+export type IncidentAction =
+  | 'reset_initial_time'
+  | 'pause'
+  | 'resume'
+  | 'station_swap'
+  | 'bonus_time'
+
+export interface IncidentLog {
+  id: string
+  sessionId: string
+  action: IncidentAction
+  reason: string
+  previousStationId: string | null
+  newStationId: string | null
+  bonusMs: number | null
+  createdAt: number
+}
+
+export interface CreateIncidentInput {
+  sessionId: string
+  action: IncidentAction
+  reason: string
+  newStationId?: string | null
+  bonusMs?: number | null
+}
+
+// ---------------------------------------------------------------------------
+// Fila de alertas (corujão)
+// ---------------------------------------------------------------------------
+
+export interface AlertQueueItem {
+  sessionId: string
+  customerName: string
+  stationId: string
+  stationName: string
+  stationCategory: StationCategory
+  expectedEndAt: number
+  expiredSinceMs: number
+}
+
+export interface AckAlertInput {
+  sessionId: string
+  resolution: 'finish' | 'extend'
+  addMs?: number
+}
+
+// ---------------------------------------------------------------------------
+// HUD de transmissão
+// ---------------------------------------------------------------------------
+
+export type GameTemplateId =
+  | 'valorant'
+  | 'cs2'
+  | 'lol'
+  | 'rocket-league'
+  | 'r6'
+  | 'eafc'
+  | 'fighting'
+  | 'generic'
+
+export type ValorantRoundWinType =
+  | 'elimination'
+  | 'spike_detonated'
+  | 'spike_defused'
+  | 'time_expired'
+
+export interface RoundHistoryEntry {
+  roundNumber: number
+  winner: 'A' | 'B'
+  winnerSide: string
+  winType: string
+}
+
+export interface HudTeam {
+  name: string
+  tag: string
+  color: string
+  logoUrl: string | null
+  score: number
+  seriesScore: number
+  side?: string
+}
+
+export type SeriesFormat = 'BO1' | 'BO3' | 'BO5' | 'FT2' | 'FT3'
+
+export interface HudState {
+  templateId: GameTemplateId
+  tournamentName: string
+  seriesFormat: SeriesFormat
+  currentMap: string
+  teamA: HudTeam
+  teamB: HudTeam
+  rounds: RoundHistoryEntry[]
+  currentRound: number
+  isOvertime: boolean
+  clockSeconds: number
+  clockRunning: boolean
+  extra: Record<string, unknown>
+  updatedAt: number
+}
+
+export type HudAction =
+  | { type: 'SET_TEMPLATE'; templateId: GameTemplateId; currentMap?: string }
+  | { type: 'UPDATE_TEAMS'; teamA?: Partial<HudTeam>; teamB?: Partial<HudTeam> }
+  | {
+      type: 'UPDATE_MATCH'
+      tournamentName?: string
+      seriesFormat?: SeriesFormat
+      currentMap?: string
+      isOvertime?: boolean
+      clockSeconds?: number
+      clockRunning?: boolean
+      extra?: Record<string, unknown>
+    }
+  | { type: 'ADD_ROUND'; winner: 'A' | 'B'; winnerSide?: string; winType: string }
+  | { type: 'UNDO_ROUND' }
+  | { type: 'SWAP_SIDES' }
+  | { type: 'RESET_MATCH' }
+  | { type: 'LOAD_STATE'; state: HudState }
+
+export interface HudPreset {
+  id: string
+  name: string
+  templateId: GameTemplateId
+  state: HudState
+  createdAt: number
+  updatedAt: number
+}
+
+export interface SaveHudPresetInput {
+  id?: string
+  name: string
+  templateId: GameTemplateId
+  state: HudState
+}
+
+// ---------------------------------------------------------------------------
+// Monitores e janela HUD
+// ---------------------------------------------------------------------------
+
+export interface DisplayInfo {
+  id: number
+  label: string
+  bounds: { x: number; y: number; width: number; height: number }
+  isPrimary: boolean
+}
+
+// ---------------------------------------------------------------------------
+// Dashboard e saúde do app
+// ---------------------------------------------------------------------------
+
+export type DashboardTab = 'time' | 'corujao' | 'stations' | 'history'
+
+export interface AppHealthInfo {
+  appVersion: string
+  electronVersion: string
+  dbPath: string
+  stationsCount: number
+  activeSessionsCount: number
+  displaysCount: number
+}
+
+// ---------------------------------------------------------------------------
+// Eventos push (main -> renderer)
+// ---------------------------------------------------------------------------
+
+export interface SessionsTickPayload {
+  sessions: ClientSession[]
+  serverTime: number
+}

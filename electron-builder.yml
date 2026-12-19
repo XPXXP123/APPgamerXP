@@ -5,9 +5,7 @@ directories:
   output: release
 files:
   - out/**/*
-  - public/**/*
   - package.json
-  - node_modules/sql.js/dist/sql-wasm.wasm
 asarUnpack:
   - node_modules/sql.js/dist/sql-wasm.wasm
 win:

@@ -78,15 +78,15 @@ Sempre que for executar ou explicar um passo, consulte a seção exata no docume
 
 ---
 
-### Fase 1 — Base Electron + React + Tailwind + SQLite (`sql.js`) ⬜
+### Fase 1 — Base Electron + React + Tailwind + SQLite (`sql.js`) ✅ *(CONCLUÍDA)*
 
-| ID | Tarefa | Explicação em `DOCUMENTACAO_GAMERXP.md` | Subagente (Fallback) | Arquivos Exclusivos | Validação Local |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **F1.1** | Criar tipos compartilhados e contratos IPC | Seções **3.1**, **3.2** e **2.5** | `@builder-core` (`deepseek-v4.1-flash-free`) | `src/shared/types.ts`, `src/shared/ipc.ts` | `npm.cmd run typecheck` |
-| **F1.2** | Criar bridge segura `preload` | Seções **2.2** e **2.5** | `@builder-core` (`deepseek-v4.1-flash-free`) | `src/preload/index.ts`, `src/preload/index.d.ts` | `npm.cmd run typecheck` (checar `contextIsolation: true`) |
-| **F1.3** | Implementar banco SQLite em `sql.js` (WASM) + backup JSON | Seções **2.2**, **2.4** e **3.1** | `@builder-core` (`deepseek-v4.1-flash-free`) | `src/main/db.ts` | Teste unitário Vitest criando/lendo `stations`, `sessions`, `incidents` |
-| **F1.4** | Entrypoints Main, IPC e Renderer (Tailwind v4) | Seções **2.2** e **4** | `@builder-core` (`big-pickle`) | `src/main/index.ts`, `src/main/ipc.ts`, `src/renderer/index.html`, `src/renderer/src/main.tsx`, `src/renderer/src/index.css` | `npm.cmd run build` sem erros |
-| **F1.5** | Shell `Dashboard.tsx` (4 abas) + revisão da Fase 1 | Seções **3.1**, **3.2** e **4** | `@builder-ui` (`iceman-free`) → `@reviewer` (`big-pickle`) | `src/renderer/src/routes/Dashboard.tsx`, `src/renderer/src/App.tsx` | `npm.cmd run dev` abrindo janela com 4 abas + diff aprovado pelo `@reviewer` |
+| ID | Status | Tarefa | Explicação em `DOCUMENTACAO_GAMERXP.md` | Resultado Verificado |
+| :--- | :--- | :--- | :--- | :--- |
+| **F1.1** | ✅ | Criar tipos compartilhados e contratos IPC | Seções **3.1**, **3.2** e **2.5** | `src/shared/types.ts`, `src/shared/ipc.ts` (27 canais / 24 invokes + 3 eventos), `vitest.config.ts` |
+| **F1.2** | ✅ | Criar bridge segura `preload` | Seções **2.2** e **2.5** | `src/preload/index.ts`, `src/preload/index.d.ts` (`contextBridge`, `sandbox: true`, 1:1 com `GamerXpApi`) |
+| **F1.3** | ✅ | Implementar banco SQLite em `sql.js` (WASM) + backup JSON | Seções **2.2**, **2.4** e **3.1** | `src/main/db.ts` (6 tabelas, seed 10 estações, `transaction()` atômica) + **8/8 testes Vitest** |
+| **F1.4** | ✅ | Entrypoints Main, IPC e Renderer (Tailwind v4) | Seções **2.2** e **4** | `src/main/{index,ipc}.ts` (single-instance lock, CSP, `will-navigate`, guards de domínio) + `src/renderer/**` |
+| **F1.5** | ✅ | Shell `Dashboard.tsx` (4 abas) + revisão da Fase 1 | Seções **3.1**, **3.2** e **4** | `Dashboard.tsx` (paths `./assets/`), `AlertModal.tsx`, `HudOutput.tsx`, `build` + `F1-review` aplicados |
 
 ---
 
