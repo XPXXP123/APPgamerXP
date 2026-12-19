@@ -1,0 +1,24 @@
+appId: com.gamerxp.lanhouse
+productName: GamerXP
+directories:
+  buildResources: build
+  output: release
+files:
+  - out/**/*
+  - public/**/*
+  - package.json
+  - node_modules/sql.js/dist/sql-wasm.wasm
+asarUnpack:
+  - node_modules/sql.js/dist/sql-wasm.wasm
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: GamerXP
+publish: null

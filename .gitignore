@@ -1,0 +1,20 @@
+# Dependências e artefatos de build locais
+node_modules/
+out/
+dist/
+release/
+
+# Bancos de dados e backups locais
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.db
+user-data/
+
+# Logs e sistema
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.env
+.env.local

@@ -1,0 +1,337 @@
+{
+  "generatedAt": "2026-12-19T22:42:43.578Z",
+  "totalFiles": 66,
+  "totalBytes": 991591,
+  "files": [
+    {
+      "path": "/assets/games/cs2/logo.svg",
+      "category": "game:cs2",
+      "bytes": 354
+    },
+    {
+      "path": "/assets/games/cs2/maps.json",
+      "category": "game:cs2",
+      "bytes": 672
+    },
+    {
+      "path": "/assets/games/cs2/round-bomb-defused.svg",
+      "category": "game:cs2",
+      "bytes": 394
+    },
+    {
+      "path": "/assets/games/cs2/round-bomb-exploded.svg",
+      "category": "game:cs2",
+      "bytes": 598
+    },
+    {
+      "path": "/assets/games/cs2/round-elimination.svg",
+      "category": "game:cs2",
+      "bytes": 472
+    },
+    {
+      "path": "/assets/games/cs2/round-time-expired.svg",
+      "category": "game:cs2",
+      "bytes": 315
+    },
+    {
+      "path": "/assets/games/cs2/side-ct.svg",
+      "category": "game:cs2",
+      "bytes": 370
+    },
+    {
+      "path": "/assets/games/cs2/side-t.svg",
+      "category": "game:cs2",
+      "bytes": 370
+    },
+    {
+      "path": "/assets/games/eafc/ball.svg",
+      "category": "game:eafc",
+      "bytes": 251
+    },
+    {
+      "path": "/assets/games/eafc/card-red.svg",
+      "category": "game:eafc",
+      "bytes": 234
+    },
+    {
+      "path": "/assets/games/eafc/card-yellow.svg",
+      "category": "game:eafc",
+      "bytes": 234
+    },
+    {
+      "path": "/assets/games/eafc/logo.svg",
+      "category": "game:eafc",
+      "bytes": 350
+    },
+    {
+      "path": "/assets/games/eafc/whistle.svg",
+      "category": "game:eafc",
+      "bytes": 263
+    },
+    {
+      "path": "/assets/games/fighting/ko.svg",
+      "category": "game:fighting",
+      "bytes": 334
+    },
+    {
+      "path": "/assets/games/fighting/logo.svg",
+      "category": "game:fighting",
+      "bytes": 353
+    },
+    {
+      "path": "/assets/games/fighting/perfect.svg",
+      "category": "game:fighting",
+      "bytes": 333
+    },
+    {
+      "path": "/assets/games/fighting/round-win.svg",
+      "category": "game:fighting",
+      "bytes": 250
+    },
+    {
+      "path": "/assets/games/generic/gamepad.svg",
+      "category": "game:generic",
+      "bytes": 391
+    },
+    {
+      "path": "/assets/games/generic/kart-flag.svg",
+      "category": "game:generic",
+      "bytes": 369
+    },
+    {
+      "path": "/assets/games/generic/pc-station.svg",
+      "category": "game:generic",
+      "bytes": 294
+    },
+    {
+      "path": "/assets/games/generic/trophy.svg",
+      "category": "game:generic",
+      "bytes": 329
+    },
+    {
+      "path": "/assets/games/generic/vr-headset.svg",
+      "category": "game:generic",
+      "bytes": 373
+    },
+    {
+      "path": "/assets/games/lol/baron.svg",
+      "category": "game:lol",
+      "bytes": 363
+    },
+    {
+      "path": "/assets/games/lol/ddragon-meta.json",
+      "category": "game:lol",
+      "bytes": 125
+    },
+    {
+      "path": "/assets/games/lol/dragon-chemtech.svg",
+      "category": "game:lol",
+      "bytes": 324
+    },
+    {
+      "path": "/assets/games/lol/dragon-cloud.svg",
+      "category": "game:lol",
+      "bytes": 224
+    },
+    {
+      "path": "/assets/games/lol/dragon-elder.svg",
+      "category": "game:lol",
+      "bytes": 291
+    },
+    {
+      "path": "/assets/games/lol/dragon-hextech.svg",
+      "category": "game:lol",
+      "bytes": 255
+    },
+    {
+      "path": "/assets/games/lol/dragon-infernal.svg",
+      "category": "game:lol",
+      "bytes": 250
+    },
+    {
+      "path": "/assets/games/lol/dragon-mountain.svg",
+      "category": "game:lol",
+      "bytes": 223
+    },
+    {
+      "path": "/assets/games/lol/dragon-ocean.svg",
+      "category": "game:lol",
+      "bytes": 313
+    },
+    {
+      "path": "/assets/games/lol/herald.svg",
+      "category": "game:lol",
+      "bytes": 243
+    },
+    {
+      "path": "/assets/games/lol/kill.svg",
+      "category": "game:lol",
+      "bytes": 292
+    },
+    {
+      "path": "/assets/games/lol/logo.svg",
+      "category": "game:lol",
+      "bytes": 351
+    },
+    {
+      "path": "/assets/games/lol/tower.svg",
+      "category": "game:lol",
+      "bytes": 244
+    },
+    {
+      "path": "/assets/games/lol/voidgrubs.svg",
+      "category": "game:lol",
+      "bytes": 352
+    },
+    {
+      "path": "/assets/games/r6/logo.svg",
+      "category": "game:r6",
+      "bytes": 353
+    },
+    {
+      "path": "/assets/games/r6/round-defuser-disabled.svg",
+      "category": "game:r6",
+      "bytes": 313
+    },
+    {
+      "path": "/assets/games/r6/round-defuser-planted.svg",
+      "category": "game:r6",
+      "bytes": 289
+    },
+    {
+      "path": "/assets/games/r6/round-elimination.svg",
+      "category": "game:r6",
+      "bytes": 267
+    },
+    {
+      "path": "/assets/games/r6/round-time-expired.svg",
+      "category": "game:r6",
+      "bytes": 266
+    },
+    {
+      "path": "/assets/games/rocket-league/ball.svg",
+      "category": "game:rocket-league",
+      "bytes": 353
+    },
+    {
+      "path": "/assets/games/rocket-league/boost.svg",
+      "category": "game:rocket-league",
+      "bytes": 310
+    },
+    {
+      "path": "/assets/games/rocket-league/goal.svg",
+      "category": "game:rocket-league",
+      "bytes": 293
+    },
+    {
+      "path": "/assets/games/rocket-league/logo.svg",
+      "category": "game:rocket-league",
+      "bytes": 353
+    },
+    {
+      "path": "/assets/games/valorant/logo.svg",
+      "category": "game:valorant",
+      "bytes": 297
+    },
+    {
+      "path": "/assets/games/valorant/maps.json",
+      "category": "game:valorant",
+      "bytes": 2568
+    },
+    {
+      "path": "/assets/games/valorant/maps/abyss.png",
+      "category": "game:valorant",
+      "bytes": 57369
+    },
+    {
+      "path": "/assets/games/valorant/maps/ascent.png",
+      "category": "game:valorant",
+      "bytes": 65494
+    },
+    {
+      "path": "/assets/games/valorant/maps/bind.png",
+      "category": "game:valorant",
+      "bytes": 63826
+    },
+    {
+      "path": "/assets/games/valorant/maps/breeze.png",
+      "category": "game:valorant",
+      "bytes": 58839
+    },
+    {
+      "path": "/assets/games/valorant/maps/corrode.png",
+      "category": "game:valorant",
+      "bytes": 75005
+    },
+    {
+      "path": "/assets/games/valorant/maps/fracture.png",
+      "category": "game:valorant",
+      "bytes": 65859
+    },
+    {
+      "path": "/assets/games/valorant/maps/haven.png",
+      "category": "game:valorant",
+      "bytes": 82442
+    },
+    {
+      "path": "/assets/games/valorant/maps/icebox.png",
+      "category": "game:valorant",
+      "bytes": 70990
+    },
+    {
+      "path": "/assets/games/valorant/maps/lotus.png",
+      "category": "game:valorant",
+      "bytes": 62683
+    },
+    {
+      "path": "/assets/games/valorant/maps/pearl.png",
+      "category": "game:valorant",
+      "bytes": 64660
+    },
+    {
+      "path": "/assets/games/valorant/maps/split.png",
+      "category": "game:valorant",
+      "bytes": 69578
+    },
+    {
+      "path": "/assets/games/valorant/maps/summit.png",
+      "category": "game:valorant",
+      "bytes": 56037
+    },
+    {
+      "path": "/assets/games/valorant/maps/sunset.png",
+      "category": "game:valorant",
+      "bytes": 65259
+    },
+    {
+      "path": "/assets/games/valorant/round-elimination.svg",
+      "category": "game:valorant",
+      "bytes": 361
+    },
+    {
+      "path": "/assets/games/valorant/round-spike-defused.svg",
+      "category": "game:valorant",
+      "bytes": 394
+    },
+    {
+      "path": "/assets/games/valorant/round-spike-detonated.svg",
+      "category": "game:valorant",
+      "bytes": 320
+    },
+    {
+      "path": "/assets/games/valorant/round-time-expired.svg",
+      "category": "game:valorant",
+      "bytes": 312
+    },
+    {
+      "path": "/assets/sounds/alarm-expired.wav",
+      "category": "sounds",
+      "bytes": 88244
+    },
+    {
+      "path": "/assets/sounds/warning-5min.wav",
+      "category": "sounds",
+      "bytes": 26504
+    }
+  ]
+}

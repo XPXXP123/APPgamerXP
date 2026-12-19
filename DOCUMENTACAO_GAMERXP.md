@@ -1,0 +1,696 @@
+# GamerXP — Documentação Mestre, Arquitetura, Passo a Passo e Guia de Subagentes OpenCode
+
+> **Resumo executivo:** Aplicativo desktop **100% local para Windows**, executado **exclusivamente no PC do funcionário** da LAN House (sem instalar cliente nos PCs dos jogadores, consoles, VRs ou Kart/Kard). Reúne dois módulos centrais:
+> 1. **Gestão de Tempo de Clientes** — controle de entrada/saída, alerta **persistente e bloqueante** (não fecha até o funcionário clicar em um botão) e **botão de incidente** para falhas técnicas com reposição do tempo inicial.
+> 2. **Aba Especial "Corujão" (HUD Broadcast)** — painel de controle no monitor do funcionário que envia placar, equipes e histórico de rounds em tempo real para um **monitor auxiliar/TV**, com templates prontos de jogos clássicos (Valorant, CS2, LoL, Rocket League, R6, EA FC, Jogos de Luta e Genérico) e assets offline.
+
+---
+
+## 1. O Que Temos Hoje (Inventário do Workspace e Ambiente)
+
+Atualizado após a conclusão da **Fase 0** em **19/12/2026** — ambiente **100% local para produção, sem GitHub**.
+
+### 1.1. Estado do Workspace
+- **Diretório:** `C:\Users\gamer\OneDrive\Documentos\gamerxp`
+- **Status:** **Pronto para iniciar a Fase 1 (`F1.1`)** — toolchain, dependências npm, assets offline, repositório Git **somente local** (sem `remote`/GitHub) e 7 subagentes OpenCode já configurados.
+
+### 1.2. Ferramentas e Dependências Instaladas (Escopo de Usuário — Sem Admin / UAC)
+| Ferramenta / Pacote | Status | Versão / Caminho Verificado |
+| :--- | :--- | :--- |
+| **Node.js LTS** | ✅ Instalado | `v26.15.1` (`%LOCALAPPDATA%\Programs\nodejs`, no PATH do usuário) |
+| **npm** | ✅ Instalado | `11.21.3` *(no PowerShell, use `npm.cmd` / `npx.cmd`)* |
+| **Git (MinGit portátil)** | ✅ Instalado (local-only) | `2.56.1.windows.2` (`%LOCALAPPDATA%\Programs\Git\cmd`, sem `remote`/GitHub) |
+| **OpenCode CLI** | ✅ Instalado | `C:\Users\gamer\.local\bin\opencode.exe` |
+| **Subagentes OpenCode** | ✅ Configurados | `opencode.json` + 7 arquivos em `.opencode/agents/` (10 modelos free verificados) |
+| **Electron + Toolchain** | ✅ Instalados | `electron` `36.9.5`, `electron-vite` `3.1.0`, `electron-builder` `26.18.0`, `vite` `6.4.6`, `typescript` `5.9.3`, `vitest` `3.2.7`, `esbuild` `0.25.12` |
+| **Stack UI / Dados** | ✅ Instalados | `react` / `react-dom` `19.3.1`, `@vitejs/plugin-react` `4.7.0`, `tailwindcss` / `@tailwindcss/vite` `4.3.5`, `zustand` `5.1.0`, `lucide-react` `0.511.0`, `sql.js` `1.17.0`, `clsx` `2.1.1`, `tailwind-merge` `3.7.3` |
+| **Assets Offline** | ✅ Baixados/Gerados | **66 arquivos (968,4 KB)** em `public/assets/` (`manifest.json`), incluindo 13 mapas PNG do Valorant, metadados LoL Data Dragon `16.24.1`, SVGs dos 8 templates e 2 áudios `.wav` |
+| **winget / WSL / T3 Code** | ✅ Presentes | `winget v1.30.320`, `WSL`, `%LOCALAPPDATA%\Programs\t3code` |
+
+### 1.3. Observações Técnicas do Ambiente Windows Local
+- **Sem elevação de Administrador (`IsAdmin: False`):** Node.js e MinGit foram instalados em `%LOCALAPPDATA%\Programs\` para evitar UAC.
+- **PowerShell ExecutionPolicy:** scripts `.ps1` estão bloqueados neste Windows; sempre invoque **`npm.cmd`** e **`npx.cmd`** nos terminais PowerShell (ou em scripts `.cmd`).
+- **Banco local sem C++ Build Tools:** usamos **`sql.js` `1.17.0`** (SQLite em WebAssembly puro) em vez de `better-sqlite3`, evitando compilar módulos nativos com Visual Studio Build Tools.
+- **Variável `ELECTRON_RUN_AS_NODE`:** alguns ambientes/terminais podem herdar essa variável e fazer `electron.exe` exibir a versão do Node embutido (`v22.19.0`); ao rodar `electron` manualmente, remova `Env:ELECTRON_RUN_AS_NODE` se necessário.
+- **Zero GitHub:** `git remote -v` deve permanecer vazio. Use Git apenas localmente para checkpoints e rollback.
+- *(Opcional)* **VS Code:** pode ser instalado manualmente se desejar editor gráfico (`winget install --id Microsoft.VisualStudioCode -e --source winget`).
+
+---
+
+## 2. Pesquisa de Arquitetura e Melhores Métodos
+
+### 2.1. Framework Desktop: Electron vs Tauri v2 vs Web Pura
+
+Como o app precisa de **janela de alerta acima de qualquer programa** que só fecha após clique e de **controle automático de monitor auxiliar** (sem popups de permissão do navegador), comparamos as três abordagens:
+
+| Critério | **Electron (Recomendado)** | Tauri v2 | Web App + Window Management API |
+| :--- | :--- | :--- | :--- |
+| **Alerta persistente acima de tudo** | ✅ `setAlwaysOnTop(true, 'screen-saver', 1)` + `closable: false` | ✅ Suportado (via API Rust/JS) | ❌ Navegador bloqueia janelas acima de outros apps; Web Notifications somem sozinhas ou são silenciadas pelo "Não Perturbe" do Windows |
+| **Monitor auxiliar (Corujão)** | ✅ `screen.getAllDisplays()` + `BrowserWindow` fullscreen sem moldura, sem pedir permissão | ✅ Suportado, porém com nuances por WebView | ⚠️ `window.getScreenDetails()` exige permissão explícita, gesto de clique e só funciona bem em Chromium |
+| **Curva de stack no projeto** | ✅ **100% TypeScript** (ideal para subagentes free) | ❌ Exige Rust + MSVC Build Tools (não instalados na máquina) | ✅ HTML/TS, mas limitado pelo sandbox |
+| **Acesso local (SQLite, áudio, logos)** | ✅ Nativo e imediato via Node.js | ✅ Via plugins Rust | ❌ Limitado (IndexedDB/File API) |
+| **Renderização consistente** | ✅ Chromium embutido idêntico em qualquer PC | ⚠️ Depende do WebView2 do Windows | ⚠️ Depende do navegador |
+| **Tamanho do instalador (~100 MB)** | Irrelevante (roda **apenas no PC do funcionário**) | ~15–30 MB | Zero instalação |
+
+**Veredito:** **Electron** é a escolha técnica mais segura, rápida de construir e com menos pontos de falha para este cenário.
+
+### 2.2. Stack Recomendada
+- **Shell Desktop:** Electron (criado com `electron-vite` ou Electron Forge + Vite)
+- **Interface (Renderer):** React 19 + TypeScript + Tailwind CSS + componentes Radix UI / `shadcn/ui` + ícones `lucide-react`
+- **Estado no Renderer:** Zustand (leve, simples e ótimo para sincronização de HUD e listas em tempo real)
+- **Fonte Única da Verdade:** **Main Process** do Electron (mantém timers, fila de alertas e estado oficial do Corujão)
+- **Persistência Local:** **SQLite** (`better-sqlite3` — ou `sql.js` caso queira evitar compilação nativa no Windows) + backup automático em JSON em `app.getPath('userData')`
+- **Empacotamento Windows:** `electron-builder` (instalador NSIS `.exe` local)
+
+> **Dica de build no Windows:** Se não quiser instalar Build Tools do Visual Studio para compilar `better-sqlite3`, prefira `sql.js` (SQLite em WebAssembly puro) ou verifique o binário pré-compilado do `better-sqlite3` compatível com a versão do Node/Electron.
+
+### 2.3. Melhor Método para Notificação Persistente (Não Sai Até Clicar)
+
+**Por que notificações nativas do Windows (Toast) NÃO servem:**
+Elas expiram automaticamente após alguns segundos, são facilmente ignoradas na Central de Ações e podem ser silenciadas pelo modo **Não Perturbe / Foco** do Windows.
+
+**Solução Bulletproof (Janela de Alerta Dedicada no Main Process):**
+Quando `Date.now() >= session.expectedEndAt`:
+1. Abrir (ou reutilizar) uma **`BrowserWindow` dedicada de Alerta** com:
+   - `alwaysOnTop: true` e chamada explícita `alertWin.setAlwaysOnTop(true, 'screen-saver', 1)` — garante ficar acima de navegadores, planilhas e apps abertos no PC do funcionário.
+   - `frame: false`, centralizada no monitor **primário** (onde o funcionário trabalha, nunca no monitor auxiliar do Corujão!).
+   - `closable: false` + interceptação de fechamento:
+     ```ts
+     alertWin.on('close', (e) => {
+       if (hasUnacknowledgedAlerts()) {
+         e.preventDefault();
+       }
+     });
+     ```
+   - `mainWin.flashFrame(true)` para piscar na barra de tarefas até que o funcionário dê foco/confirme.
+   - **Alarme sonoro local em loop** (Web Audio API ou `<audio>` com arquivo embutido em `public/assets/sounds/`), com botão **"Silenciar Som"** que **mantém a janela travada na tela** até a confirmação explícita.
+2. **Fila de Alertas (Alert Queue):** Se 3 ou 4 clientes vencerem no mesmo minuto, todos aparecem **empilhados em uma única janela de alerta**, cada um com botões individuais:
+   - **Confirmar / Encerrar Sessão**
+   - **Adicionar Tempo** (`+15 min`, `+30 min`, `+1 h`)
+   - **Registrar Incidente** (caso o atraso tenha sido falha técnica)
+3. **Recuperação pós-reinício:** Ao abrir o app, o Main Process checa sessões no SQLite cujo `expectedEndAt <= Date.now()` e `status !== 'finished'`; se houver alguma, dispara a janela de alerta imediatamente.
+
+### 2.4. Melhor Método para Cronômetros Confiáveis e Botão de Incidente
+
+**Anti-padrão a evitar:** Nunca usar `setInterval(() => seconds--, 1000)` em memória no React. Isso sofre *drift* (atraso acumulado), congela se o Windows suspender ou o PC reiniciar e causa dessincronização entre abas.
+
+**Padrão recomendado (Timestamps Absolutos + SQLite):**
+- Persistir na sessão:
+  - `originalStartedAt` (timestamp ISO/epoch da entrada inicial)
+  - `initialDurationMs` (duração contratada inicialmente pelo cliente, ex.: `3600000` para 1h)
+  - `startedAt` (início do ciclo vigente após eventual reposição)
+  - `expectedEndAt` (timestamp absoluto de término)
+  - `status`: `'active' | 'paused_incident' | 'expired_unacked' | 'finished'`
+  - `pausedRemainingMs` (tempo restante salvo caso esteja pausada por incidente)
+- O Main Process roda um tick leve a cada **500 ms** calculando `remainingMs = expectedEndAt - Date.now()` e notificando o renderer via IPC apenas quando houver mudança de segundo/status.
+
+**Lógica do Botão de Incidente (ao lado de cada cliente ativo):**
+Ao clicar no botão **Incidente**, abre um modal rápido com motivo opcional (ex.: *PC travou*, *queda de energia*, *troca de controle/VR*, *problema no Kart/Kard*) e opções claras:
+1. **Repor Tempo Inicial (Padrão):**
+   - Devolve integralmente a duração inicial contratada (`initialDurationMs`).
+   - Recalcula `startedAt = agora` e `expectedEndAt = agora + initialDurationMs`.
+   - Mantém `originalStartedAt` intacto e grava um registro na tabela `incidents` para auditoria.
+   - Se a sessão estava com alerta vencido na tela, limpa o alerta correspondente automaticamente.
+2. **Pausar por Falha Técnica / Trocar Máquina:**
+   - Salva `pausedRemainingMs = Math.max(0, expectedEndAt - agora)` e altera `status = 'paused_incident'`.
+   - Permite selecionar **outra estação livre** (ex.: migrar do *PC-04* para o *PC-09*) sem perder o tempo.
+   - Ao clicar em **Retomar**, calcula `expectedEndAt = agora + pausedRemainingMs`.
+   - Também oferece campo opcional para **bônus manual** (ex.: `+10 min` de cortesia).
+
+### 2.5. Melhor Método para o HUD do Corujão no Monitor Auxiliar
+
+**Arquitetura Dual-Window (Painel de Controle + Saída Limpa):**
+- **Janela 1 — Controle (`/`):** Fica no monitor principal do funcionário. Exibe a aba Corujão com botões grandes, atalhos de teclado, preview em miniatura, seletor de monitor e botão **Desfazer (Undo)**.
+- **Janela 2 — HUD Público (`/hud`):** Posicionada automaticamente no monitor auxiliar escolhido via `screen.getAllDisplays()`:
+  ```ts
+  const displays = screen.getAllDisplays();
+  const primaryId = screen.getPrimaryDisplay().id;
+  const target = displays.find((d) => d.id === selectedDisplayId)
+    ?? displays.find((d) => d.id !== primaryId)
+    ?? displays[0];
+
+  const hudWin = new BrowserWindow({
+    x: target.bounds.x,
+    y: target.bounds.y,
+    width: target.bounds.width,
+    height: target.bounds.height,
+    frame: false,
+    fullscreen: true,
+    alwaysOnTop: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+    },
+  });
+  ```
+- **Botão "Identificar Monitores":** Exibe rapidamente o número grande (`1`, `2`, `3`) em cada tela conectada para o funcionário nunca jogar o HUD no monitor errado.
+
+**Sincronização em Tempo Real (Híbrida: Main Authority + IPC):**
+- O **Main Process** guarda o `hudState` oficial (Single Source of Truth) e salva em disco/SQLite para sobreviver a recarregamentos.
+- Painel envia comandos via `ipcRenderer.invoke('hud:dispatch', action)` → Main valida, grava no histórico de Undo, atualiza o estado e faz broadcast via `hudWin.webContents.send('hud:state-update', nextState)` (latência `< 16 ms`).
+- Quando a janela `/hud` abre ou é reaberta após desconectar o cabo HDMI, ela chama `hud:get-state` e hidrata imediatamente com o placar exato.
+- *(Opcional — Bônus para Live/OBS):* Subir um micro-servidor HTTP/WebSocket local embutido em `http://localhost:4545/hud` para que o mesmo HUD possa ser adicionado como **Browser Source no OBS Studio** se o Corujão for transmitido na Twitch/YouTube.
+
+### 2.6. Gestão de Imagens e Assets dos Jogos (100% Offline)
+
+Em eventos/Corujões não se pode depender de CDN externa carregando na hora. **Estratégia:** baixar e embutir os assets localmente dentro de `public/assets/games/<jogo>/`.
+
+| Jogo | Fonte Recomendada de Assets | O que Embutir Localmente |
+| :--- | :--- | :--- |
+| **Valorant** | `valorant-api.com` (API aberta da comunidade) | Ícones de **condição de vitória de round** (Eliminação, Spike Detonada, Spike Defusada, Tempo Esgotado), logo, ícones de mapas e agentes |
+| **CS2** | SVGs/PNGs oficiais/comunitários embutidos + mapas | Ícones de **Eliminação**, **C4 Explodida**, **Kit Defuse**, **Tempo Esgotado**, badges CT/TR e banners de mapas (Mirage, Inferno, Dust2, Nuke, Ancient, Anubis, Train) *(integração futura opcional: CS2 Game State Integration / GSI)* |
+| **League of Legends** | **Riot Data Dragon** (`ddragon.leagueoflegends.com`) | Ícones de Dragões Elementais (Fogo, Água, Terra, Vento, Hextech, Chemtech, Ancião), Barão, Arauto, Torres e campeões (se desejado) |
+| **Rocket League** | Ícones/SVGs locais | Escudos padrão Azul/Laranja, bola, banner animado de `GOL!` e indicadores de Overtime |
+| **R6 / EA FC / Fighting / Genérico** | SVGs locais + Upload do usuário | Ícones de round/set/tempo + upload de **logos dos times da LAN House** copiados para `userData/team-logos/` |
+
+> **Aviso de marca/uso:** Os ativos dos jogos pertencem aos respectivos publishers (Riot, Valve, etc.) e devem ser usados apenas em contexto local/comunitário de eventos presenciais da LAN House, respeitando os termos de fã/comunidade de cada publisher.
+
+---
+
+## 3. Especificação Funcional Detalhada
+
+### 3.1. Módulo 1 — Aba "Gestão de Tempo"
+
+**Objetivo:** Permitir ao funcionário dar entrada rápida em clientes, acompanhar todos os horários em uma tela limpa, receber alertas impossíveis de perder e tratar falhas técnicas em 2 cliques.
+
+**Campos obrigatórios por cliente/sessão:**
+- **Nome da pessoa** (ex.: *João Silva*)
+- **Máquina / Estação** (com categoria):
+  - **PCs** (ex.: `PC-01` .. `PC-20`)
+  - **Consoles** (ex.: `PS5-01`, `Xbox-01`)
+  - **VRs** (ex.: `VR-01`, `VR-02`)
+  - **Kart / Kard** *(confirmar significado exato na Seção 6 — cadastro 100% editável pela aba Estações)*
+- **Hora de início** (`originalStartedAt` e `startedAt` atual caso tenha havido reposição por incidente)
+- **Hora de término previsto** (`expectedEndAt`)
+- **Tempo restante em tempo real** com barra de progresso visual:
+  - Verde: `> 10 min`
+  - Amarelo: `<= 10 min`
+  - Vermelho pulsante: `<= 5 min`
+  - Vermelho travado + ícone de sino: `Expirado (aguardando clique)`
+- **Ações rápidas na linha/card:**
+  - `+15 min`, `+30 min`, `+1 h`
+  - **Botão `Incidente`** (sempre visível ao lado de cada cliente ativo)
+  - `Encerrar`
+
+**Modelo de dados inicial (TypeScript):**
+```ts
+export type StationCategory = 'pc' | 'console' | 'vr' | 'kart_kard';
+
+export interface Station {
+  id: string;
+  name: string;         // ex.: "PC-01", "PS5-02", "VR-01", "Kard-01"
+  category: StationCategory;
+  active: boolean;
+}
+
+export type SessionStatus =
+  | 'active'
+  | 'paused_incident'
+  | 'expired_unacked'
+  | 'finished';
+
+export interface ClientSession {
+  id: string;
+  customerName: string;
+  stationId: string;
+  originalStartedAt: number; // epoch ms da entrada original
+  startedAt: number;         // epoch ms do ciclo atual (atualiza se repor tempo)
+  initialDurationMs: number; // tempo contratado inicialmente
+  expectedEndAt: number;     // epoch ms de término
+  pausedRemainingMs?: number;
+  status: SessionStatus;
+  notes?: string;
+}
+
+export interface IncidentLog {
+  id: string;
+  sessionId: string;
+  action: 'reset_initial_time' | 'pause' | 'resume' | 'station_swap' | 'bonus_time';
+  reason: string;
+  previousStationId?: string;
+  newStationId?: string;
+  createdAt: number;
+}
+```
+
+**Tabelas SQLite:** `stations`, `sessions`, `incidents`, `hud_presets`, `hud_match_history`, `app_settings`.
+
+---
+
+### 3.2. Módulo 2 — Aba Especial "Corujão" (HUD & Placar)
+
+**Painel do Funcionário (Monitor 1):**
+- Seletor de **Template de Jogo** (8 presets prontos)
+- Edição rápida dos times: **Nome**, **Tag (3–4 letras)**, **Cor principal**, **Upload de Logo** (local) e botão **Inverter Lados**
+- Configuração da partida: **MD1 / MD3 / MD5** (ou FT2/FT3 para jogos de luta), mapa atual, placar de mapas/séries
+- Controles de pontuação ao vivo com **atalhos de teclado configuráveis** e botão **Desfazer (Undo)** / **Refazer (Redo)**
+- **Preview ao vivo** (miniatura 16:9 fiel ao que aparece no monitor auxiliar)
+- Seletor de **Monitor Auxiliar**, botão **Identificar Monitores**, toggle **Abrir/Fechar HUD no Monitor Auxiliar** e opção **Salvar como Preset / Novo Jogo**
+
+**Templates Prontos Inclusos:**
+
+1. **Valorant *(Template Prioritário Completo)***
+   - Placar principal (Atacantes vs Defensores com cores verde-água/vermelho), placar de série (MD1/MD3/MD5), mapa atual e badge de lados.
+   - **Troca automática de lado** após o **Round 12** e suporte a **Overtime** (`12–12` em diante).
+   - **Barra de Histórico de Rounds** (dividida em `1º Half | Intervalo | 2º Half | OT`):
+     - Cada slot exibe a **cor/lado do time vencedor** e a **imagem/ícone oficial de como o round foi ganho**:
+       - `Eliminação` (caveira/miras)
+       - `Spike Detonada` (ícone da Spike explodida)
+       - `Spike Defusada` (ícone de defuse)
+       - `Tempo Esgotado` (ícone de ampulheta/relógio)
+     - Botão rápido no painel do funcionário: `[Time A venceu] -> [Elim | Spike | Defuse | Tempo]` e `[Time B venceu] -> [...]`, além de clicar em um round antigo para corrigir.
+
+2. **Counter-Strike 2 (CS2)**
+   - Sistema **MR12 + Overtime**, cores CT (azul) vs TR (âmbar), troca automática de lado no round 12.
+   - Barra de histórico de rounds com ícones: `Eliminação`, `C4 Explodida`, `Kit Defuse`, `Tempo Esgotado`.
+
+3. **League of Legends (LoL)**
+   - Lado Azul vs Lado Vermelho, placar de Kills, Torres, Ouro (opcional), cronômetro da partida e placar da série.
+   - Fila visual de **ícones oficiais do Data Dragon**: Dragões Elementais (Fogo, Água, Terra, Vento, Hextech, Chemtech, Ancião), Arauto e Barão.
+
+4. **Rocket League**
+   - Azul vs Laranja, placar de gols, cronômetro `5:00` + modo `OVERTIME (+0:00)`, placar de série e banner rápido animado `GOL!`.
+
+5. **Rainbow Six Siege (R6)**
+   - Atacantes vs Defensores, rounds + barra de vitória com ícones (`Eliminação`, `Defuser Plantado`, `Defuser Desarmado`, `Tempo`).
+
+6. **EA FC / FIFA (Consoles)**
+   - Barra estilo transmissão de TV (escudos, cores de uniforme, placar, cronômetro, indicador `1T / INT / 2T / PRO / PÊN` e placar de pênaltis).
+
+7. **Jogos de Luta (Street Fighter 6 / Tekken 8 / Mortal Kombat)**
+   - Formato `FT2 / FT3`, nomes/tags dos jogadores, marcadores de rounds vencidos, placar de sets e indicador `LOSERS/WINNERS`.
+
+8. **Genérico / Personalizável (VR / Kart / Fortnite / Free Fire)**
+   - Placar livre, cores e logos customizáveis, contador de rodadas/voltas/pontos e cronômetro opcional.
+
+---
+
+## 4. Passo a Passo de Desenvolvimento (Roadmap)
+
+### Estrutura Sugerida de Pastas
+```text
+gamerxp/
+├── opencode.json                  # Configuração de subagentes e modelos free
+├── .opencode/
+│   └── agents/                    # Subagentes especializados em Markdown
+│       ├── explore.md
+│       ├── builder-ui.md
+│       ├── hud-vision.md
+│       └── reviewer.md
+├── public/
+│   └── assets/
+│       ├── games/                 # Assets 100% offline (valorant, cs2, lol, rl, r6, eafc)
+│       └── sounds/                # Áudio local de alarme (loop)
+├── src/
+│   ├── main/                      # Main Process Electron (timers, alerts, SQLite, HUD window, IPC)
+│   │   ├── index.ts
+│   │   ├── db.ts
+│   │   ├── timerEngine.ts
+│   │   ├── alertWindow.ts
+│   │   ├── hudWindow.ts
+│   │   └── ipc.ts
+│   ├── preload/                   # contextBridge seguro e tipado
+│   │   └── index.ts
+│   └── renderer/                  # App React + Tailwind
+│       ├── routes/
+│       │   ├── Dashboard.tsx      # Monitor 1 (abas: Tempo, Corujão, Estações, Histórico)
+│       │   ├── AlertModal.tsx     # Janela bloqueante de fim de tempo
+│       │   └── HudOutput.tsx      # Monitor 2 (saída fullscreen limpa do Corujão)
+│       ├── components/
+│       │   ├── time/              # Cards/tabela de clientes + Modal de Incidente
+│       │   └── hud/templates/     # Um arquivo por jogo (isolado para subagentes em paralelo!)
+│       │       ├── ValorantHud.tsx
+│       │       ├── Cs2Hud.tsx
+│       │       ├── LolHud.tsx
+│       │       ├── RocketLeagueHud.tsx
+│       │       ├── R6Hud.tsx
+│       │       ├── EaFcHud.tsx
+│       │       ├── FightingHud.tsx
+│       │       └── GenericHud.tsx
+│       └── store/                 # Zustand stores sincronizados via IPC
+└── package.json
+```
+
+### Fases de Execução (Checklist Mestre Verificável — 100% Local, Sem GitHub)
+
+> **Guia operacional detalhado:** siga a ordem e os comandos em [PASSO_A_PASSO_PRODUCAO.md](file:///C:/Users/gamer/OneDrive/Documentos/gamerxp/PASSO_A_PASSO_PRODUCAO.md).  
+> **Ao concluir cada item:** marque `[x]` abaixo e registre um comentário de handoff na **Seção 7**.
+
+#### Fase 0 — Setup Local, Dependências, Assets e Agentes OpenCode ✅
+- [x] **[F0.1]** Instalar Node.js LTS (`v26.15.1`) e MinGit portátil (`2.56.1.windows.2`) em escopo de usuário (sem UAC) e adicionar ao `Path` do usuário.
+- [x] **[F0.2]** Inicializar repositório Git **100% local** (`git init`, `user.name`/`user.email` locais, **sem** `remote`/GitHub) e criar `.gitignore`.
+- [x] **[F0.3]** Criar `package.json`, `tsconfig*.json`, `electron.vite.config.ts` e `electron-builder.yml` (`publish: null`) e instalar todas as dependências (`438` pacotes + binário `electron` `36.9.5` extraído e verificado).
+- [x] **[F0.4]** Criar e executar `scripts/download-assets.mjs` preenchendo `public/assets/` (`66` arquivos, `968,4 KB`, `manifest.json` + 13 mapas PNG Valorant + LoL Data Dragon `16.24.1` + SVGs + 2 `.wav`).
+- [x] **[F0.5]** Configurar `opencode.json` e os 7 subagentes em `.opencode/agents/` com protocolo obrigatório de leitura/handoff pela Seção 7.
+- [x] **[F0.6]** Atualizar `DOCUMENTACAO_GAMERXP.md` (Seções 1, 4 e 7), gerar `PASSO_A_PASSO_PRODUCAO.md` e realizar commit inicial local.
+
+#### Fase 1 — Base Electron + React + Tailwind + SQLite (`sql.js`)
+- [ ] **[F1.1]** Criar contratos/tipos compartilhados em `src/shared/types.ts` e canais IPC em `src/shared/ipc.ts` (estações, sessões, incidentes, fila de alertas e estado do HUD).
+- [ ] **[F1.2]** Criar `src/preload/index.ts` e `src/preload/index.d.ts` com `contextBridge` seguro (`contextIsolation: true`, `nodeIntegration: false`).
+- [ ] **[F1.3]** Implementar `src/main/db.ts` usando **`sql.js` (WASM)** com persistência automática em arquivo no `userData` + backup JSON (`stations`, `sessions`, `incidents`, `hud_presets`, `hud_match_history`, `app_settings`).
+- [ ] **[F1.4]** Criar entrypoints `src/main/index.ts`, `src/main/ipc.ts` e bootstrap `src/renderer/index.html` + `src/renderer/src/main.tsx` + `src/renderer/src/index.css` (Tailwind v4).
+- [ ] **[F1.5]** Criar shell de navegação `Dashboard.tsx` com as abas **Gestão de Tempo**, **Corujão (HUD)**, **Estações** e **Histórico / Incidentes**, validar `typecheck` + `build` + revisão `@reviewer`.
+
+#### Fase 2 — Gestão de Tempo + Alerta Persistente + Botão de Incidente
+- [ ] **[F2.1]** Implementar CRUD completo de estações (`pc`, `console`, `vr`, `kart_kard`) na aba Estações + seed inicial editável.
+- [ ] **[F2.2]** Implementar `src/main/timerEngine.ts` com **timestamps absolutos** (`originalStartedAt`, `startedAt`, `initialDurationMs`, `expectedEndAt`, `pausedRemainingMs`), tick de `500 ms` e recuperação pós-reinício + testes unitários em Vitest.
+- [ ] **[F2.3]** Implementar `src/main/alertWindow.ts` e rota `AlertModal.tsx` (`alwaysOnTop`, `setAlwaysOnTop(true, 'screen-saver', 1)`, `closable: false`, `flashFrame(true)`, áudio `/assets/sounds/alarm-expired.wav` em loop com botão de silenciar sem fechar e **fila de múltiplos alertas**).
+- [ ] **[F2.4]** Implementar interface da aba **Gestão de Tempo** (entrada rápida `30m/1h/2h/custom`, barras de progresso verde/amarelo/vermelho, `+15m/+30m/+1h`, `Encerrar`).
+- [ ] **[F2.5]** Implementar **Botão de Incidente** (modal com **Repor Tempo Inicial** usando `initialDurationMs`, **Pausar / Trocar Máquina**, bônus manual e gravação em `incidents` + aba Histórico/Incidentes).
+- [ ] **[F2.6]** Testar fechamento/reabertura do app com sessões ativas e vencidas, rodar `npm.cmd run test` e revisar diff com `@reviewer`.
+
+#### Fase 3 — Engine Multi-Monitor do Corujão
+- [ ] **[F3.1]** Implementar `src/main/hudWindow.ts` listando monitores via `screen.getAllDisplays()`, overlay temporário **Identificar Monitores** e abertura/fechamento da janela `/hud` fullscreen sem bordas no monitor auxiliar.
+- [ ] **[F3.2]** Implementar store autoritativo do HUD no Main Process (`hud:dispatch` -> histórico Undo/Redo -> persistência -> broadcast `hud:state-update` e hidratação `hud:get-state`) + testes unitários do reducer/Undo.
+- [ ] **[F3.3]** Criar serviço local de upload de logos de times (copiando imagem para `userData/team-logos/` com caminho seguro).
+- [ ] **[F3.4]** Criar painel de controle da aba **Corujão (HUD)** (`Dashboard.tsx` → times, cores, logos, série MD1/MD3/MD5, atalhos de teclado, preview 16:9 ao vivo, seletor de monitor e Undo/Redo) + revisão `@reviewer`.
+
+#### Fase 4 — Templates de Jogos Offline (Execução Paralela com Arquivos Exclusivos)
+- [ ] **[F4.1]** Definir `src/renderer/src/components/hud/templates/types.ts` (contrato `HudTemplateProps`) e presets JSON iniciais via `@docs-scaffold`.
+- [ ] **[F4.2]** Implementar `ValorantHud.tsx` *(Prioridade 1)*: placar, troca automática de lado no round 12, Overtime e **barra de histórico de rounds** com ícones offline (`/assets/games/valorant/` — Eliminação, Spike Detonada, Spike Defusada, Tempo Esgotado) + seleção de mapas PNG.
+- [ ] **[F4.3]** Implementar em paralelo: `Cs2Hud.tsx`, `LolHud.tsx` (dragões/Barão/Arauto/torres) e `RocketLeagueHud.tsx` (`5:00` + OT + banner `GOL!`).
+- [ ] **[F4.4]** Implementar em paralelo: `R6Hud.tsx`, `EaFcHud.tsx`, `FightingHud.tsx` e `GenericHud.tsx` (VR / Kart / personalizado).
+- [ ] **[F4.5]** Inspecionar screenshots reais dos templates via `@hud-vision`, ajustar contraste/legibilidade para TV com `@style-hud` (arquivo único por vez) e revisar diff consolidado com `@reviewer`.
+
+#### Fase 5 — Polimento, Testes Integrados e Build Instalador `.exe` Local
+- [ ] **[F5.1]** Testar cenários críticos: múltiplos alertas simultâneos, cabo HDMI desconectado/reconectado, troca de estação durante incidente e reinício com sessão vencida.
+- [ ] **[F5.2]** *(Opcional)* Implementar micro-servidor HTTP/WebSocket local em `http://localhost:4545/hud` para uso como **Browser Source no OBS Studio**.
+- [ ] **[F5.3]** Configurar ícones do app (`build/icon.ico`), validar `npm.cmd run typecheck`, `npm.cmd run test` e gerar instalador NSIS local com `npm.cmd run dist:win` (`publish: null`).
+- [ ] **[F5.4]** Testar instalação e execução do `.exe` gerado em `release/` no PC do funcionário e fazer checkpoint final local no Git.
+
+---
+
+## 5. Subagentes no OpenCode: Economia de Tokens e Guia dos Modelos Free
+
+### 5.1. Como Subagentes Economizam Tokens (e o Mito Comum)
+
+> **Mito comum:** "Usar subagentes sempre gasta menos tokens totais."
+> **Realidade (documentação OpenCode + comunidade):** Cada subagente abre uma sessão filha com overhead próprio. O que os subagentes **realmente economizam** são:
+> 1. **A janela de contexto da thread principal** — buscas extensas, logs e leitura de dezenas de arquivos ficam isolados no subagente e morrem com ele; apenas um **resumo curto** volta para a conversa principal, evitando crescimento exponencial de custo por turno.
+> 2. **Cota paga / limites de modelos fortes** — quando você combina subagentes com **Model Routing**, tarefas braçais (exploração, templates repetitivos, revisão visual) rodam em modelos **gratuitos** especializados.
+
+**Regras de ouro para economizar cota e evitar retrabalho:**
+- **Thread principal = Coordenação:** planeja, divide tarefas e revisa o resumo final.
+- **Subagentes de busca = Read-Only:** negue `edit` e `shell` para `@explore` e `@reviewer`, evitando loops de correção caros.
+- **Profundidade rasa (`1` nível):** nunca deixe um subagente disparar outro subagente em cascata.
+- **Arquivos exclusivos em paralelo:** ao criar os HUDs, mande 1 subagente para `ValorantHud.tsx`, outro para `Cs2Hud.tsx` e outro para `LolHud.tsx` — **nunca dois editando o mesmo arquivo**.
+- **Prompts curtos e fechados:** passe objetivo, arquivo exato, interface TypeScript de entrada e critério de pronto.
+
+> **⚠️ Privacidade e Rate Limits no OpenCode Free (Zen / Console):**
+> - Os modelos gratuitos do OpenCode (gateway Zen, agora redirecionado para **OpenCode Console**) operam com **limites de taxa variáveis** (`FreeUsageLimitError`) e podem **rotacionar** ao longo do tempo.
+> - **Atenção à privacidade:** Alguns modelos gratuitos/contributor/stealth podem registrar ou usar prompts para treino/feedback (enquanto modelos específicos como variantes DeepSeek Flash costumam divulgar política zero-retention — sempre confira a tag do modelo no Console). **Regra prática:** **nunca envie dados reais de clientes (CPF, telefone, senha) nem arquivos de configuração com segredos/tokens** para modelos free.
+
+---
+
+### 5.2. Raio-X e Comentários da Comunidade dos 10 Modelos Disponíveis no OpenCode Free
+
+Todos os 10 IDs abaixo foram **verificados diretamente nesta máquina** via `opencode models`. Os comentários refletem o consenso coletado em comunidades como `r/opencode`, `r/opencodeCLI`, `r/LocalLLaMA`, blogs técnicos e benchmarks públicos.
+
+#### Tabela Comparativa Rápida
+
+| Modelo (ID exato) | Perfil Principal | Velocidade | Qualidade em Código | Consenso da Comunidade | Uso Ideal no GamerXP |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `opencode/deepseek-v4.1-flash-free` | Raciocínio / Arquitetura | Média | ⭐⭐⭐⭐⭐ | Mais forte em lógica/planejamento; rate limit aperta rápido | Arquitetura, `timerEngine`, `alertWindow`, lógica de incidente e revisão crítica |
+| `opencode/subq-savant-1.4-free` | Precisão / Orquestração | Lenta | ⭐⭐⭐⭐⭐ | Top em exatidão determinística e aderência a specs | Contratos TypeScript, SQLite, IPC e auditoria estrita |
+| `opencode/hy4-flash-free` | Operário de Código | Muito rápida | ⭐⭐⭐⭐ | Favorito p/ subagente barato; ótimo tool-calling e limite generoso | Implementação diária, CRUDs, templates de HUD com spec pronta |
+| `opencode/muse-ember-1.1-free` | Scaffolding / Docs | Muito rápida | ⭐⭐⭐½ | Muito rápido e econômico (Meta); às vezes "preguiçoso"/superficial | Docs, boilerplate, componentes simples, rascunhos (sempre revisar diff) |
+| `opencode/iceman-free` | Executor Estruturado | Média | ⭐⭐⭐½ | Bom meio-termo velocidade/precisão; oscila em pico | Fallback de código estruturado e tarefas médias |
+| `opencode/big-pickle` | Stealth Router / Geral | Variável | ⭐⭐⭐⭐ | Queridinho do `r/opencode`; rota dinâmica (ex.: GLM/DeepSeek Flash) | Uso geral e fallback principal (cuidado com tamanho do contexto) |
+| `opencode/mimo-v2.6-flash-free` | UI / Estilo Isolado | Rápida | ⭐⭐⭐ | Sentimento misto: bom em benchmarks/UI, mas loops em multi-arquivo | Componentes visuais/CSS isolados de um único HUD |
+| `opencode/nemotron-3.5-super-vl-free` | **Visão + Texto (120B MoE)** | Média | ⭐⭐⭐ | Bom lendo imagens/prints/tabelas; edita código demais | **Analisar prints reais de HUDs** e validar screenshots dos templates |
+| `opencode/flint-v1.1-free` | MoE 40B Bugs/Repo | Média | ⭐⭐½ | Bons números no papel, mas "experts" inconsistentes na prática | Reserva para funções pequenas e isoladas |
+| `opencode/nemotron-3.5-lightning-free` | Ultra-rápido / Contexto 1M | Extrema | ⭐⭐ | Muito rápido (200–600 tok/s), mas ruim em código/UI e tool-calling | **Apenas leitura/resumo bruto** de logs/arquivos enormes (não editar código) |
+
+---
+
+#### Detalhamento Individual por Modelo
+
+1. **`opencode/deepseek-v4.1-flash-free`**
+   - **O que dizem na internet:** Amplamente considerado o modelo gratuito mais inteligente para lógica de programação, planejamento e depuração desde o primeiro prompt. Usuários no `r/opencode` e guias de privacidade costumam destacá-lo como referência em raciocínio e frequentemente citam políticas de não-retenção/zero-training melhores que modelos stealth (sempre confirmar no Console).
+   - **Críticas/cuidados:** Os limites gratuitos apertam rapidamente em sessões longas; pode ocasionalmente pensar demais (saída verbosa) ou tentar extrapolar o escopo pedido se não receber instruções rígidas.
+   - **Onde usar no GamerXP:** Planejamento de fases, engine de timers absolutos, lógica bloqueante de alertas, regras de incidente e revisão final de código crítico.
+
+2. **`opencode/subq-savant-1.4-free`**
+   - **O que dizem na internet:** Destaca-se em benchmarks determinísticos da comunidade (precisão/exatidão) e é usado por power users como orquestrador/dispatcher técnico por seguir rigorosamente contratos, tipos e estrutura de arquivos.
+   - **Críticas/cuidados:** É mais lento que modelos "Flash" — usar para iterar CSS ou rascunhos desperdiça tempo.
+   - **Onde usar no GamerXP:** Definir schemas SQLite, interfaces TypeScript compartilhadas, handlers IPC seguros (`contextBridge`) e auditar bugs sutis de estado.
+
+3. **`opencode/hy4-flash-free`**
+   - **O que dizem na internet:** Queridinho do `r/opencode` como **subagente executor**: respostas rápidas, ótimo cumprimento de *tool-calling*, texto natural e limites geralmente mais generosos que DeepSeek. A estratégia mais citada na comunidade é planejar com um modelo forte e descarregar o trabalho pesado/repetitivo no `hy4-flash-free`.
+   - **Críticas/cuidados:** Não tem a mesma profundidade arquitetural do DeepSeek — entregue tarefas atômicas e bem especificadas.
+   - **Onde usar no GamerXP:** CRUD de estações, telas da aba Gestão de Tempo, botões rápidos, e implementação dos templates de jogos seguindo uma interface pronta.
+
+4. **`opencode/muse-ember-1.1-free`**
+   - **O que dizem na internet:** Modelo da Meta muito elogiado pela velocidade e eficiência de tokens em múltiplas interações e janelas grandes.
+   - **Críticas/cuidados:** Relatos frequentes no `r/opencode` apontam que pode ser "superficial" ou "preguiçoso" em tarefas difíceis, deixando itens pela metade ou parando no meio da resposta. Comunidade recomenda **nunca aceitar sem revisão**.
+   - **Onde usar no GamerXP:** Documentação, textos/labels da UI, scaffolding inicial, criação de dados mockados de teste e rascunhos rápidos.
+
+5. **`opencode/iceman-free`**
+   - **O que dizem na internet:** Modelo *stealth/contributor* que aparece bem em pipelines estruturados como um bom meio-termo entre velocidade e precisão.
+   - **Críticas/cuidados:** Relatos iniciais mistos (alucinações ocasionais, lentidão em horários de pico) e por ser *contributor/stealth*, trate como podendo registrar prompts.
+   - **Onde usar no GamerXP:** Fallback confiável quando `hy4-flash-free` ou `deepseek-v4.1-flash-free` atingirem `FreeUsageLimitError` em tarefas médias.
+
+6. **`opencode/big-pickle`** *(modelo padrão atual da sua máquina)*
+   - **O que dizem na internet:** Clássico "coringa" do OpenCode — na prática atua como um alias/roteador stealth que já redirecionou para backends fortes (como variantes GLM e DeepSeek Flash). Adorado no `r/opencode` para o dia a dia.
+   - **Críticas/cuidados:** Justamente por rotear dinamicamente, seu comportamento muda de um dia para o outro: usuários relatam dias excelentes e dias com loops repetitivos ou texto ultra-telegráfico. Também consome muitos tokens se deixado livre para ler diretórios grandes. Trate privacidade como desconhecida.
+   - **Onde usar no GamerXP:** Conversa geral, tarefas rápidas, revisões auxiliares e fallback quando um modelo específico falhar.
+
+7. **`opencode/mimo-v2.6-flash-free`**
+   - **O que dizem na internet:** Opiniões divididas. Em alguns testes de estilo/UI e benchmarks pontuais (ex.: passar suítes `pytest` curtas), usuários elogiam sua inteligência e criatividade visual; em contrapartida, no `r/opencode` muitos chamam de *"benchmaxxed"*, relatando que entra em loop ou perde qualidade em edições multi-arquivo complexas.
+   - **Críticas/cuidados:** Evite passar refatorações que mexam em mais de 1–2 arquivos de uma vez.
+   - **Onde usar no GamerXP:** Prototipagem visual e polimento CSS/Tailwind de **um componente isolado por vez** (ex.: ajustar a estética do placar de Valorant ou Rocket League).
+
+8. **`opencode/nemotron-3.5-super-vl-free`**
+   - **O que dizem na internet:** Modelo aberto multimodal **Visão + Texto (120B-A12B MoE)** da NVIDIA. Bem avaliado para leitura de imagens, prints, tabelas, PDFs e chamadas de ferramenta enxutas.
+   - **Críticas/cuidados:** Em programação pura tende a editar código demais ou alucinar restrições pequenas (atrás de DeepSeek/Hy4), e variantes VL gratuitas frequentemente coletam feedback.
+   - **Onde usar no GamerXP *(uso estratégico!)*:** Analisar **prints de referência de HUDs oficiais** (Valorant, CS2, LoL, Rocket League) para descrever layout/cores/espaçamento e **revisar screenshots reais do app rodando** para apontar cortes ou desalinhamentos no monitor auxiliar.
+
+9. **`opencode/flint-v1.1-free`**
+   - **O que dizem na internet:** MoE de 40B (Recursive) focado em agentes de código e investigação de bugs, com bons números divulgados em benchmarks (SWE-bench/Terminal-Bench).
+   - **Críticas/cuidados:** Feedback prático no Reddit é crítico quanto à consistência — vários usuários relatam "experts" erráticos e recomendam evitar em engenharia multi-arquivo pesada.
+   - **Onde usar no GamerXP:** Apenas reserva para funções pequenas e isoladas ou caça rápida a bugs pontuais quando os principais estiverem sem cota.
+
+10. **`opencode/nemotron-3.5-lightning-free`**
+    - **O que dizem na internet:** Variante ultra-rápida da NVIDIA (200 a 600+ tokens/s) com janela de contexto enorme (até 1M em vários provedores).
+    - **Críticas/cuidados:** Consenso muito claro no `r/LocalLLaMA` e `r/opencode`: qualidade fraca em código e UI, "pensa demais" entregando código ruim e costuma quebrar ou entrar em loop em *tool-calling*.
+    - **Onde usar no GamerXP:** **Não usar para editar código.** Reserve apenas para tarefas de leitura/resumo bruto de arquivos de log, JSONs gigantes (ex.: listar UUIDs do `valorant-api.com`) ou triagem inicial ultrarrápida.
+
+---
+
+### 5.3. Matriz de Alocação de Subagentes para o Projeto GamerXP
+
+| Subagente | Função | Modelo Primário | Fallback (se bater limite) | Permissões |
+| :--- | :--- | :--- | :--- | :--- |
+| **`primary` / `@planner`** | Coordenação, arquitetura e quebra de tarefas | `opencode/deepseek-v4.1-flash-free` | `opencode/subq-savant-1.4-free` | Completo (evita leituras massivas inline) |
+| **`@explore`** | Mapear arquivos, tipos, assets e dependências | `opencode/nemotron-3.5-lightning-free` (textão) ou `opencode/hy4-flash-free` | `opencode/muse-ember-1.1-free` | **Read-only** (`edit: deny`, `shell: deny`) |
+| **`@builder-core`** | Main Process, SQLite, IPC, `timerEngine`, `alertWindow`, incidente | `opencode/subq-savant-1.4-free` | `opencode/deepseek-v4.1-flash-free` | `edit: allow`, `shell: allow` |
+| **`@builder-ui`** | Abas React, CRUD estações, templates de HUD (1 arquivo por vez) | `opencode/hy4-flash-free` | `opencode/iceman-free` / `opencode/big-pickle` | `edit: allow`, `shell: deny` (ou restrito) |
+| **`@style-hud`** | Micro-ajustes visuais/CSS em **1 template isolado** | `opencode/mimo-v2.6-flash-free` | `opencode/hy4-flash-free` | `edit: allow` (arquivo único), `shell: deny` |
+| **`@hud-vision`** | Ler prints de HUDs reais e revisar screenshots da nossa UI | `opencode/nemotron-3.5-super-vl-free` | — (exige suporte a visão) | **Read-only** (`edit: deny`, `shell: deny`) |
+| **`@docs-scaffold`** | READMEs, presets JSON, mocks e rascunhos | `opencode/muse-ember-1.1-free` | `opencode/flint-v1.1-free` | `edit: allow`, `shell: deny` |
+| **`@reviewer`** | Revisar `git diff`, bugs de timer, vazamentos de IPC | `opencode/deepseek-v4.1-flash-free` | `opencode/big-pickle` | **Read-only** (`edit: deny`, `shell: deny`) |
+
+---
+
+### 5.4. Arquivos de Configuração Prontos para o Projeto
+
+#### `gamerxp/opencode.json`
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "plan",
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "small_model": "opencode/hy4-flash-free",
+  "agents": {
+    "explore": {
+      "description": "Busca arquivos e resume contexto sem editar nada",
+      "mode": "subagent",
+      "model": "opencode/hy4-flash-free",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "builder-core": {
+      "description": "Implementa logica critica: Electron Main, SQLite, IPC, timers e alertas",
+      "mode": "subagent",
+      "model": "opencode/subq-savant-1.4-free"
+    },
+    "builder-ui": {
+      "description": "Implementa componentes React/Tailwind e templates de HUD isolados",
+      "mode": "subagent",
+      "model": "opencode/hy4-flash-free"
+    },
+    "hud-vision": {
+      "description": "Analisa prints de referencia de HUDs e screenshots da interface",
+      "mode": "subagent",
+      "model": "opencode/nemotron-3.5-super-vl-free",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "reviewer": {
+      "description": "Revisa diffs e aponta bugs por severidade com arquivo e linha",
+      "mode": "subagent",
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" }
+      ]
+    }
+  }
+}
+```
+
+#### `.opencode/agents/explore.md`
+```markdown
+---
+description: Exploracao read-only do repositorio GamerXP com resumo curto
+mode: subagent
+model: opencode/hy4-flash-free
+permissions:
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: deny
+---
+Voce e um explorador somente leitura.
+Localize arquivos, interfaces e pontos de integracao relevantes.
+Devolva APENAS um resumo objetivo em bullets com caminho:linha (maximo 15 linhas), sem colar arquivos inteiros.
+```
+
+#### `.opencode/agents/builder-ui.md`
+```markdown
+---
+description: Implementa um componente ou template de HUD isolado em React/Tailwind
+mode: subagent
+model: opencode/hy4-flash-free
+permissions:
+  - action: shell
+    resource: "*"
+    effect: deny
+---
+Implemente somente o(s) arquivo(s) explicitamente atribuido(s) no prompt.
+Nao altere arquivos de outros templates, IPC ou store global sem instrucao direta.
+Mantenha TypeScript estrito, classes Tailwind limpas e assets apontando para /assets/games/.
+Ao terminar, informe apenas arquivos alterados e decisoes curtas.
+```
+
+#### `.opencode/agents/hud-vision.md`
+```markdown
+---
+description: Analisa screenshots e imagens de referencia de HUDs esports
+mode: subagent
+model: opencode/nemotron-3.5-super-vl-free
+permissions:
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: deny
+---
+Inspecione as imagens fornecidas e liste em bullets objetivos:
+1. Hierarquia visual, proporcoes e posicionamento dos elementos.
+2. Cores hex aproximadas, contraste e legibilidade a distancia (TV/monitor auxiliar).
+3. Divergencias ou cortes/sobreposicoes visiveis no screenshot comparado ao template esperado.
+```
+
+#### `.opencode/agents/reviewer.md`
+```markdown
+---
+description: Revisa mudancas do GamerXP procurando bugs, drift de timer e falhas de IPC
+mode: subagent
+model: opencode/deepseek-v4.1-flash-free
+permissions:
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: deny
+---
+Revise apenas as mudancas indicadas em modo somente leitura.
+Priorize: (1) perda de alerta persistente ou fechamento acidental, (2) erros de timestamp/incidente, (3) dessincronizacao entre Monitor 1 e Monitor 2 (HUD), (4) exposicao indevida no preload/IPC.
+Liste achados por severidade com arquivo:linha e correcao sugerida em 1 frase.
+```
+
+#### Exemplo de Fluxo Paralelo na Fase 4 (Templates de Jogos)
+Em vez de pedir tudo na mesma conversa (o que explode o contexto):
+1. Thread principal define o contrato `HudTemplateProps` em `src/renderer/components/hud/templates/types.ts`.
+2. Dispara em paralelo 4 subagentes `@builder-ui` (cada um com **arquivo exclusivo**):
+   - Tarefa A → cria **somente** `ValorantHud.tsx`
+   - Tarefa B → cria **somente** `Cs2Hud.tsx`
+   - Tarefa C → cria **somente** `LolHud.tsx`
+   - Tarefa D → cria **somente** `RocketLeagueHud.tsx`
+3. Dispara `@hud-vision` em um print real do jogo para conferir fidelidade visual.
+4. Dispara `@reviewer` sobre o diff consolidado antes do `git commit`.
+
+> Se qualquer modelo free devolver `FreeUsageLimitError`, basta trocar temporariamente o campo `model:` do subagente para o **Fallback** da tabela na Seção 5.3.
+
+---
+
+## 6. Decisões em Aberto (Confirmar Antes da Fase 1)
+
+1. **O que significa exatamente "o kard" e quais estações existem hoje?**
+   - É **Kart / Simulador de Corrida** ou **Cartão/Kard de acesso**? Quantos **PCs**, **Consoles**, **VRs** e **Karts/Kards** você quer pré-cadastrados logo no primeiro uso?
+2. **Comportamento padrão do Botão de Incidente:**
+   - Prefere que clicar em **Incidente → Repor Tempo Inicial** devolva **100% do tempo contratado** com 1 confirmação (mantendo **Pausar / Trocar Máquina** como segunda opção no mesmo modal)?
+3. **Link local para OBS Studio:**
+   - Além de exibir o HUD diretamente no **monitor auxiliar HDMI/DisplayPort**, deseja ativar também o micro-servidor local (`http://localhost:4545/hud`) para jogar o placar no **OBS / Twitch / YouTube** durante os Corujões?
+
+---
+
+## 7. Central de Comentários, Verificação e Handoff entre IAs e Subagentes
+
+> **Finalidade:** garantir que nenhuma parte da produção fique desconexa ou perdida entre sessões, IAs diferentes ou subagentes paralelos do OpenCode.
+
+### 7.1. Regras de Governança (Obrigatórias)
+1. **Leitura antes da ação:** toda IA ou subagente deve ler a seção técnica referente à sua tarefa (consulte o mapa em [PASSO_A_PASSO_PRODUCAO.md](file:///C:/Users/gamer/OneDrive/Documentos/gamerxp/PASSO_A_PASSO_PRODUCAO.md)) e as **últimas entradas desta Seção 7**.
+2. **Fechamento obrigatório:** ao concluir uma etapa, marque `[x]` na **Seção 4** e adicione uma nova entrada sequencial (`#002`, `#003`, ...) abaixo.
+3. **Regra Anti-Conflito (Paralelismo):** quando vários subagentes rodarem em paralelo (ex.: Fase 4), **nenhum subagente edita este arquivo diretamente**. Cada um devolve o bloco **Handoff** preenchido no retorno, e **somente o agente coordenador/principal** consolida todos os comentários aqui em uma única edição.
+4. **Segurança e Privacidade:** nunca registrar senhas, tokens, conteúdo de `service.json` ou dados pessoais reais de clientes nesta seção.
+5. **100% Local:** checkpoints são feitos via Git local (`git add -A; git commit -m "..."`), **sem `remote` e sem envio ao GitHub**.
+
+### 7.2. Template Padrão de Registro de Handoff
+```markdown
+### #NNN — <Título curto da entrega> (`<ID da etapa>`)
+- **Data/Hora:** AAAA-MM-DD HH:MM (-03:00)
+- **Agente / Modelo:** <ex.: @builder-core / opencode/subq-savant-1.4-free>
+- **Etapas concluídas (Seção 4):** `[F?.?]`
+- **Arquivos criados/alterados:** `<caminhos exatos>`
+- **Contratos / Interfaces / Schemas afetados:** `<tipos, canais IPC, tabelas ou N/A>`
+- **Validação executada:** `<comando + resultado resumido>`
+- **Avisos para o próximo agente:** `<edge cases, decisões, bugs conhecidos ou lembretes>`
+- **Próxima etapa sugerida:** `[F?.?]`
+```
+
+### 7.3. Histórico de Comentários e Handoffs
+
+### #001 — Setup Completo de Produção Local, Dependências, Assets Offline e Agentes OpenCode (`F0.1`–`F0.6`)
+- **Data/Hora:** 2026-12-19 19:50 (-03:00)
+- **Agente / Modelo:** Orquestrador principal (Antigravity / T3 Code)
+- **Etapas concluídas (Seção 4):** `[F0.1]`, `[F0.2]`, `[F0.3]`, `[F0.4]`, `[F0.5]`, `[F0.6]`
+- **Arquivos criados/alterados:**
+  - `.gitignore`, `package.json`, `package-lock.json`, `tsconfig.json`, `tsconfig.node.json`, `tsconfig.web.json`, `electron.vite.config.ts`, `electron-builder.yml`
+  - `scripts/download-assets.mjs` + `public/assets/**` (`manifest.json` + 65 arquivos de imagem/metadados/áudio)
+  - `opencode.json` + `.opencode/agents/{explore,builder-core,builder-ui,style-hud,hud-vision,docs-scaffold,reviewer}.md`
+  - `DOCUMENTACAO_GAMERXP.md` (Seções 1, 4 e 7) e `PASSO_A_PASSO_PRODUCAO.md`
+- **Contratos / Interfaces / Schemas afetados:** toolchain configurada com aliases `@shared` e `@renderer`; `electron-builder.yml` configurado com `publish: null` e `asarUnpack` para `sql-wasm.wasm`.
+- **Validação executada:**
+  - `node -v` → `v26.15.1` | `npm.cmd -v` → `11.21.3` | `git --version` → `2.56.1.windows.2`
+  - `git remote -v` → vazio (100% local, zero GitHub)
+  - `npm.cmd install --no-audit --no-fund` → `438` pacotes instalados (`react 19.3.1`, `electron 36.9.5`, `electron-vite 3.1.0`, `electron-builder 26.18.0`, `vite 6.4.6`, `tailwindcss 4.3.5`, `typescript 5.9.3`, `vitest 3.2.7`, `zustand 5.1.0`, `sql.js 1.17.0`, `lucide-react 0.511.0`, `esbuild 0.25.12`)
+  - Binário `electron.exe` `36.9.5` verificado (sem `ELECTRON_RUN_AS_NODE`)
+  - `node scripts/download-assets.mjs` → `66` arquivos (`968,4 KB`): `valorant` (`19`, incl. 13 mapas PNG + `maps.json`), `lol` (`14`, incl. `ddragon-meta.json` `16.24.1`), `cs2` (`8`), `r6` (`5`), `eafc` (`5`), `generic` (`5`), `rocket-league` (`4`), `fighting` (`4`), `sounds` (`2`: `alarm-expired.wav` `88.244 B`, `warning-5min.wav` `26.504 B`)
+- **Avisos para o próximo agente:**
+  1. **Use `sql.js` (`1.17.0`)**, NÃO `better-sqlite3` — máquina sem C++ Build Tools. Em produção empacotada, localizar `sql-wasm.wasm` em `process.resourcesPath` (`app.asar.unpacked`) quando `app.isPackaged === true`.
+  2. **PowerShell ExecutionPolicy:** sempre use `npm.cmd` / `npx.cmd` em vez de `npm` / `npx`.
+  3. **Extração do Electron:** o `extract-zip` do `postinstall` falhou silenciosamente no Node v26; o zip do cache (`%LOCALAPPDATA%\electron\Cache\`) foi extraído manualmente via `Expand-Archive` e `path.txt` foi gravado. Se reinstalar `node_modules` no futuro, valide `npx.cmd electron --version`.
+  4. **`ELECTRON_RUN_AS_NODE`:** se `electron --version` imprimir `v22.19.0`, limpe `Env:ELECTRON_RUN_AS_NODE` antes de executar.
+  5. **Sem admin e sem GitHub:** nunca rodar instaladores que exijam UAC e nunca adicionar `git remote`.
+  6. **Decisões em aberto da Seção 6:** `"o kard"` (Kart/Simulador vs Cartão/Kard), comportamento padrão do Botão de Incidente e servidor opcional do OBS Studio ainda aguardam confirmação do dono antes de finalizar F2/F5.
+- **Próxima etapa sugerida:** `[F1.1]` — criar `src/shared/types.ts` e `src/shared/ipc.ts` (delegar a `@builder-core`).

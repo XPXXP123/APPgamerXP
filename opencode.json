@@ -1,0 +1,64 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "plan",
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "small_model": "opencode/hy4-flash-free",
+  "agents": {
+    "explore": {
+      "description": "Busca arquivos e resume contexto sem editar nada",
+      "mode": "subagent",
+      "model": "opencode/hy4-flash-free",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "builder-core": {
+      "description": "Implementa logica critica: Electron Main, SQLite (sql.js), IPC, timers e alertas",
+      "mode": "subagent",
+      "model": "opencode/subq-savant-1.4-free"
+    },
+    "builder-ui": {
+      "description": "Implementa componentes React/Tailwind e templates de HUD isolados",
+      "mode": "subagent",
+      "model": "opencode/hy4-flash-free",
+      "permissions": [
+        { "action": "shell", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "style-hud": {
+      "description": "Polimento visual/CSS em um unico template de HUD isolado",
+      "mode": "subagent",
+      "model": "opencode/mimo-v2.6-flash-free",
+      "permissions": [
+        { "action": "shell", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "hud-vision": {
+      "description": "Analisa prints de referencia de HUDs e screenshots da interface",
+      "mode": "subagent",
+      "model": "opencode/nemotron-3.5-super-vl-free",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "docs-scaffold": {
+      "description": "Gera mocks, presets JSON, textos e rascunhos de documentacao",
+      "mode": "subagent",
+      "model": "opencode/muse-ember-1.1-free",
+      "permissions": [
+        { "action": "shell", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "reviewer": {
+      "description": "Revisa diffs e aponta bugs por severidade com arquivo e linha",
+      "mode": "subagent",
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" }
+      ]
+    }
+  }
+}

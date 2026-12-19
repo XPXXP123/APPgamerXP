@@ -1,0 +1,47 @@
+[
+  {
+    "slug": "mirage",
+    "name": "Mirage",
+    "pool": "active"
+  },
+  {
+    "slug": "inferno",
+    "name": "Inferno",
+    "pool": "active"
+  },
+  {
+    "slug": "dust2",
+    "name": "Dust2",
+    "pool": "active"
+  },
+  {
+    "slug": "nuke",
+    "name": "Nuke",
+    "pool": "active"
+  },
+  {
+    "slug": "ancient",
+    "name": "Ancient",
+    "pool": "active"
+  },
+  {
+    "slug": "anubis",
+    "name": "Anubis",
+    "pool": "active"
+  },
+  {
+    "slug": "train",
+    "name": "Train",
+    "pool": "active"
+  },
+  {
+    "slug": "vertigo",
+    "name": "Vertigo",
+    "pool": "reserve"
+  },
+  {
+    "slug": "overpass",
+    "name": "Overpass",
+    "pool": "reserve"
+  }
+]
