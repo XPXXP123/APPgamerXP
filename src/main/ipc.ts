@@ -17,11 +17,19 @@ import type {
   IncidentLog,
   RoundHistoryEntry,
   SaveHudPresetInput,
+  StationCategory,
   UpdateStationInput
 } from '../shared/types'
 import type { GamerXpDatabase } from './db'
+import type { TimerEngine } from './timerEngine'
 
 const DEFAULT_ALERT_EXTENSION_MS = 15 * 60 * 1000
+const VALID_STATION_CATEGORIES: ReadonlySet<StationCategory> = new Set([
+  'pc',
+  'console',
+  'vr',
+  'kart_kard'
+])
 
 // ---------------------------------------------------------------------------
 // Helpers de sessão
@@ -117,16 +125,27 @@ function applyIncident(
         if (!targetStation || !targetStation.active) {
           throw new Error(`Estação de destino inexistente ou inativa: ${input.newStationId}`)
         }
+        const targetOccupied = db
+          .listSessions(false)
+          .some((s) => s.id !== session.id && s.stationId === targetStation.id)
+        if (targetOccupied) {
+          throw new Error('Estação de destino já está ocupada por outra sessão.')
+        }
         updated.stationId = targetStation.id
         break
       }
       case 'bonus_time': {
-        if (input.bonusMs != null) {
-          if (updated.status === 'paused_incident') {
-            updated.pausedRemainingMs = (updated.pausedRemainingMs ?? 0) + input.bonusMs
-          } else {
-            updated.expectedEndAt += input.bonusMs
-          }
+        if (input.bonusMs == null || !Number.isFinite(input.bonusMs) || input.bonusMs <= 0) {
+          throw new Error('Tempo de bônus deve ser maior que zero.')
+        }
+        if (updated.status === 'paused_incident') {
+          updated.pausedRemainingMs = (updated.pausedRemainingMs ?? 0) + input.bonusMs
+        } else if (updated.status === 'expired_unacked') {
+          updated.expectedEndAt = Date.now() + input.bonusMs
+          updated.pausedRemainingMs = null
+          updated.status = 'active'
+        } else {
+          updated.expectedEndAt += input.bonusMs
         }
         break
       }
@@ -278,8 +297,7 @@ function applyHudAction(state: HudState, action: HudAction): HudState {
 // Registro dos handlers
 // ---------------------------------------------------------------------------
 
-export function registerIpcHandlers(db: GamerXpDatabase): void {
-  let alerts: AlertQueueItem[] = []
+export function registerIpcHandlers(db: GamerXpDatabase, deps: { timerEngine: TimerEngine }): void {
   let hudState: HudState = createDefaultHudState()
   const hudUndoStack: HudState[] = []
   let hudRedoStack: HudState[] = []
@@ -313,17 +331,47 @@ export function registerIpcHandlers(db: GamerXpDatabase): void {
 
   ipcMain.handle(
     IPC_CHANNELS.STATIONS_CREATE,
-    (_event: IpcMainInvokeEvent, input: CreateStationInput) => db.createStation(input)
+    (_event: IpcMainInvokeEvent, input: CreateStationInput) => {
+      const name = input.name.trim()
+      if (name.length === 0) {
+        throw new Error('Nome da estação é obrigatório.')
+      }
+      if (!VALID_STATION_CATEGORIES.has(input.category)) {
+        throw new Error(`Categoria de estação inválida: ${String(input.category)}`)
+      }
+      return db.createStation({ ...input, name })
+    }
   )
 
   ipcMain.handle(
     IPC_CHANNELS.STATIONS_UPDATE,
-    (_event: IpcMainInvokeEvent, input: UpdateStationInput) => db.updateStation(input)
+    (_event: IpcMainInvokeEvent, input: UpdateStationInput) => {
+      const name = input.name !== undefined ? input.name.trim() : undefined
+      if (name !== undefined && name.length === 0) {
+        throw new Error('Nome da estação é obrigatório.')
+      }
+      if (input.category !== undefined && !VALID_STATION_CATEGORIES.has(input.category)) {
+        throw new Error(`Categoria de estação inválida: ${String(input.category)}`)
+      }
+      if (
+        input.active === false &&
+        db.listSessions(false).some((s) => s.stationId === input.id)
+      ) {
+        throw new Error('Não é possível desativar estação com sessão em andamento.')
+      }
+      return db.updateStation({
+        ...input,
+        ...(name !== undefined ? { name } : {})
+      })
+    }
   )
 
-  ipcMain.handle(IPC_CHANNELS.STATIONS_DELETE, (_event: IpcMainInvokeEvent, id: string) => ({
-    ok: db.deleteStation(id)
-  }))
+  ipcMain.handle(IPC_CHANNELS.STATIONS_DELETE, (_event: IpcMainInvokeEvent, id: string) => {
+    if (db.listSessions(false).some((s) => s.stationId === id)) {
+      throw new Error('Não é possível remover estação com sessão em andamento.')
+    }
+    return { ok: db.deleteStation(id) }
+  })
 
   // Sessões ------------------------------------------------------------------
   ipcMain.handle(
@@ -333,26 +381,57 @@ export function registerIpcHandlers(db: GamerXpDatabase): void {
 
   ipcMain.handle(
     IPC_CHANNELS.SESSIONS_CREATE,
-    (_event: IpcMainInvokeEvent, input: CreateSessionInput) => db.createSession(input)
+    (_event: IpcMainInvokeEvent, input: CreateSessionInput) => {
+      const customerName = input.customerName.trim()
+      if (customerName.length === 0) {
+        throw new Error('Nome do cliente é obrigatório.')
+      }
+      if (!Number.isFinite(input.durationMs) || input.durationMs <= 0) {
+        throw new Error('Duração da sessão deve ser maior que zero.')
+      }
+      const station = db.getStation(input.stationId)
+      if (!station || station.active !== true) {
+        throw new Error('Estação inexistente ou inativa.')
+      }
+      if (db.listSessions(false).some((s) => s.stationId === input.stationId)) {
+        throw new Error('Estação já está ocupada por outra sessão.')
+      }
+      const created = db.createSession({ ...input, customerName })
+      deps.timerEngine.sync()
+      return created
+    }
   )
 
   ipcMain.handle(
     IPC_CHANNELS.SESSIONS_EXTEND,
-    (_event: IpcMainInvokeEvent, input: ExtendSessionInput) => extendSession(db, input)
+    (_event: IpcMainInvokeEvent, input: ExtendSessionInput) => {
+      const updated = extendSession(db, input)
+      deps.timerEngine.sync()
+      return updated
+    }
   )
 
   ipcMain.handle(
     IPC_CHANNELS.SESSIONS_FINISH,
-    (_event: IpcMainInvokeEvent, sessionId: string) => finishSession(db, sessionId)
+    (_event: IpcMainInvokeEvent, sessionId: string) => {
+      const finished = finishSession(db, sessionId)
+      deps.timerEngine.sync()
+      return finished
+    }
   )
 
   ipcMain.handle(
     IPC_CHANNELS.SESSIONS_INCIDENT,
-    (_event: IpcMainInvokeEvent, input: CreateIncidentInput) => applyIncident(db, input)
+    (_event: IpcMainInvokeEvent, input: CreateIncidentInput) => {
+      const result = applyIncident(db, input)
+      // Garante fechar a janela de alerta bloqueante após reset_initial_time.
+      deps.timerEngine.sync()
+      return result
+    }
   )
 
-  // Alertas (fila em memória — Fase 2 conecta o corujão) ----------------------
-  ipcMain.handle(IPC_CHANNELS.ALERTS_LIST, (): AlertQueueItem[] => alerts)
+  // Alertas (fila oficial mantida pelo TimerEngine) --------------------------
+  ipcMain.handle(IPC_CHANNELS.ALERTS_LIST, (): AlertQueueItem[] => deps.timerEngine.getAlerts())
 
   ipcMain.handle(
     IPC_CHANNELS.ALERTS_ACK,
@@ -366,8 +445,8 @@ export function registerIpcHandlers(db: GamerXpDatabase): void {
         })
       }
 
-      alerts = alerts.filter((alert) => alert.sessionId !== input.sessionId)
-      return { ok: true, remainingAlerts: alerts }
+      deps.timerEngine.sync()
+      return { ok: true, remainingAlerts: deps.timerEngine.getAlerts() }
     }
   )
 

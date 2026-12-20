@@ -1,0 +1,301 @@
+import { useState } from 'react'
+import {
+  CircleAlert,
+  Clock,
+  Flag,
+  Gamepad2,
+  Glasses,
+  Monitor,
+  TriangleAlert,
+  Wrench,
+  type LucideIcon
+} from 'lucide-react'
+import type { ClientSession, SessionStatus, Station, StationCategory } from '@shared/types'
+import { cn } from '../../lib/cn'
+
+const CATEGORY_META: Record<StationCategory, { label: string; icon: LucideIcon }> = {
+  pc: { label: 'PC', icon: Monitor },
+  console: { label: 'Console', icon: Gamepad2 },
+  vr: { label: 'VR', icon: Glasses },
+  kart_kard: { label: 'Kart / Kard', icon: Flag }
+}
+
+const STATUS_META: Record<SessionStatus, { label: string; className: string }> = {
+  active: { label: 'Ativa', className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' },
+  paused_incident: { label: 'Em incidente', className: 'border-amber-500/30 bg-amber-500/10 text-amber-300' },
+  expired_unacked: { label: 'Vencida', className: 'border-rose-500/30 bg-rose-500/10 text-rose-300' },
+  finished: { label: 'Encerrada', className: 'border-slate-700 bg-slate-800/60 text-slate-400' }
+}
+
+const MINUTE_MS = 60_000
+const WARN_MS = 5 * MINUTE_MS
+const CAUTION_MS = 10 * MINUTE_MS
+
+function formatTime(ts: number): string {
+  return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(ts))
+}
+
+function formatMMSS(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000))
+  const minutes = Math.floor(total / 60)
+  const seconds = total % 60
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+}
+
+/** MM:SS quando < 1h; Xh YYm quando >= 1h. */
+function formatRemaining(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000))
+  const hours = Math.floor(total / 3600)
+  if (hours > 0) {
+    const minutes = Math.floor((total % 3600) / 60)
+    return `${hours}h ${String(minutes).padStart(2, '0')}m`
+  }
+  return formatMMSS(total * 1000)
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
+}
+
+export interface SessionCardProps {
+  session: ClientSession
+  station?: Station
+  serverTime: number
+  onOpenIncident: (session: ClientSession) => void
+  onDataChanged: () => void
+}
+
+export default function SessionCard({
+  session,
+  station,
+  serverTime,
+  onOpenIncident,
+  onDataChanged
+}: SessionCardProps) {
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [confirmFinish, setConfirmFinish] = useState(false)
+
+  const isPaused = session.status === 'paused_incident'
+  const rawRemainingMs = isPaused
+    ? (session.pausedRemainingMs ?? 0)
+    : session.expectedEndAt - serverTime
+  const remainingMs = Math.max(0, rawRemainingMs)
+  const expired = session.status === 'expired_unacked' || rawRemainingMs <= 0
+  const overdueMs = Math.max(0, serverTime - session.expectedEndAt)
+  const pct = clamp((remainingMs / Math.max(1, session.initialDurationMs)) * 100, 0, 100)
+
+  const category = station ? CATEGORY_META[station.category] : null
+  const StationIcon = category?.icon ?? Monitor
+  const status = STATUS_META[session.status]
+
+  let barClass = 'bg-slate-500'
+  if (expired) barClass = 'bg-rose-600'
+  else if (isPaused) barClass = 'bg-amber-500/70'
+  else if (remainingMs > CAUTION_MS) barClass = 'bg-emerald-500'
+  else if (remainingMs > WARN_MS) barClass = 'bg-amber-400'
+  else barClass = 'bg-rose-500 animate-pulse'
+
+  const remainingLabel = expired ? `+${formatMMSS(overdueMs)} vencido` : formatRemaining(remainingMs)
+  const remainingTone = expired
+    ? 'text-rose-400'
+    : isPaused
+      ? 'text-amber-300'
+      : remainingMs <= WARN_MS
+        ? 'text-rose-300'
+        : remainingMs <= CAUTION_MS
+          ? 'text-amber-300'
+          : 'text-emerald-300'
+
+  async function runAction(
+    key: string,
+    fn: () => Promise<unknown>,
+    onSuccess?: () => void
+  ): Promise<void> {
+    if (!window.gamerxp) {
+      setError('API local indisponível — abra o app pelo Electron.')
+      return
+    }
+    setBusy(key)
+    setError(null)
+    try {
+      await fn()
+      onSuccess?.()
+      onDataChanged()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível concluir a ação.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  function extend(addMs: number, key: string): void {
+    void runAction(key, () =>
+      window.gamerxp.extendSession({ sessionId: session.id, addMs })
+    )
+  }
+
+  return (
+    <li className="gx-card transition hover:border-slate-700">
+      <div className="flex flex-col gap-4 lg:flex-row">
+        <div className="min-w-0 flex-1 space-y-3">
+          <div className="flex flex-wrap items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-300">
+              <Clock size={18} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="truncate text-sm font-semibold text-slate-100">{session.customerName}</p>
+                <span
+                  className={cn(
+                    'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium',
+                    status.className
+                  )}
+                >
+                  {status.label}
+                </span>
+              </div>
+              <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-400">
+                <StationIcon size={13} className="shrink-0 text-sky-300" />
+                <span className="truncate">{station?.name ?? 'Estação desconhecida'}</span>
+                {category && <span className="shrink-0 text-slate-500">· {category.label}</span>}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+            <div>
+              <p className="gx-section-title">Início</p>
+              <p className="mt-0.5 font-mono text-sm tabular-nums text-slate-200">
+                {formatTime(session.startedAt)}
+              </p>
+              {session.startedAt !== session.originalStartedAt && (
+                <p className="mt-0.5 text-[10px] text-slate-500">
+                  Original {formatTime(session.originalStartedAt)}
+                </p>
+              )}
+            </div>
+            <div>
+              <p className="gx-section-title">Término previsto</p>
+              <p className="mt-0.5 font-mono text-sm tabular-nums text-slate-200">
+                {formatTime(session.expectedEndAt)}
+              </p>
+            </div>
+            <div className="col-span-2 sm:col-span-2">
+              <p className="gx-section-title">Tempo restante</p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                <span className={cn('font-mono text-lg font-semibold tabular-nums', remainingTone)}>
+                  {remainingLabel}
+                </span>
+                {isPaused && (
+                  <span className="gx-badge border-amber-500/30 bg-amber-500/10 text-amber-300">
+                    Pausado
+                  </span>
+                )}
+                {expired && <CircleAlert size={14} className="shrink-0 text-rose-400" />}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-1 flex items-center justify-between text-[10px] text-slate-500">
+              <span>Progresso do tempo</span>
+              <span className="tabular-nums">{Math.round(pct)}%</span>
+            </div>
+            <div
+              className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(pct)}
+              aria-label="Progresso do tempo restante"
+            >
+              <div className={cn('h-full rounded-full transition-all', barClass)} style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+
+          {session.notes && (
+            <p className="line-clamp-2 text-[11px] italic text-slate-500">“{session.notes}”</p>
+          )}
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-slate-800 pt-3 lg:w-48 lg:flex-col lg:items-stretch lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+          <p className="gx-section-title hidden lg:block">Ações rápidas</p>
+          <div className="flex w-full flex-wrap gap-1.5">
+            {[
+              { label: '+15m', key: 'ext15', ms: 15 * MINUTE_MS },
+              { label: '+30m', key: 'ext30', ms: 30 * MINUTE_MS },
+              { label: '+1h', key: 'ext60', ms: 60 * MINUTE_MS }
+            ].map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                disabled={busy !== null}
+                onClick={() => extend(option.ms, option.key)}
+                className="flex-1 rounded-md border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {busy === option.key ? '...' : option.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => onOpenIncident(session)}
+            className="flex w-full items-center justify-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Wrench size={14} /> Incidente
+          </button>
+
+          {!confirmFinish ? (
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => setConfirmFinish(true)}
+              className="flex w-full items-center justify-center gap-1.5 rounded-md border border-rose-500/30 bg-rose-500/5 px-3 py-2 text-xs font-medium text-rose-300/80 transition hover:bg-rose-500/10 hover:text-rose-200 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <TriangleAlert size={13} /> Encerrar
+            </button>
+          ) : (
+            <div className="w-full space-y-1.5 rounded-md border border-rose-500/30 bg-rose-500/5 p-1.5">
+              <p className="flex items-center gap-1 px-1 text-[10px] font-medium text-rose-200">
+                <CircleAlert size={12} /> Encerrar esta sessão?
+              </p>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() =>
+                    void runAction(
+                      'finish',
+                      () => window.gamerxp.finishSession(session.id),
+                      () => setConfirmFinish(false)
+                    )
+                  }
+                  className="flex-1 rounded bg-rose-500 px-2 py-1.5 text-[11px] font-semibold text-slate-950 transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {busy === 'finish' ? '...' : 'Confirmar'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => setConfirmFinish(false)}
+                  className="flex-1 rounded border border-slate-700 bg-slate-800 px-2 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-slate-600"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {error && (
+        <p className="mt-2 flex items-center gap-1.5 border-t border-rose-500/10 pt-2 text-[11px] text-rose-300">
+          <CircleAlert size={12} className="shrink-0" /> {error}
+        </p>
+      )}
+    </li>
+  )
+}

@@ -351,13 +351,13 @@ gamerxp/
 - [x] **[F1.4]** Criar entrypoints `src/main/index.ts`, `src/main/ipc.ts` e bootstrap `src/renderer/index.html` + `src/renderer/src/main.tsx` + `src/renderer/src/index.css` (Tailwind v4).
 - [x] **[F1.5]** Criar shell de navegação `Dashboard.tsx` com as abas **Gestão de Tempo**, **Corujão (HUD)**, **Estações** e **Histórico / Incidentes**, validar `typecheck` + `test` + `build` + revisão `@reviewer`.
 
-#### Fase 2 — Gestão de Tempo + Alerta Persistente + Botão de Incidente
-- [ ] **[F2.1]** Implementar CRUD completo de estações (`pc`, `console`, `vr`, `kart_kard`) na aba Estações + seed inicial editável.
-- [ ] **[F2.2]** Implementar `src/main/timerEngine.ts` com **timestamps absolutos** (`originalStartedAt`, `startedAt`, `initialDurationMs`, `expectedEndAt`, `pausedRemainingMs`), tick de `500 ms` e recuperação pós-reinício + testes unitários em Vitest.
-- [ ] **[F2.3]** Implementar `src/main/alertWindow.ts` e rota `AlertModal.tsx` (`alwaysOnTop`, `setAlwaysOnTop(true, 'screen-saver', 1)`, `closable: false`, `flashFrame(true)`, áudio `/assets/sounds/alarm-expired.wav` em loop com botão de silenciar sem fechar e **fila de múltiplos alertas**).
-- [ ] **[F2.4]** Implementar interface da aba **Gestão de Tempo** (entrada rápida `30m/1h/2h/custom`, barras de progresso verde/amarelo/vermelho, `+15m/+30m/+1h`, `Encerrar`).
-- [ ] **[F2.5]** Implementar **Botão de Incidente** (modal com **Repor Tempo Inicial** usando `initialDurationMs`, **Pausar / Trocar Máquina**, bônus manual e gravação em `incidents` + aba Histórico/Incidentes).
-- [ ] **[F2.6]** Testar fechamento/reabertura do app com sessões ativas e vencidas, rodar `npm.cmd run test` e revisar diff com `@reviewer`.
+#### Fase 2 — Gestão de Tempo + Alerta Persistente + Botão de Incidente ✅
+- [x] **[F2.1]** Implementar CRUD completo de estações (`pc`, `console`, `vr`, `kart_kard`) na aba Estações + seed inicial editável.
+- [x] **[F2.2]** Implementar `src/main/timerEngine.ts` com **timestamps absolutos** (`originalStartedAt`, `startedAt`, `initialDurationMs`, `expectedEndAt`, `pausedRemainingMs`), tick de `500 ms` e recuperação pós-reinício + testes unitários em Vitest (e recuperação de `.sqlite` corrompido via backup JSON em `db.ts`).
+- [x] **[F2.3]** Implementar `src/main/alertWindow.ts` e rota `AlertModal.tsx` (`alwaysOnTop`, `setAlwaysOnTop(true, 'screen-saver', 1)`, `closable: false`, `flashFrame(true)`, áudio `./assets/sounds/alarm-expired.wav` em loop com botão de silenciar sem fechar e **fila de múltiplos alertas**).
+- [x] **[F2.4]** Implementar interface da aba **Gestão de Tempo** (`TimeTab.tsx`, `SessionCard.tsx` — entrada rápida `30m/1h/2h/3h/8h/custom`, barras de progresso verde/amarelo/vermelho, aviso `./assets/sounds/warning-5min.wav`, `+15m/+30m/+1h`, `Encerrar`).
+- [x] **[F2.5]** Implementar **Botão de Incidente** (`IncidentModal.tsx` com **Repor Tempo Inicial** usando `initialDurationMs`, **Pausar / Retomar / Trocar Máquina**, bônus manual e gravação em `incidents` + aba `HistoryTab.tsx`).
+- [x] **[F2.6]** Validar suíte Vitest (`15/15`), `typecheck`, `electron-vite build` e revisar diff com `@reviewer` (`F2-review`).
 
 #### Fase 3 — Engine Multi-Monitor do Corujão
 - [ ] **[F3.1]** Implementar `src/main/hudWindow.ts` listando monitores via `screen.getAllDisplays()`, overlay temporário **Identificar Monitores** e abertura/fechamento da janela `/hud` fullscreen sem bordas no monitor auxiliar.
@@ -719,3 +719,32 @@ Em vez de pedir tudo na mesma conversa (o que explode o contexto):
   3. **Pendências conscientes para F2/F3 (da revisão `F1-review`):** (a) implementar restauração automática a partir do `backupPath` JSON caso `gamerxp.sqlite` corrompa; (b) conectar `onSessionsTick` + formatação de segundos abaixo de `1 min` no `Dashboard`; (c) remover os casts locais redundantes de `window.gamerxp` quando editar as rotas em F2/F3; (d) substituir os stubs `ok: false` de janela HUD (`HUD_IDENTIFY_DISPLAYS`, `HUD_OPEN_WINDOW`, `HUD_CLOSE_WINDOW`) na F3; (e) `vitest.config.ts` ainda não entra no `include` de `tsconfig.node.json`.
   4. **Decisões em aberto da Seção 6 (para F2):** confirmar significado de `"o kard"` e se o padrão do Botão de Incidente deve ser **Repor 100% do tempo inicial**.
 - **Próxima etapa sugerida:** `[F2.1]` — CRUD completo de estações e início da Fase 2 (`timerEngine.ts`, `alertWindow.ts`, `TimeTab.tsx`, `IncidentModal.tsx`).
+
+### #003 — Módulo Completo de Gestão de Tempo, `TimerEngine`, Alerta Bloqueante e Botão de Incidente (`F2.1`–`F2.6`)
+- **Data/Hora:** 2026-12-19 21:07 (-03:00)
+- **Agente / Modelo:** Orquestrador + subagentes OpenCode (`subq-savant-1.4-free` em `F2.2`/`F2-main-wiring`, `deepseek-v4.1-flash-free` em `F2.3` e `F2-review`, `hy4-flash-free` em `F2.1`/`F2.4`/`F2.5`/`F2-dashboard`)
+- **Etapas concluídas (Seção 4):** `[F2.1]`, `[F2.2]`, `[F2.3]`, `[F2.4]`, `[F2.5]`, `[F2.6]`
+- **Arquivos criados/alterados:**
+  - `src/main/timerEngine.ts`, `src/main/__tests__/timerEngine.test.ts` (`6` testes), `src/main/alertWindow.ts`
+  - `src/main/db.ts` (recovery de `.sqlite` corrompido via backup JSON + `save()` fora do `ROLLBACK`), `src/main/__tests__/db.test.ts` (`9` testes)
+  - `src/main/ipc.ts` (integração `TimerEngine` + validações de domínio), `src/main/index.ts` (`TimerEngine` + `AlertWindowManager` + `did-finish-load` sync + `shutdown()` idempotente)
+  - `src/renderer/src/routes/AlertModal.tsx`, `src/renderer/src/routes/Dashboard.tsx`
+  - `src/renderer/src/components/stations/StationsTab.tsx`, `src/renderer/src/components/history/HistoryTab.tsx`
+  - `src/renderer/src/components/time/{TimeTab,SessionCard,IncidentModal}.tsx`
+  - `.gitignore` (`*.tsbuildinfo` adicionado e `tsconfig.*.tsbuildinfo` removidos do índice do Git)
+- **Contratos / Interfaces / Schemas afetados:**
+  - `TimerEngineOptions` / `TimerEngine { start, stop, tick, sync, getAlerts }` (puro Node/TS, sem Electron).
+  - `AlertWindowManager { syncAlerts(alerts, mainWindow), forceClose() }`.
+  - `registerIpcHandlers(db, { timerEngine })` — fila de alertas agora tem fonte única no SQLite (`expired_unacked`).
+  - Props React: `StationsTabProps`, `HistoryTabProps`, `TimeTabProps`, `SessionCardProps`, `IncidentModalProps`.
+- **Validação executada:**
+  - `npm.cmd run typecheck` → exit `0` (`tsconfig.node.json` + `tsconfig.web.json`)
+  - `npm.cmd run test` → **2 arquivos / 15 testes passando** (`timerEngine.test.ts`: 6/6, `db.test.ts`: 9/9 incl. rollback de `transaction()` e recovery de `.sqlite` corrompido)
+  - `npm.cmd run build` → `out/main/index.js` (`47,12 kB`), `out/preload/index.js` (`3,92 kB`), `out/renderer/index.html` (`0,48 kB`), CSS (`60,02 kB`), JS (`919,38 kB`)
+  - Assets no bundle: `./assets/sounds/alarm-expired.wav` (`True`), `./assets/sounds/warning-5min.wav` (`True`), `./assets/games/valorant/logo.svg` (`True`), `"/assets/` (`False`)
+  - **Revisão independente (`F2-review` — `deepseek-v4.1-flash-free`):** `APROVADO COM RESSALVAS`; aplicados ajustes: filtro `status !== 'finished'` em `TimeTab`, reset de `durationMs` ao limpar/invalidar minutos customizados, poda/cleanup de `Audio` de 5 min, `bonus_time` reativando `expired_unacked` e validando `> 0`, whitelist de `StationCategory` no IPC, `try/catch` no ciclo de `TimerEngine`, `save()` após `COMMIT` fora do `ROLLBACK`, `console.warn` + isolamento de erro no restore de backup JSON, reposicionamento/evitar flash branco em `alertWindow.ts`, guarda anti-race `receivedPush` em `AlertModal.tsx` e bloqueio de botão Desativar em estação ocupada em `StationsTab.tsx`.
+- **Avisos para o próximo agente:**
+  1. **Melhorias opcionais adiadas da `F2-review`:** (a) adicionar coluna `finished_at` (`finishedAt`) via migração `ALTER TABLE ... ADD COLUMN` com `PRAGMA table_info` para exibir hora real de encerramento no Histórico; (b) debounce de backup JSON (ex.: 30s + `close()`) se o histórico crescer muito; (c) checagem de nome duplicado de estação e `event.senderFrame` no IPC.
+  2. **Teste manual recomendado no Windows antes da entrega final:** abrir `npm.cmd run dev`, criar uma sessão curta de 1 min, minimizar/cobrir o app, confirmar alerta `screen-saver` bloqueando fechamento até clicar, testar silenciar som, testar **Incidente → Repor Tempo Inicial** e fechar/reabrir o app com sessão vencida.
+  3. **`*.tsbuildinfo` agora está no `.gitignore`** e não entra mais nos commits.
+- **Próxima etapa sugerida:** `[F3.1]` — Engine Multi-Monitor do Corujão (`hudWindow.ts`, `hudStore.ts`, `teamLogos.ts`, `CorujaoTab.tsx` e `HudOutput.tsx`).

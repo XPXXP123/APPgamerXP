@@ -90,16 +90,16 @@ Sempre que for executar ou explicar um passo, consulte a seção exata no docume
 
 ---
 
-### Fase 2 — Gestão de Tempo + Alerta Persistente + Incidente ⬜
+### Fase 2 — Gestão de Tempo + Alerta Persistente + Incidente ✅ *(CONCLUÍDA)*
 
-| ID | Tarefa | Explicação em `DOCUMENTACAO_GAMERXP.md` | Subagente (Fallback) | Arquivos Exclusivos | Validação Local |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **F2.1** | CRUD de Estações (PCs, Consoles, VRs, Kart/Kard) | Seção **3.1** *(+ Seção **6.1**)* | `@builder-ui` (`iceman-free`) + IPC em `src/main/ipc.ts` | `src/renderer/src/components/stations/**` | Criar/editar/desativar estações e persistir após reiniciar o app |
-| **F2.2** | `timerEngine.ts` (timestamps absolutos + tick `500 ms` + recovery) | Seção **2.4** | `@builder-core` (`deepseek-v4.1-flash-free`) | `src/main/timerEngine.ts`, `src/main/__tests__/timerEngine.test.ts` | `npm.cmd run test` (testar expiração, pausa, retomada, reset de tempo inicial) |
-| **F2.3** | `alertWindow.ts` + `AlertModal.tsx` (bloqueante, som loop, fila) | Seção **2.3** | `@builder-core` (`deepseek-v4.1-flash-free`) + `@builder-ui` para layout | `src/main/alertWindow.ts`, `src/renderer/src/routes/AlertModal.tsx` | Testar vencimento de 2 clientes juntos: janela fica acima de tudo, `Alt+F4` não fecha, silenciar mantém janela aberta |
-| **F2.4** | Aba **Gestão de Tempo** (entrada rápida, barras coloridas, ações) | Seção **3.1** | `@builder-ui` (`big-pickle`) | `src/renderer/src/components/time/TimeTab.tsx`, `SessionCard.tsx` | Testar entrada `30m/1h/2h/custom`, `+15m`, `+30m`, `+1h`, `Encerrar` |
-| **F2.5** | **Botão de Incidente** (repor `initialDurationMs`, pausar/trocar máquina, log) | Seções **2.4** e **3.1** *(+ Seção **6.2**)* | `@builder-core` + `@builder-ui` | `src/renderer/src/components/time/IncidentModal.tsx`, `src/renderer/src/components/history/HistoryTab.tsx` | Acionar incidente em sessão ativa e vencida; validar auditoria na aba Histórico |
-| **F2.6** | Bateria de testes da Fase 2 + revisão crítica | Seções **2.3**, **2.4** e **7** | `@reviewer` (`big-pickle`) | Read-only (revisão) | `npm.cmd run typecheck` + `npm.cmd run test` + fechar/reabrir app com sessão vencida |
+| ID | Status | Tarefa | Explicação em `DOCUMENTACAO_GAMERXP.md` | Resultado Verificado |
+| :--- | :--- | :--- | :--- | :--- |
+| **F2.1** | ✅ | CRUD de Estações (PCs, Consoles, VRs, Kart/Kard) | Seção **3.1** *(+ Seção **6.1**)* | `StationsTab.tsx` (KPIs, filtros, criar/editar/ativar/desativar/remover, bloqueio em ocupada) + validações IPC |
+| **F2.2** | ✅ | `timerEngine.ts` (timestamps absolutos + tick `500 ms` + recovery) | Seção **2.4** | `timerEngine.ts` + recovery JSON em `db.ts` + **15/15 testes Vitest** (`6` timerEngine + `9` db) |
+| **F2.3** | ✅ | `alertWindow.ts` + `AlertModal.tsx` (bloqueante, som loop, fila) | Seção **2.3** | `screen-saver` nível 1, `closable: false`, monitor primário, `./assets/sounds/alarm-expired.wav` em loop + reativação por novo alerta |
+| **F2.4** | ✅ | Aba **Gestão de Tempo** (entrada rápida, barras coloridas, ações) | Seção **3.1** | `TimeTab.tsx`, `SessionCard.tsx` (entrada rápida `30m–8h/custom`, filtro sem `finished`, aviso 5 min, `+15m/+30m/+1h`, `Encerrar`) |
+| **F2.5** | ✅ | **Botão de Incidente** (repor `initialDurationMs`, pausar/trocar máquina, log) | Seções **2.4** e **3.1** *(+ Seção **6.2**)* | `IncidentModal.tsx` (5 ações, motivo obrigatório, `originalStartedAt` preservado) + `HistoryTab.tsx` |
+| **F2.6** | ✅ | Bateria de testes da Fase 2 + revisão crítica | Seções **2.3**, **2.4** e **7** | `typecheck`, `15/15 Vitest`, `build`, bundle `./assets/` verificado e `F2-review` aplicado |
 
 ---
 

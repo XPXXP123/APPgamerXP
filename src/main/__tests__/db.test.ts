@@ -365,4 +365,57 @@ describe('GamerXpDatabase', () => {
     db = await GamerXpDatabase.open({ dbPath })
     expect(db.getSession(session.id)?.customerName).toBe('Eduardo')
   })
+
+  it('recupera banco corrompido a partir do backup JSON', async () => {
+    const dbPath = makeDbPath()
+    const backupPath = path.join(tmpDir, 'backups', 'gamerxp-backup.json')
+
+    db = await GamerXpDatabase.open({ dbPath, backupPath })
+
+    const station = db.createStation({ name: 'PC-Recuperada', category: 'console' })
+    const session = db.createSession({
+      customerName: 'Fernanda',
+      stationId: station.id,
+      durationMs: 90 * 60 * 1000
+    })
+    const incident = db.createIncident({
+      sessionId: session.id,
+      action: 'bonus_time',
+      reason: 'Cortesia antes da queda',
+      previousStationId: null,
+      newStationId: station.id,
+      bonusMs: 5 * 60 * 1000
+    })
+    const preset = db.saveHudPreset({
+      name: 'Preset Recuperado',
+      templateId: 'valorant',
+      state: makeHudState({ tournamentName: 'Recuperado' })
+    })
+    db.setSetting('tema', 'escuro')
+
+    db.close()
+    db = null
+
+    expect(fs.existsSync(backupPath)).toBe(true)
+    // Corrompe o .sqlite com lixo binário.
+    fs.writeFileSync(dbPath, Buffer.from('nao-e-sqlite-corrompido'))
+
+    db = await GamerXpDatabase.open({ dbPath, backupPath })
+
+    const corruptFiles = fs
+      .readdirSync(tmpDir)
+      .filter((name) => name.startsWith('gamerxp.sqlite.corrupt-'))
+    expect(corruptFiles).toHaveLength(1)
+    expect(fs.readFileSync(dbPath).subarray(0, 15).toString('utf8')).toBe('SQLite format 3')
+
+    const stations = db.listStations()
+    expect(stations).toHaveLength(11)
+    expect(stations.some((item) => item.id === station.id && item.name === 'PC-Recuperada')).toBe(
+      true
+    )
+    expect(db.getSession(session.id)?.customerName).toBe('Fernanda')
+    expect(db.listIncidents(session.id).map((item) => item.id)).toEqual([incident.id])
+    expect(db.listHudPresets().map((item) => item.id)).toEqual([preset.id])
+    expect(db.getSetting('tema')).toBe('escuro')
+  })
 })

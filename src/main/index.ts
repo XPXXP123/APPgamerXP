@@ -3,9 +3,15 @@ import { app, BrowserWindow, session } from 'electron'
 import { join } from 'node:path'
 import { GamerXpDatabase } from './db'
 import { registerIpcHandlers } from './ipc'
+import { TimerEngine } from './timerEngine'
+import { AlertWindowManager } from './alertWindow'
+import { IPC_CHANNELS } from '../shared/ipc'
+import type { AlertQueueItem, SessionsTickPayload } from '../shared/types'
 
 let mainWindow: BrowserWindow | null = null
 let database: GamerXpDatabase | null = null
+let timerEngine: TimerEngine | null = null
+const alertWindowManager = new AlertWindowManager()
 let dbClosed = false
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock()
@@ -47,6 +53,24 @@ function closeDatabase(): void {
   }
 }
 
+// Encerramento idempotente: chamado uma ou várias vezes pelo before-quit.
+function shutdown(): void {
+  try {
+    timerEngine?.stop()
+  } catch (error) {
+    console.error('[main] Falha ao parar o motor de timers:', error)
+  }
+  timerEngine = null
+
+  try {
+    alertWindowManager.forceClose()
+  } catch (error) {
+    console.error('[main] Falha ao fechar a janela de alerta:', error)
+  }
+
+  closeDatabase()
+}
+
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1360,
@@ -74,6 +98,11 @@ function createMainWindow(): BrowserWindow {
     if (mainWindow === win) {
       mainWindow = null
     }
+  })
+
+  // Hidrata a janela principal (inclusive ao recriar no activate do macOS).
+  win.webContents.on('did-finish-load', () => {
+    timerEngine?.sync()
   })
 
   if (process.env.ELECTRON_RENDERER_URL) {
@@ -110,8 +139,28 @@ if (gotSingleInstanceLock) {
       })
 
       database = db
-      registerIpcHandlers(db)
+
+      const engine = new TimerEngine({
+        db,
+        tickIntervalMs: 500,
+        onSessionsTick: (payload: SessionsTickPayload) => {
+          if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isLoading()) {
+            mainWindow.webContents.send(IPC_CHANNELS.EVENTS_SESSIONS_TICK, payload)
+          }
+        },
+        onAlertsChange: (alerts: AlertQueueItem[]) => {
+          alertWindowManager.syncAlerts(alerts, mainWindow)
+          if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isLoading()) {
+            mainWindow.webContents.send(IPC_CHANNELS.EVENTS_ALERTS_UPDATE, alerts)
+          }
+        }
+      })
+      timerEngine = engine
+
+      registerIpcHandlers(db, { timerEngine: engine })
       createMainWindow()
+      // Recovery pós-reinício: sessões já vencidas disparam alerta no primeiro tick.
+      engine.start()
 
       app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) {
@@ -126,7 +175,7 @@ if (gotSingleInstanceLock) {
 }
 
 app.on('before-quit', () => {
-  closeDatabase()
+  shutdown()
 })
 
 app.on('window-all-closed', () => {

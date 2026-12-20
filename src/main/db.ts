@@ -25,6 +25,38 @@ export interface GamerXpDbOptions {
   wasmPath?: string
 }
 
+// Formato do backup JSON gravado por writeBackup().
+interface BackupSnapshot {
+  stations: Station[]
+  sessions: ClientSession[]
+  incidents: IncidentLog[]
+  hudPresets: HudPreset[]
+  settings: Record<string, string>
+}
+
+function parseBackupSnapshot(value: unknown): BackupSnapshot | null {
+  if (!value || typeof value !== 'object') return null
+  const record = value as Record<string, unknown>
+  if (
+    !Array.isArray(record.stations) ||
+    !Array.isArray(record.sessions) ||
+    !Array.isArray(record.incidents) ||
+    !Array.isArray(record.hudPresets) ||
+    !record.settings ||
+    typeof record.settings !== 'object' ||
+    Array.isArray(record.settings)
+  ) {
+    return null
+  }
+  return {
+    stations: record.stations as Station[],
+    sessions: record.sessions as ClientSession[],
+    incidents: record.incidents as IncidentLog[],
+    hudPresets: record.hudPresets as HudPreset[],
+    settings: record.settings as Record<string, string>
+  }
+}
+
 // ---------------------------------------------------------------------------
 // SQL do schema
 // ---------------------------------------------------------------------------
@@ -194,14 +226,52 @@ export class GamerXpDatabase {
       fs.mkdirSync(path.dirname(backupPath), { recursive: true })
     }
 
-    const database = fs.existsSync(dbPath)
-      ? new SQL.Database(new Uint8Array(fs.readFileSync(dbPath)))
-      : new SQL.Database()
+    let database: Database
+    let recoveredFromCorruptFile = false
+
+    if (fs.existsSync(dbPath)) {
+      let loaded: Database | null = null
+      try {
+        loaded = new SQL.Database(new Uint8Array(fs.readFileSync(dbPath)))
+        // Força a validação do arquivo SQLite: lixo binário falha aqui.
+        loaded.exec(SCHEMA_SQL)
+        loaded.exec("SELECT name FROM sqlite_master WHERE type = 'table'")
+        database = loaded
+      } catch {
+        try {
+          loaded?.close()
+        } catch {
+          // Arquivo parcialmente carregado: descarta e segue com um banco novo.
+        }
+        const corruptPath = `${dbPath}.corrupt-${Date.now()}`
+        fs.renameSync(dbPath, corruptPath)
+        console.warn(`[db] Arquivo SQLite corrompido movido para: ${corruptPath}`)
+        database = new SQL.Database()
+        database.exec(SCHEMA_SQL)
+        recoveredFromCorruptFile = true
+      }
+    } else {
+      database = new SQL.Database()
+    }
 
     const instance = new GamerXpDatabase(database, dbPath, backupPath)
     try {
-      instance.initSchema()
+      if (!recoveredFromCorruptFile) {
+        instance.initSchema()
+      }
+      if (recoveredFromCorruptFile) {
+        try {
+          instance.restoreBackupIfAvailable()
+        } catch (restoreError) {
+          console.warn('[db] Falha ao restaurar backup JSON; iniciando com seed padrão:', restoreError)
+        }
+      }
+      // Backup ausente/vazio ou banco novo: mantém o seed inicial.
       instance.seedIfEmpty()
+      if (recoveredFromCorruptFile) {
+        // Regrava o .sqlite íntegro após a recuperação.
+        instance.save()
+      }
     } catch (error) {
       database.close()
       throw error
@@ -297,20 +367,26 @@ export class GamerXpDatabase {
     }
     this.inTransaction = true
     this.db.run('BEGIN')
+    let committed = false
+    let result: T
     try {
-      const result = fn()
+      result = fn()
       this.db.run('COMMIT')
-      this.inTransaction = false
-      this.save()
-      return result
+      committed = true
     } catch (error) {
-      try {
-        this.db.run('ROLLBACK')
-      } finally {
-        this.inTransaction = false
+      if (!committed) {
+        try {
+          this.db.run('ROLLBACK')
+        } catch {
+          // Ignora falha de rollback caso o SQLite já tenha revertido.
+        }
       }
+      this.inTransaction = false
       throw error
     }
+    this.inTransaction = false
+    this.save()
+    return result
   }
 
   private writeBackup(): void {
@@ -340,6 +416,86 @@ export class GamerXpDatabase {
       settings[key] = value
     }
     return settings
+  }
+
+  // Restaura o backup JSON após corrupção do .sqlite. Retorna false se ausente/inválido.
+  private restoreBackupIfAvailable(): boolean {
+    if (!this.backupPath || !fs.existsSync(this.backupPath)) return false
+
+    let data: BackupSnapshot | null = null
+    try {
+      data = parseBackupSnapshot(JSON.parse(fs.readFileSync(this.backupPath, 'utf8')) as unknown)
+    } catch {
+      data = null
+    }
+    if (!data) return false
+
+    const snapshot = data
+    this.transaction(() => {
+      for (const station of snapshot.stations) {
+        this.run(`INSERT OR REPLACE INTO stations (${STATION_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?)`, [
+          station.id,
+          station.name,
+          station.category,
+          station.active ? 1 : 0,
+          station.createdAt,
+          station.updatedAt
+        ])
+      }
+      for (const session of snapshot.sessions) {
+        this.run(
+          `INSERT OR REPLACE INTO sessions (${SESSION_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            session.id,
+            session.customerName,
+            session.stationId,
+            session.originalStartedAt,
+            session.startedAt,
+            session.initialDurationMs,
+            session.expectedEndAt,
+            session.pausedRemainingMs,
+            session.status,
+            session.notes
+          ]
+        )
+      }
+      for (const incident of snapshot.incidents) {
+        this.run(
+          `INSERT OR REPLACE INTO incidents (${INCIDENT_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            incident.id,
+            incident.sessionId,
+            incident.action,
+            incident.reason,
+            incident.previousStationId,
+            incident.newStationId,
+            incident.bonusMs,
+            incident.createdAt
+          ]
+        )
+      }
+      for (const preset of snapshot.hudPresets) {
+        this.run(
+          `INSERT OR REPLACE INTO hud_presets (${HUD_PRESET_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?)`,
+          [
+            preset.id,
+            preset.name,
+            preset.templateId,
+            JSON.stringify(preset.state),
+            preset.createdAt,
+            preset.updatedAt
+          ]
+        )
+      }
+      const settingsUpdatedAt = Date.now()
+      for (const [key, value] of Object.entries(snapshot.settings)) {
+        this.run(
+          'INSERT OR REPLACE INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)',
+          [key, value, settingsUpdatedAt]
+        )
+      }
+    })
+    return true
   }
 
   // -------------------------------------------------------------------------
