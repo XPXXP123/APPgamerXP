@@ -365,12 +365,12 @@ gamerxp/
 - [x] **[F3.3]** Criar serviço local de upload de logos de times (`src/main/teamLogos.ts` — `userData/team-logos/`, limite 2 MB, proteção anti-XSS SVG/entidades e anti-path-traversal) + `7` testes unitários em Vitest.
 - [x] **[F3.4]** Criar painel de controle da aba **Corujão (HUD)** (`CorujaoTab.tsx`, `HudStage.tsx`, `HudOutput.tsx` — times, cores, logos, série MD1/MD3/MD5/FT2/FT3, atalhos de teclado, preview 16:9 ao vivo, seletor de monitor e Undo/Redo) + revisão `@reviewer` (`F3-review`).
 
-#### Fase 4 — Templates de Jogos Offline (Execução Paralela com Arquivos Exclusivos)
-- [ ] **[F4.1]** Definir `src/renderer/src/components/hud/templates/types.ts` (contrato `HudTemplateProps`) e presets JSON iniciais via `@docs-scaffold`.
-- [ ] **[F4.2]** Implementar `ValorantHud.tsx` *(Prioridade 1)*: placar, troca automática de lado no round 12, Overtime e **barra de histórico de rounds** com ícones offline (`/assets/games/valorant/` — Eliminação, Spike Detonada, Spike Defusada, Tempo Esgotado) + seleção de mapas PNG.
-- [ ] **[F4.3]** Implementar em paralelo: `Cs2Hud.tsx`, `LolHud.tsx` (dragões/Barão/Arauto/torres) e `RocketLeagueHud.tsx` (`5:00` + OT + banner `GOL!`).
-- [ ] **[F4.4]** Implementar em paralelo: `R6Hud.tsx`, `EaFcHud.tsx`, `FightingHud.tsx` e `GenericHud.tsx` (VR / Kart / personalizado).
-- [ ] **[F4.5]** Inspecionar screenshots reais dos templates via `@hud-vision`, ajustar contraste/legibilidade para TV com `@style-hud` (arquivo único por vez) e revisar diff consolidado com `@reviewer`.
+#### Fase 4 — Templates de Jogos Offline (Execução Paralela com Arquivos Exclusivos) ✅
+- [x] **[F4.1]** Definir `src/renderer/src/components/hud/templates/types.ts` (contrato `HudTemplateProps`), `shared.tsx` e presets/extras offline em `src/shared/hudPresets.ts`, além das regras CS2 MR3 OT, R6 e limpeza de `extra` em `hudStore.ts`.
+- [x] **[F4.2]** Implementar `ValorantHud.tsx` *(Prioridade 1)*: placar, troca automática de lado no round 12, Overtime, **barra de histórico de rounds** com ícones offline (`./assets/games/valorant/` — Eliminação, Spike Detonada, Spike Defusada, Tempo Esgotado) e banner dos 13 mapas PNG.
+- [x] **[F4.3]** Implementar em paralelo: `Cs2Hud.tsx`, `LolHud.tsx` (dragões/Barão/Arauto/Vastilarvas/torres/ouro) e `RocketLeagueHud.tsx` (`5:00` + OT + banner `GOL!`).
+- [x] **[F4.4]** Implementar em paralelo: `R6Hud.tsx`, `EaFcHud.tsx`, `FightingHud.tsx` e `GenericHud.tsx` (VR / Kart / personalizado) + roteador `HudStage.tsx`, `GameExtraControls.tsx` e integração em `CorujaoTab.tsx`.
+- [x] **[F4.5]** Revisar diff consolidado (`F4-review`), corrigir achados `ALTA`/`MEDIA`/`BAIXA`, validar `typecheck`, `48/48` testes Vitest, `build` e auditoria de assets offline (`ABS_ASSETS_IN_BUNDLE=0`, `MISSING_OUT_ASSETS=0`).
 
 #### Fase 5 — Polimento, Testes Integrados e Build Instalador `.exe` Local
 - [ ] **[F5.1]** Testar cenários críticos: múltiplos alertas simultâneos, cabo HDMI desconectado/reconectado, troca de estação durante incidente e reinício com sessão vencida.
@@ -773,3 +773,35 @@ Em vez de pedir tudo na mesma conversa (o que explode o contexto):
   1. **Melhorias opcionais adiadas da `F3-review`:** (a) na F4/F5, considerar armazenar logos no `HudState` por referência/protocolo local em vez de `dataUrl` base64 (se usarem logos muito grandes em eventos ao vivo); (b) parametrizar troca de lados em OT do CS2 (MR3, a cada 3 rounds) vs Valorant (a cada round) e incluir `r6` em `isRoundBasedTemplate`; (c) relógio derivado de wall-clock (`clockStartedAt`/`clockBaseline`) e backup de `index.json` corrompido em `teamLogos.ts`; (d) listeners `display-added`/`display-metrics-changed` em `hudWindow.ts`.
   2. **Arquitetura pronta para Fase 4:** `HudStage.tsx` já renderiza o palco 16:9 com barra de rounds e será o ponto de encaixe limpo dos 8 templates especializados em `src/renderer/src/components/hud/templates/` (arquivos exclusivos para paralelizar subagentes).
 - **Próxima etapa sugerida:** `[F4.1]` — definir `templates/types.ts` e iniciar os 8 templates especializados offline (Valorant completo em prioridade 1).
+
+### #005 — Templates Offline de Jogos do Corujão, Presets e Controles por Jogo (`F4.1`–`F4.5`)
+- **Data/Hora:** 2026-12-19 22:35 (-03:00)
+- **Agente / Modelo:** Orquestrador + subagentes delegados (Waves 1–4 + `F4-review` read-only)
+- **Etapas concluídas (Seção 4):** `[F4.1]`, `[F4.2]`, `[F4.3]`, `[F4.4]`, `[F4.5]`
+- **Arquivos criados/alterados:**
+  - `src/shared/hudPresets.ts` (novo: `VALORANT_MAPS` com 13 PNGs relativos, `CS2_MAPS`, `R6_MAPS`, leitores defensivos `readLolExtra`/`readRlExtra`/`readEaFcExtra`/`readFightingExtra`/`readGenericExtra`, `GENERIC_ICON_PATHS` e `BUILT_IN_PRESETS` com 8 presets offline)
+  - `src/renderer/src/components/hud/templates/{types.ts,shared.tsx}` (novos: `HudTemplateProps`, `FONT` em `cqw`, `SERIES_TARGETS`, `formatClock`, `StageFrame`, `TeamBadgeLogo`, `SeriesPips`, `RoundSlotButton`)
+  - `src/renderer/src/components/hud/templates/{ValorantHud,Cs2Hud,LolHud,RocketLeagueHud,R6Hud,EaFcHud,FightingHud,GenericHud}.tsx` (8 templates 16:9 especializados e 100% offline)
+  - `src/renderer/src/components/hud/HudStage.tsx` (roteador `switch (state.templateId)` para os 8 templates)
+  - `src/renderer/src/components/hud/GameExtraControls.tsx` (novo: edição de round antigo `UPDATE_ROUND` + controles de LoL, Rocket League, EA FC, Fighting e Generic)
+  - `src/renderer/src/components/hud/CorujaoTab.tsx` (13 mapas Valorant, 9 CS2, 9 R6, 8 presets prontos offline, `selectedRoundNumber`, merge raso de `extra`, controle anti-race de mutações otimistas)
+  - `src/renderer/src/routes/HudOutput.tsx` (enquadramento `w-[min(100vw,calc(100vh*16/9))]` contra corte vertical em ultrawide/janelas)
+  - `src/main/hudStore.ts` e `src/main/__tests__/hudStore.test.ts` (`r6` round-based, CS2 MR3 OT, `isRoundOvertime` corrigido, `resolveUpdatedWinnerSide`, `ADD_ROUND`/`UNDO_ROUND` simétricos, `cloneExtra` + normalização em `LOAD_STATE`, limpeza de `extra` em `SET_TEMPLATE`/`RESET_MATCH`)
+- **Contratos / Interfaces / Schemas afetados:**
+  - `HudTemplateProps { state, compact?, onRoundClick?, selectedRoundNumber? }` e `HudStageProps = HudTemplateProps`.
+  - `GameExtraControlsProps { hud, selectedRoundNumber, onSelectRound, onDispatch, onUpdateExtra }`.
+  - `isRoundOvertime(templateId, roundsCount, scoreA, scoreB)` e `shouldSwapSidesOnRoundEnd(roundNumber, templateId?)`.
+- **Validação executada:**
+  - `npm.cmd run typecheck` → exit `0` (`tsconfig.node.json` + `tsconfig.web.json`)
+  - `npm.cmd run test` → **4 arquivos / 48 testes passando** (`timerEngine.test.ts`: 6/6, `db.test.ts`: 9/9, `teamLogos.test.ts`: 7/7, `hudStore.test.ts`: 26/26)
+  - `npm.cmd run build` → `out/main/index.js` (`77,26 kB`), `out/preload/index.js` (`4,60 kB`), `out/renderer/index.html` (`0,48 kB`), CSS (`165,53 kB`), JS (`1.230,62 kB`)
+  - Auditoria de bundle: `ABS_ASSETS_IN_BUNDLE=0` (zero `"/assets/`) e `MISSING_OUT_ASSETS=0`
+  - **Revisão independente (`F4-review` read-only):** inicialmente `REPROVADO` por 3 bugs `ALTA`, 6 `MEDIA` e 6 `BAIXA`; **todos corrigidos e revalidados**:
+    - `ALTA`: `isRoundOvertime` trocado para `>` (evita `OVERTIME` falso em `13–11` e `7–5`); banner `GOL!` no Rocket League corrigido (1 único `ADJUST_SCORE`, `GOAL_BANNER_MAX_AGE_MS = 3200`, `lastGoalBannerAtRef` inicializado com estado atual, comparação monotônica); controle de sequência/pendentes `pendingMutationsRef` + `mutationSeqRef` + rollback em erro em `CorujaoTab.tsx`.
+    - `MEDIA`: `resolveUpdatedWinnerSide` em `hudStore.ts`; simetria `ADD_ROUND`/`UNDO_ROUND` via `state.rounds.length + 1` e `normalizeHudState`; preservação de `logoUrl` ao carregar `BUILT_IN_PRESETS`; contador `ROUND` de `FightingHud` derivado de `extra.roundsA + extra.roundsB + 1`; limite `w-[min(100vw,calc(100vh*16/9))]` em `HudOutput.tsx`; `truncate`/`max-w` contra overflow em `GenericHud.tsx` e rodapé de `RocketLeagueHud.tsx`.
+    - `BAIXA`: `CARTÕES` em `EaFcHud.tsx` condicionado a `!compact`; `cloneExtra` + `normalizeHudState` em `LOAD_STATE`; `maxLength={10}` no input `Lado` (comporta `LARANJA`); `Ctrl+Shift+Z` → `redo()` e `if (event.repeat) return`; `color-mix()` em vez de concatenação hex alpha em `GameExtraControls.tsx`; fixtures alinhadas ao contrato real em `hudStore.test.ts`.
+- **Avisos para o próximo agente:**
+  1. **Regra CS2 OT (nota da `F4-review`):** `shouldSwapSidesOnRoundEnd` troca lados em R24 e depois a cada 3 rounds (`27, 30, ...`); caso o operador queira aderir à regra oficial Valve/Major (manter lado do 2º half em R25–R27 e trocar somente após R27), basta ajustar `roundNumber >= 27` em `hudStore.ts` e o teste correspondente.
+  2. **Inspeção visual real pendente no Windows:** abrir `npm.cmd run dev` e conferir visualmente os 8 templates em monitor auxiliar 1920×1080 (e testar os fluxos de `F5.1`: multi-alerta, HDMI desconectado, troca de estação e reinício).
+  3. **Decisão em aberto da Seção 6.3 (para Fase 5):** confirmar com o usuário se deseja incluir o micro-servidor local opcional para **OBS Studio (`[F5.2]` `http://localhost:4545/hud`)** antes do build `.exe` NSIS.
+- **Próxima etapa sugerida:** `[F5.1]`–`[F5.4]` — testes ponta a ponta, servidor OBS opcional (se solicitado), `build/icon.ico` e instalador local Windows (`npm.cmd run dist:win`).

@@ -9,7 +9,9 @@ import {
   HudStore,
   TEMPLATE_DEFAULTS,
   createDefaultHudState,
-  reduceHudState
+  isRoundOvertime,
+  reduceHudState,
+  shouldSwapSidesOnRoundEnd
 } from '../hudStore'
 
 const BASE_NOW = 1_700_000_000_000
@@ -527,5 +529,353 @@ describe('HudStore', () => {
       templateId: 'jogo-inexistente' as unknown as GameTemplateId
     })
     expect(noop).toBe(before)
+  })
+
+  it('CS2 MR3 OT: R24 troca e ativa OT, R25/R26 mantêm lados, R27 troca e undo/UNDO_ROUND revertem', async () => {
+    expect(shouldSwapSidesOnRoundEnd(24, 'cs2')).toBe(true)
+    expect(shouldSwapSidesOnRoundEnd(25, 'cs2')).toBe(false)
+    expect(shouldSwapSidesOnRoundEnd(26, 'cs2')).toBe(false)
+    expect(shouldSwapSidesOnRoundEnd(27, 'cs2')).toBe(true)
+    expect(shouldSwapSidesOnRoundEnd(30, 'cs2')).toBe(true)
+
+    const database = await openDb()
+    const store = makeStore(database)
+    store.dispatch({ type: 'SET_TEMPLATE', templateId: 'cs2' })
+
+    for (let round = 1; round <= 12; round += 1) {
+      store.dispatch({
+        type: 'ADD_ROUND',
+        winner: round % 2 === 0 ? 'B' : 'A',
+        winType: 'elimination'
+      })
+    }
+    expect(store.getState().teamA.side).toBe('TR')
+    expect(store.getState().teamB.side).toBe('CT')
+    expect(store.getState().isOvertime).toBe(false)
+
+    for (let round = 13; round <= 24; round += 1) {
+      store.dispatch({
+        type: 'ADD_ROUND',
+        winner: round % 2 === 0 ? 'B' : 'A',
+        winType: 'elimination'
+      })
+    }
+    expect(store.getState().isOvertime).toBe(true)
+    expect(store.getState().teamA.side).toBe('CT')
+    expect(store.getState().teamB.side).toBe('TR')
+
+    // R25 e R26 não trocam de lado em CS2 MR3 OT.
+    store.dispatch({ type: 'ADD_ROUND', winner: 'A', winType: 'elimination' })
+    expect(store.getState().teamA.side).toBe('CT')
+    expect(store.getState().teamB.side).toBe('TR')
+    expect(store.getState().isOvertime).toBe(true)
+
+    store.dispatch({ type: 'ADD_ROUND', winner: 'B', winType: 'elimination' })
+    expect(store.getState().teamA.side).toBe('CT')
+    expect(store.getState().teamB.side).toBe('TR')
+    expect(store.getState().isOvertime).toBe(true)
+
+    // R27 troca de lado.
+    store.dispatch({ type: 'ADD_ROUND', winner: 'A', winType: 'elimination' })
+    expect(store.getState().rounds).toHaveLength(27)
+    expect(store.getState().teamA.side).toBe('TR')
+    expect(store.getState().teamB.side).toBe('CT')
+    expect(store.getState().isOvertime).toBe(true)
+
+    // store.undo() do R27 reverte a troca de lado.
+    const undone = store.undo()
+    expect(undone.rounds).toHaveLength(26)
+    expect(undone.currentRound).toBe(27)
+    expect(undone.teamA.side).toBe('CT')
+    expect(undone.teamB.side).toBe('TR')
+    expect(undone.isOvertime).toBe(true)
+
+    // Reaplica R27 e valida simetria via dispatch({ type: 'UNDO_ROUND' }).
+    store.dispatch({ type: 'ADD_ROUND', winner: 'A', winType: 'elimination' })
+    expect(store.getState().teamA.side).toBe('TR')
+    expect(store.getState().teamB.side).toBe('CT')
+
+    const undoneR27 = store.dispatch({ type: 'UNDO_ROUND' })
+    expect(undoneR27.rounds).toHaveLength(26)
+    expect(undoneR27.currentRound).toBe(27)
+    expect(undoneR27.teamA.side).toBe('CT')
+    expect(undoneR27.teamB.side).toBe('TR')
+    expect(undoneR27.isOvertime).toBe(true)
+
+    // UNDO_ROUND de R26 e R25 mantêm lados; UNDO_ROUND de R24 reverte lado e desativa OT.
+    const undoneR26 = store.dispatch({ type: 'UNDO_ROUND' })
+    expect(undoneR26.rounds).toHaveLength(25)
+    expect(undoneR26.teamA.side).toBe('CT')
+    expect(undoneR26.teamB.side).toBe('TR')
+    expect(undoneR26.isOvertime).toBe(true)
+
+    const undoneR25 = store.dispatch({ type: 'UNDO_ROUND' })
+    expect(undoneR25.rounds).toHaveLength(24)
+    expect(undoneR25.teamA.side).toBe('CT')
+    expect(undoneR25.teamB.side).toBe('TR')
+    expect(undoneR25.isOvertime).toBe(true)
+
+    const undoneR24 = store.dispatch({ type: 'UNDO_ROUND' })
+    expect(undoneR24.rounds).toHaveLength(23)
+    expect(undoneR24.teamA.side).toBe('TR')
+    expect(undoneR24.teamB.side).toBe('CT')
+    expect(undoneR24.isOvertime).toBe(false)
+  })
+
+  it('R6: troca no R6, 6-6 (R12) ativa OT e troca, R13 troca e undo/UNDO_ROUND do R12 revertem OT e lado', async () => {
+    expect(isRoundOvertime('r6', 11, 6, 5)).toBe(false)
+    expect(isRoundOvertime('r6', 12, 6, 6)).toBe(true)
+
+    const database = await openDb()
+    const store = makeStore(database)
+    store.dispatch({ type: 'SET_TEMPLATE', templateId: 'r6' })
+
+    for (let round = 1; round <= 5; round += 1) {
+      store.dispatch({
+        type: 'ADD_ROUND',
+        winner: round % 2 === 0 ? 'B' : 'A',
+        winType: 'elimination'
+      })
+    }
+    expect(store.getState().teamA.side).toBe('ATK')
+    expect(store.getState().teamB.side).toBe('DEF')
+    expect(store.getState().isOvertime).toBe(false)
+
+    // R6 (3-3) troca lados sem ativar OT.
+    store.dispatch({ type: 'ADD_ROUND', winner: 'B', winType: 'elimination' })
+    expect(store.getState().teamA.score).toBe(3)
+    expect(store.getState().teamB.score).toBe(3)
+    expect(store.getState().teamA.side).toBe('DEF')
+    expect(store.getState().teamB.side).toBe('ATK')
+    expect(store.getState().isOvertime).toBe(false)
+
+    for (let round = 7; round <= 11; round += 1) {
+      store.dispatch({
+        type: 'ADD_ROUND',
+        winner: round % 2 === 0 ? 'B' : 'A',
+        winType: 'elimination'
+      })
+    }
+    expect(store.getState().teamA.score).toBe(6)
+    expect(store.getState().teamB.score).toBe(5)
+    expect(store.getState().teamA.side).toBe('DEF')
+    expect(store.getState().teamB.side).toBe('ATK')
+    expect(store.getState().isOvertime).toBe(false)
+
+    // R12 (6-6) ativa OT e troca lados.
+    store.dispatch({ type: 'ADD_ROUND', winner: 'B', winType: 'elimination' })
+    expect(store.getState().teamA.score).toBe(6)
+    expect(store.getState().teamB.score).toBe(6)
+    expect(store.getState().isOvertime).toBe(true)
+    expect(store.getState().teamA.side).toBe('ATK')
+    expect(store.getState().teamB.side).toBe('DEF')
+
+    // R13 troca lados novamente.
+    store.dispatch({ type: 'ADD_ROUND', winner: 'A', winType: 'elimination' })
+    expect(store.getState().teamA.side).toBe('DEF')
+    expect(store.getState().teamB.side).toBe('ATK')
+    expect(store.getState().isOvertime).toBe(true)
+    expect(store.getState().currentRound).toBe(14)
+
+    // undo() do R13 volta para R12; undo() do R12 desativa OT e reverte lados.
+    const backToR12 = store.undo()
+    expect(backToR12.rounds).toHaveLength(12)
+    expect(backToR12.teamA.side).toBe('ATK')
+    expect(backToR12.teamB.side).toBe('DEF')
+    expect(backToR12.isOvertime).toBe(true)
+
+    const backToR11 = store.undo()
+    expect(backToR11.rounds).toHaveLength(11)
+    expect(backToR11.currentRound).toBe(12)
+    expect(backToR11.teamA.score).toBe(6)
+    expect(backToR11.teamB.score).toBe(5)
+    expect(backToR11.teamA.side).toBe('DEF')
+    expect(backToR11.teamB.side).toBe('ATK')
+    expect(backToR11.isOvertime).toBe(false)
+
+    // Reaplica R12 e valida UNDO_ROUND também desativando OT e revertendo lados.
+    store.dispatch({ type: 'ADD_ROUND', winner: 'B', winType: 'elimination' })
+    expect(store.getState().isOvertime).toBe(true)
+    expect(store.getState().teamA.side).toBe('ATK')
+    expect(store.getState().teamB.side).toBe('DEF')
+
+    const undoneR12 = store.dispatch({ type: 'UNDO_ROUND' })
+    expect(undoneR12.rounds).toHaveLength(11)
+    expect(undoneR12.currentRound).toBe(12)
+    expect(undoneR12.teamA.side).toBe('DEF')
+    expect(undoneR12.teamB.side).toBe('ATK')
+    expect(undoneR12.isOvertime).toBe(false)
+  })
+
+  it('limpa extra em SET_TEMPLATE e RESET_MATCH, preservando layout em generic', async () => {
+    const database = await openDb()
+    const store = makeStore(database)
+
+    // SET_TEMPLATE limpa extra para não vazar telemetria de outro jogo.
+    store.dispatch({ type: 'SET_TEMPLATE', templateId: 'lol' })
+    store.dispatch({
+      type: 'UPDATE_MATCH',
+      extra: { lolDragonsA: ['infernal', 'ocean'], lolTowersB: 2, lolBaronTeam: 'A' }
+    })
+    expect(store.getState().extra).toEqual({
+      lolDragonsA: ['infernal', 'ocean'],
+      lolTowersB: 2,
+      lolBaronTeam: 'A'
+    })
+
+    const valorant = store.dispatch({ type: 'SET_TEMPLATE', templateId: 'valorant' })
+    expect(valorant.extra).toEqual({})
+
+    // RESET_MATCH limpa extra em lol.
+    store.dispatch({ type: 'SET_TEMPLATE', templateId: 'lol' })
+    store.dispatch({
+      type: 'UPDATE_MATCH',
+      extra: { lolDragonsA: ['mountain'], lolBaronTeam: 'B' }
+    })
+    const resetLol = store.dispatch({ type: 'RESET_MATCH' })
+    expect(resetLol.extra).toEqual({})
+
+    // RESET_MATCH em generic preserva apenas chaves de layout existentes e reseta genericCounterValue para 1.
+    store.dispatch({ type: 'SET_TEMPLATE', templateId: 'generic' })
+    store.dispatch({
+      type: 'UPDATE_MATCH',
+      extra: {
+        genericIcon: 'trophy',
+        genericUnit: 'pts',
+        genericCounterLabel: 'Fase',
+        genericShowClock: false,
+        genericCounterValue: 5,
+        temporaryNote: 'x'
+      }
+    })
+    const resetGenericFull = store.dispatch({ type: 'RESET_MATCH' })
+    expect(resetGenericFull.extra).toEqual({
+      genericIcon: 'trophy',
+      genericUnit: 'pts',
+      genericCounterLabel: 'Fase',
+      genericShowClock: false,
+      genericCounterValue: 1
+    })
+
+    // Subconjunto de chaves de layout: não injeta chaves ausentes.
+    store.dispatch({ type: 'SET_TEMPLATE', templateId: 'generic' })
+    store.dispatch({
+      type: 'UPDATE_MATCH',
+      extra: { genericIcon: 'kart-flag', genericCounterValue: 4 }
+    })
+    const resetGenericPartial = store.dispatch({ type: 'RESET_MATCH' })
+    expect(resetGenericPartial.extra).toEqual({
+      genericIcon: 'kart-flag',
+      genericCounterValue: 1
+    })
+  })
+
+  it('vitória regulamentar 13–11 (24 rounds) em Valorant/CS2 mantém isOvertime falso', async () => {
+    const database = await openDb()
+    for (const templateId of ['valorant', 'cs2'] as const) {
+      const store = makeStore(database)
+      store.dispatch({ type: 'SET_TEMPLATE', templateId })
+
+      for (let round = 1; round <= 13; round += 1) {
+        store.dispatch({ type: 'ADD_ROUND', winner: 'A', winType: 'elimination' })
+      }
+      for (let round = 14; round <= 24; round += 1) {
+        store.dispatch({ type: 'ADD_ROUND', winner: 'B', winType: 'elimination' })
+      }
+      expect(store.getState().rounds).toHaveLength(24)
+      expect(store.getState().teamA.score).toBe(13)
+      expect(store.getState().teamB.score).toBe(11)
+      expect(store.getState().isOvertime).toBe(false)
+
+      // 12–12 ativa OT; UPDATE_ROUND voltando para 13–11 desativa OT.
+      store.dispatch({ type: 'UPDATE_ROUND', roundNumber: 1, winner: 'B', winType: 'elimination' })
+      expect(store.getState().teamA.score).toBe(12)
+      expect(store.getState().teamB.score).toBe(12)
+      expect(store.getState().isOvertime).toBe(true)
+
+      store.dispatch({ type: 'UPDATE_ROUND', roundNumber: 1, winner: 'A', winType: 'elimination' })
+      expect(store.getState().teamA.score).toBe(13)
+      expect(store.getState().teamB.score).toBe(11)
+      expect(store.getState().isOvertime).toBe(false)
+    }
+  })
+
+  it('vitória regulamentar 7–5 (12 rounds) em R6 mantém isOvertime falso', async () => {
+    const database = await openDb()
+    const store = makeStore(database)
+    store.dispatch({ type: 'SET_TEMPLATE', templateId: 'r6' })
+
+    for (let round = 1; round <= 7; round += 1) {
+      store.dispatch({ type: 'ADD_ROUND', winner: 'A', winType: 'elimination' })
+    }
+    for (let round = 8; round <= 12; round += 1) {
+      store.dispatch({ type: 'ADD_ROUND', winner: 'B', winType: 'elimination' })
+    }
+    expect(store.getState().rounds).toHaveLength(12)
+    expect(store.getState().teamA.score).toBe(7)
+    expect(store.getState().teamB.score).toBe(5)
+    expect(store.getState().isOvertime).toBe(false)
+
+    // 6–6 ativa OT; UPDATE_ROUND voltando para 7–5 desativa OT.
+    store.dispatch({ type: 'UPDATE_ROUND', roundNumber: 1, winner: 'B', winType: 'elimination' })
+    expect(store.getState().isOvertime).toBe(true)
+
+    store.dispatch({ type: 'UPDATE_ROUND', roundNumber: 1, winner: 'A', winType: 'elimination' })
+    expect(store.getState().isOvertime).toBe(false)
+  })
+
+  it('UPDATE_ROUND sem winnerSide no 2º half preserva ou inverte o lado histórico do R1', async () => {
+    const database = await openDb()
+    const store = makeStore(database)
+    store.dispatch({ type: 'SET_TEMPLATE', templateId: 'valorant' })
+
+    // R1: A vence como ATK; completa até R13 para inverter lados atuais (A=DEF, B=ATK).
+    store.dispatch({ type: 'ADD_ROUND', winner: 'A', winType: 'elimination' })
+    for (let round = 2; round <= 13; round += 1) {
+      store.dispatch({ type: 'ADD_ROUND', winner: 'B', winType: 'elimination' })
+    }
+    expect(store.getState().teamA.side).toBe('DEF')
+    expect(store.getState().rounds[0].winnerSide).toBe('ATK')
+
+    // Mesmo vencedor sem winnerSide: preserva ATK histórico (não usa DEF atual).
+    const sameWinner = store.dispatch({
+      type: 'UPDATE_ROUND',
+      roundNumber: 1,
+      winner: 'A',
+      winType: 'spike_detonated'
+    })
+    expect(sameWinner.rounds[0]).toMatchObject({
+      winner: 'A',
+      winnerSide: 'ATK',
+      winType: 'spike_detonated'
+    })
+
+    // Troca de vencedor sem winnerSide: inverte para o lado histórico oposto (DEF).
+    const swappedWinner = store.dispatch({
+      type: 'UPDATE_ROUND',
+      roundNumber: 1,
+      winner: 'B',
+      winType: 'spike_defused'
+    })
+    expect(swappedWinner.rounds[0]).toMatchObject({
+      winner: 'B',
+      winnerSide: 'DEF',
+      winType: 'spike_defused'
+    })
+  })
+
+  it('LOAD_STATE clona profundamente arrays dentro de extra', async () => {
+    const database = await openDb()
+    const store = makeStore(database)
+    const dragons = ['infernal', 'ocean']
+    const snapshot = createDefaultHudState(BASE_NOW)
+    snapshot.templateId = 'lol'
+    snapshot.extra = { lolDragonsA: dragons, lolBaronTeam: 'A' }
+
+    const loaded = store.dispatch({ type: 'LOAD_STATE', state: snapshot })
+    dragons.push('elder')
+
+    expect(loaded.extra).toEqual({ lolDragonsA: ['infernal', 'ocean'], lolBaronTeam: 'A' })
+    expect(store.getState().extra).toEqual({ lolDragonsA: ['infernal', 'ocean'], lolBaronTeam: 'A' })
   })
 })

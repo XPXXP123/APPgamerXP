@@ -36,7 +36,9 @@ export default function HudOutput() {
   return (
     <div className="flex h-screen w-screen items-center justify-center overflow-hidden bg-black text-slate-100">
       {hud ? (
-        <HudStage state={hud} />
+        <div className="w-[min(100vw,calc(100vh*16/9))] max-w-full">
+          <HudStage state={hud} />
+        </div>
       ) : (
         <p className="animate-pulse text-xs font-semibold uppercase tracking-[0.3em] text-slate-600">
           Aguardando estado do HUD…

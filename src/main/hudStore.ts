@@ -124,12 +124,57 @@ function isSeriesFormat(value: unknown): value is SeriesFormat {
 }
 
 function isRoundBasedTemplate(templateId: GameTemplateId): boolean {
-  return templateId === 'valorant' || templateId === 'cs2'
+  return templateId === 'valorant' || templateId === 'cs2' || templateId === 'r6'
 }
 
 // Regra única usada por ADD_ROUND e UNDO_ROUND para manter a simetria da troca de lados.
-export function shouldSwapSidesOnRoundEnd(roundNumber: number): boolean {
+export function shouldSwapSidesOnRoundEnd(
+  roundNumber: number,
+  templateId: GameTemplateId = 'valorant'
+): boolean {
+  if (templateId === 'r6') {
+    return roundNumber === 6 || roundNumber >= 12
+  }
+  if (templateId === 'cs2') {
+    return roundNumber === 12 || (roundNumber >= 24 && (roundNumber - 24) % 3 === 0)
+  }
   return roundNumber === 12 || roundNumber >= 24
+}
+
+export function isRoundOvertime(
+  templateId: GameTemplateId,
+  roundsCount: number,
+  scoreA: number,
+  scoreB: number
+): boolean {
+  if (templateId === 'r6') {
+    return roundsCount > 12 || (scoreA === 6 && scoreB === 6)
+  }
+  return roundsCount > 24 || (scoreA === 12 && scoreB === 12)
+}
+
+const GENERIC_LAYOUT_EXTRA_KEYS = [
+  'genericIcon',
+  'genericUnit',
+  'genericCounterLabel',
+  'genericShowClock'
+] as const
+
+function resetExtraForTemplate(
+  templateId: GameTemplateId,
+  extra: Record<string, unknown>
+): Record<string, unknown> {
+  if (templateId !== 'generic') {
+    return {}
+  }
+  const preserved: Record<string, unknown> = {}
+  for (const key of GENERIC_LAYOUT_EXTRA_KEYS) {
+    if (Object.prototype.hasOwnProperty.call(extra, key) && extra[key] !== undefined) {
+      preserved[key] = extra[key]
+    }
+  }
+  preserved.genericCounterValue = 1
+  return preserved
 }
 
 function swapSides(state: HudState): HudState {
@@ -155,6 +200,41 @@ function countRoundWins(rounds: RoundHistoryEntry[]): { a: number; b: number } {
 
 function defaultWinnerSide(state: HudState, winner: 'A' | 'B'): string {
   return winner === 'A' ? state.teamA.side ?? '' : state.teamB.side ?? ''
+}
+
+function resolveUpdatedWinnerSide(
+  state: HudState,
+  round: RoundHistoryEntry,
+  nextWinner: 'A' | 'B'
+): string {
+  if (nextWinner === round.winner) {
+    return round.winnerSide || defaultWinnerSide(state, nextWinner)
+  }
+  const sideA = state.teamA.side ?? ''
+  const sideB = state.teamB.side ?? ''
+  if (round.winnerSide && sideA && sideB) {
+    if (round.winnerSide === sideA) return sideB
+    if (round.winnerSide === sideB) return sideA
+  }
+  const def = TEMPLATE_DEFAULTS[state.templateId]
+  if (round.winnerSide === def.sideA) return def.sideB
+  if (round.winnerSide === def.sideB) return def.sideA
+  return defaultWinnerSide(state, nextWinner)
+}
+
+function cloneExtra(extra: Record<string, unknown>): Record<string, unknown> {
+  if (typeof structuredClone === 'function') {
+    try {
+      return structuredClone(extra)
+    } catch {
+      // Fallback abaixo caso algum valor não seja clonável.
+    }
+  }
+  try {
+    return JSON.parse(JSON.stringify(extra)) as Record<string, unknown>
+  } catch {
+    return { ...extra }
+  }
 }
 
 function mergeTeam(team: HudTeam, patch?: Partial<HudTeam>): HudTeam {
@@ -194,6 +274,20 @@ function normalizeHudState(value: unknown, now: number): HudState | null {
   const templateId = value.templateId
   const def = TEMPLATE_DEFAULTS[templateId]
   const defaults = createDefaultHudState(now)
+  const rounds = value.rounds
+    .filter((entry): entry is Record<string, unknown> => isRecord(entry))
+    .filter(
+      (entry) =>
+        typeof entry.roundNumber === 'number' &&
+        (entry.winner === 'A' || entry.winner === 'B') &&
+        typeof entry.winType === 'string'
+    )
+    .map((entry) => ({
+      roundNumber: Math.max(1, Math.floor(entry.roundNumber as number)),
+      winner: entry.winner as 'A' | 'B',
+      winnerSide: typeof entry.winnerSide === 'string' ? entry.winnerSide : '',
+      winType: entry.winType as string
+    }))
 
   return {
     templateId,
@@ -203,26 +297,17 @@ function normalizeHudState(value: unknown, now: number): HudState | null {
     currentMap: typeof value.currentMap === 'string' ? value.currentMap : def.map,
     teamA: normalizeTeam(value.teamA, defaults.teamA, def.colorA, def.sideA),
     teamB: normalizeTeam(value.teamB, defaults.teamB, def.colorB, def.sideB),
-    rounds: value.rounds
-      .filter((entry): entry is Record<string, unknown> => isRecord(entry))
-      .filter(
-        (entry) =>
-          typeof entry.roundNumber === 'number' &&
-          (entry.winner === 'A' || entry.winner === 'B') &&
-          typeof entry.winType === 'string'
-      )
-      .map((entry) => ({
-        roundNumber: Math.max(1, Math.floor(entry.roundNumber as number)),
-        winner: entry.winner as 'A' | 'B',
-        winnerSide: typeof entry.winnerSide === 'string' ? entry.winnerSide : '',
-        winType: entry.winType as string
-      })),
-    currentRound: typeof value.currentRound === 'number' ? Math.max(1, value.currentRound) : 1,
+    rounds,
+    currentRound: isRoundBasedTemplate(templateId)
+      ? Math.max(1, rounds.length + 1)
+      : typeof value.currentRound === 'number'
+        ? Math.max(1, value.currentRound)
+        : 1,
     isOvertime: value.isOvertime === true,
     clockSeconds:
       typeof value.clockSeconds === 'number' ? Math.max(0, value.clockSeconds) : def.clockSeconds,
     clockRunning: value.clockRunning === true,
-    extra: isRecord(value.extra) ? value.extra : {},
+    extra: isRecord(value.extra) ? cloneExtra(value.extra) : {},
     updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : now
   }
 }
@@ -290,6 +375,7 @@ export function reduceHudState(
         isOvertime: false,
         clockSeconds: def.clockSeconds,
         clockRunning: false,
+        extra: {},
         updatedAt: now
       }
     }
@@ -321,8 +407,9 @@ export function reduceHudState(
     }
 
     case 'ADD_ROUND': {
+      const roundNumber = state.rounds.length + 1
       const entry: RoundHistoryEntry = {
-        roundNumber: state.currentRound,
+        roundNumber,
         winner: action.winner,
         winnerSide: action.winnerSide ?? defaultWinnerSide(state, action.winner),
         winType: action.winType
@@ -342,16 +429,16 @@ export function reduceHudState(
         teamA,
         teamB,
         rounds,
-        currentRound: state.currentRound + 1,
+        currentRound: rounds.length + 1,
         updatedAt: now
       }
 
       if (isRoundBasedTemplate(state.templateId)) {
         next = {
           ...next,
-          isOvertime: rounds.length >= 24 || (teamA.score === 12 && teamB.score === 12)
+          isOvertime: isRoundOvertime(state.templateId, rounds.length, teamA.score, teamB.score)
         }
-        if (shouldSwapSidesOnRoundEnd(rounds.length)) {
+        if (shouldSwapSidesOnRoundEnd(entry.roundNumber, state.templateId)) {
           next = swapSides(next)
         }
       }
@@ -367,7 +454,7 @@ export function reduceHudState(
           ? {
               ...round,
               winner: action.winner,
-              winnerSide: action.winnerSide ?? defaultWinnerSide(state, action.winner),
+              winnerSide: action.winnerSide ?? resolveUpdatedWinnerSide(state, round, action.winner),
               winType: action.winType
             }
           : round
@@ -382,7 +469,10 @@ export function reduceHudState(
         updatedAt: now
       }
       if (isRoundBasedTemplate(state.templateId)) {
-        next = { ...next, isOvertime: rounds.length >= 24 || (a === 12 && b === 12) }
+        next = {
+          ...next,
+          isOvertime: isRoundOvertime(state.templateId, rounds.length, a, b)
+        }
       }
       return next
     }
@@ -403,8 +493,11 @@ export function reduceHudState(
         updatedAt: now
       }
       if (isRoundBasedTemplate(state.templateId)) {
-        next = { ...next, isOvertime: rounds.length >= 24 || (a === 12 && b === 12) }
-        if (shouldSwapSidesOnRoundEnd(removed.roundNumber)) {
+        next = {
+          ...next,
+          isOvertime: isRoundOvertime(state.templateId, rounds.length, a, b)
+        }
+        if (shouldSwapSidesOnRoundEnd(removed.roundNumber, state.templateId)) {
           next = swapSides(next)
         }
       }
@@ -449,18 +542,20 @@ export function reduceHudState(
         isOvertime: false,
         clockRunning: false,
         clockSeconds: state.templateId === 'rocket-league' ? 300 : 0,
+        extra: resetExtraForTemplate(state.templateId, state.extra),
         updatedAt: now
       }
     }
 
     case 'LOAD_STATE': {
-      const loaded = action.state
+      const normalized = normalizeHudState(action.state, now)
+      if (!normalized) return state
       return {
-        ...loaded,
-        teamA: { ...loaded.teamA },
-        teamB: { ...loaded.teamB },
-        rounds: loaded.rounds.map((round) => ({ ...round })),
-        extra: { ...loaded.extra },
+        ...normalized,
+        teamA: { ...normalized.teamA },
+        teamB: { ...normalized.teamB },
+        rounds: normalized.rounds.map((round) => ({ ...round })),
+        extra: cloneExtra(normalized.extra),
         updatedAt: now
       }
     }

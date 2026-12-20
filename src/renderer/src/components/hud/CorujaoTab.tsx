@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeftRight,
   Check,
@@ -28,7 +28,9 @@ import type {
   SeriesFormat,
   TeamLogoAsset
 } from '@shared/types'
+import { BUILT_IN_PRESETS, CS2_MAPS, R6_MAPS, VALORANT_MAPS } from '@shared/hudPresets'
 import HudStage from './HudStage'
+import GameExtraControls from './GameExtraControls'
 import { cn } from '../../lib/cn'
 
 export interface CorujaoTabProps {
@@ -80,9 +82,29 @@ const ROUND_ACTIONS: Partial<Record<GameTemplateId, ReadonlyArray<RoundAction>>>
   ]
 }
 
-const MAP_CHIPS: Partial<Record<GameTemplateId, ReadonlyArray<string>>> = {
-  valorant: ['Ascent', 'Haven', 'Bind', 'Split', 'Lotus', 'Sunset', 'Abyss', 'Icebox', 'Pearl'],
-  cs2: ['Mirage', 'Inferno', 'Dust2', 'Nuke', 'Ancient', 'Anubis', 'Train']
+interface MapChip {
+  name: string
+  image?: string
+}
+
+const MAP_CHIPS: Partial<Record<GameTemplateId, ReadonlyArray<MapChip>>> = {
+  valorant: VALORANT_MAPS.map((entry) => ({ name: entry.name, image: entry.image })),
+  cs2: CS2_MAPS.map((name) => ({ name })),
+  r6: R6_MAPS.map((name) => ({ name }))
+}
+
+function cloneHudState(state: HudState): HudState {
+  const extra: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(state.extra)) {
+    extra[key] = Array.isArray(value) ? [...value] : value
+  }
+  return {
+    ...state,
+    teamA: { ...state.teamA },
+    teamB: { ...state.teamB },
+    rounds: state.rounds.map((round) => ({ ...round })),
+    extra
+  }
 }
 
 const SERIES_FORMATS: ReadonlyArray<SeriesFormat> = ['BO1', 'BO3', 'BO5', 'FT2', 'FT3']
@@ -149,6 +171,9 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
   const [presetName, setPresetName] = useState('')
   const [resetArmed, setResetArmed] = useState(false)
   const [resetSeries, setResetSeries] = useState(false)
+  const [selectedRoundNumber, setSelectedRoundNumber] = useState<number | null>(null)
+  const pendingMutationsRef = useRef(0)
+  const mutationSeqRef = useRef(0)
 
   const fail = useCallback((err: unknown, fallback: string) => {
     setError(err instanceof Error && err.message ? err.message : fallback)
@@ -215,6 +240,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
     const unsubscribeState = api.onHudStateUpdate((state) => {
       if (cancelled) return
       receivedHudPush = true
+      if (pendingMutationsRef.current > 0) return
       setHud(state)
     })
 
@@ -239,16 +265,54 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
     })
   }, [displays])
 
-  /** Despacha uma ação e espelha o estado retornado no preview. */
+  // Limpa a seleção de round ao trocar o template ou quando o round não existe mais.
+  useEffect(() => {
+    setSelectedRoundNumber(null)
+  }, [hud?.templateId])
+
+  useEffect(() => {
+    if (selectedRoundNumber === null) return
+    if (!hud || !hud.rounds.some((round) => round.roundNumber === selectedRoundNumber)) {
+      setSelectedRoundNumber(null)
+    }
+  }, [hud, selectedRoundNumber])
+
+  /** Despacha uma ação e espelha o estado retornado no preview sem sobrescrever mutações mais novas. */
+  const runHudMutation = useCallback(
+    (request: () => Promise<HudState>, fallbackError: string) => {
+      if (!window.gamerxp) return
+      const seq = ++mutationSeqRef.current
+      pendingMutationsRef.current += 1
+      request()
+        .then((next) => {
+          pendingMutationsRef.current = Math.max(0, pendingMutationsRef.current - 1)
+          if (seq === mutationSeqRef.current) {
+            setHud(next)
+          }
+        })
+        .catch((err) => {
+          pendingMutationsRef.current = Math.max(0, pendingMutationsRef.current - 1)
+          fail(err, fallbackError)
+          if (pendingMutationsRef.current === 0 && window.gamerxp) {
+            window.gamerxp
+              .getHudState()
+              .then(setHud)
+              .catch(() => {
+                // Ignora erro secundário de ressincronização.
+              })
+          }
+        })
+    },
+    [fail]
+  )
+
   const dispatch = useCallback(
     (action: HudAction) => {
       if (!window.gamerxp) return
-      window.gamerxp
-        .dispatchHudAction(action)
-        .then(setHud)
-        .catch((err) => fail(err, 'Falha ao aplicar a ação no HUD.'))
+      const api = window.gamerxp
+      runHudMutation(() => api.dispatchHudAction(action), 'Falha ao aplicar a ação no HUD.')
     },
-    [fail]
+    [runHudMutation]
   )
 
   const updateTeam = useCallback(
@@ -261,10 +325,25 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
 
   const updateMatch = useCallback(
     (patch: MatchPatch) => {
-      setHud((prev) => (prev ? { ...prev, ...patch } : prev))
+      setHud((prev) =>
+        prev
+          ? {
+              ...prev,
+              ...patch,
+              extra: patch.extra ? { ...prev.extra, ...patch.extra } : prev.extra
+            }
+          : prev
+      )
       dispatch({ type: 'UPDATE_MATCH', ...patch })
     },
     [dispatch]
+  )
+
+  const updateExtra = useCallback(
+    (patch: Record<string, unknown>) => {
+      updateMatch({ extra: patch })
+    },
+    [updateMatch]
   )
 
   const adjustScore = useCallback(
@@ -285,13 +364,15 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
 
   const undo = useCallback(() => {
     if (!window.gamerxp) return
-    window.gamerxp.undoHud().then(setHud).catch((err) => fail(err, 'Falha ao desfazer.'))
-  }, [fail])
+    const api = window.gamerxp
+    runHudMutation(() => api.undoHud(), 'Falha ao desfazer.')
+  }, [runHudMutation])
 
   const redo = useCallback(() => {
     if (!window.gamerxp) return
-    window.gamerxp.redoHud().then(setHud).catch((err) => fail(err, 'Falha ao refazer.'))
-  }, [fail])
+    const api = window.gamerxp
+    runHudMutation(() => api.redoHud(), 'Falha ao refazer.')
+  }, [runHudMutation])
 
   const swapSides = useCallback(() => dispatch({ type: 'SWAP_SIDES' }), [dispatch])
 
@@ -312,6 +393,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
   // Atalhos de teclado — ignorados quando o foco está em campo de texto.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat) return
       const target = event.target as HTMLElement | null
       const tag = target?.tagName
       if (event.defaultPrevented) return
@@ -322,7 +404,11 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
 
       if ((event.ctrlKey || event.metaKey) && key === 'z') {
         event.preventDefault()
-        undo()
+        if (event.shiftKey) {
+          redo()
+        } else {
+          undo()
+        }
         return
       }
       if ((event.ctrlKey || event.metaKey) && key === 'y') {
@@ -483,7 +569,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
               className={INPUT}
               value={t?.side ?? ''}
               disabled={disabled}
-              maxLength={6}
+              maxLength={10}
               placeholder="ATK"
               onChange={(event) => updateTeam(team, { side: event.target.value })}
             />
@@ -697,7 +783,14 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
         <Section title="Prévia ao vivo" caption="Exatamente o que vai para o monitor auxiliar">
           <div className="mx-auto max-w-3xl">
             {hud ? (
-              <HudStage state={hud} compact />
+              <HudStage
+                state={hud}
+                compact
+                onRoundClick={(rn) =>
+                  setSelectedRoundNumber((prev) => (prev === rn ? null : rn))
+                }
+                selectedRoundNumber={selectedRoundNumber}
+              />
             ) : (
               <div className="flex aspect-video w-full items-center justify-center rounded bg-slate-950 text-xs uppercase tracking-widest text-slate-600">
                 Carregando prévia do HUD…
@@ -777,20 +870,28 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </label>
           {activeMapChips && (
             <div className="flex flex-wrap gap-1.5">
-              {activeMapChips.map((map) => (
+              {activeMapChips.map((chip) => (
                 <button
-                  key={map}
+                  key={chip.name}
                   type="button"
                   disabled={!hud}
-                  onClick={() => updateMatch({ currentMap: map })}
+                  onClick={() => updateMatch({ currentMap: chip.name })}
                   className={cn(
-                    'rounded-full border px-2.5 py-1 text-[11px] transition disabled:opacity-40',
-                    hud?.currentMap === map
+                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition disabled:opacity-40',
+                    hud?.currentMap === chip.name
                       ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300'
                       : 'border-slate-700 bg-slate-800/50 text-slate-400 hover:border-slate-500 hover:text-slate-200'
                   )}
                 >
-                  {map}
+                  {chip.image && (
+                    <img
+                      src={chip.image}
+                      alt=""
+                      draggable={false}
+                      className="h-3.5 w-5 shrink-0 rounded-sm object-cover"
+                    />
+                  )}
+                  <span>{chip.name}</span>
                 </button>
               ))}
             </div>
@@ -914,6 +1015,18 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
             ))}
           </div>
         )}
+
+        {hud && (
+          <div className="mt-4 border-t border-slate-800 pt-4">
+            <GameExtraControls
+              hud={hud}
+              selectedRoundNumber={selectedRoundNumber}
+              onSelectRound={setSelectedRoundNumber}
+              onDispatch={dispatch}
+              onUpdateExtra={updateExtra}
+            />
+          </div>
+        )}
       </Section>
 
       {/* A.8 — Presets salvos */}
@@ -930,43 +1043,90 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </button>
         </div>
 
-        {presets.length === 0 ? (
-          <p className="mt-4 text-xs text-slate-500">Nenhum preset salvo ainda.</p>
-        ) : (
-          <div className="mt-4 space-y-2">
-            {presets.map((preset) => (
-              <div
-                key={preset.id}
-                className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{preset.name}</p>
-                  <p className="text-[11px] text-slate-500">{preset.templateId}</p>
+        <div className="mt-5 space-y-2">
+          <p className={SECTION_TITLE}>Presets prontos (offline)</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {BUILT_IN_PRESETS.map((preset) => {
+              const templateMeta = TEMPLATES.find((item) => item.id === preset.templateId)
+              return (
+                <div
+                  key={preset.id}
+                  className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2"
+                >
+                  {templateMeta && (
+                    <img
+                      src={templateMeta.icon}
+                      alt=""
+                      draggable={false}
+                      className="h-7 w-7 shrink-0 object-contain"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold text-slate-100">{preset.name}</p>
+                    <p className="truncate text-[11px] text-slate-500" title={preset.description}>
+                      {preset.description}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className={BTN_SOFT}
+                    onClick={() => {
+                      const next = cloneHudState(preset.state)
+                      if (hud) {
+                        next.teamA.logoUrl = hud.teamA.logoUrl
+                        next.teamB.logoUrl = hud.teamB.logoUrl
+                      }
+                      dispatch({ type: 'LOAD_STATE', state: next })
+                    }}
+                  >
+                    <FolderOpen size={12} /> Carregar
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className={BTN_SOFT}
-                  onClick={() => dispatch({ type: 'LOAD_STATE', state: preset.state })}
-                >
-                  <FolderOpen size={12} /> Carregar
-                </button>
-                <button
-                  type="button"
-                  className={BTN_SOFT}
-                  onClick={() => {
-                    if (!window.gamerxp) return
-                    window.gamerxp
-                      .deletePreset(preset.id)
-                      .then(refreshPresets)
-                      .catch((err) => fail(err, 'Falha ao excluir o preset.'))
-                  }}
-                >
-                  <Trash2 size={12} /> Excluir
-                </button>
-              </div>
-            ))}
+              )
+            })}
           </div>
-        )}
+        </div>
+
+        <div className="mt-5 border-t border-slate-800 pt-4">
+          <p className={SECTION_TITLE}>Presets customizados</p>
+          {presets.length === 0 ? (
+            <p className="text-xs text-slate-500">Nenhum preset salvo ainda.</p>
+          ) : (
+            <div className="space-y-2">
+              {presets.map((preset) => (
+                <div
+                  key={preset.id}
+                  className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{preset.name}</p>
+                    <p className="text-[11px] text-slate-500">{preset.templateId}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className={BTN_SOFT}
+                    onClick={() => dispatch({ type: 'LOAD_STATE', state: preset.state })}
+                  >
+                    <FolderOpen size={12} /> Carregar
+                  </button>
+                  <button
+                    type="button"
+                    className={BTN_SOFT}
+                    onClick={() => {
+                      if (!window.gamerxp) return
+                      window.gamerxp
+                        .deletePreset(preset.id)
+                        .then(refreshPresets)
+                        .catch((err) => fail(err, 'Falha ao excluir o preset.'))
+                    }}
+                  >
+                    <Trash2 size={12} /> Excluir
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </Section>
 
       {/* A.9 — Legenda de atalhos */}

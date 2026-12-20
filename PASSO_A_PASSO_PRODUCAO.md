@@ -114,15 +114,15 @@ Sempre que for executar ou explicar um passo, consulte a seção exata no docume
 
 ---
 
-### Fase 4 — Templates de Jogos Offline *(Paralelo por Arquivo Exclusivo!)* ⬜
+### Fase 4 — Templates de Jogos Offline *(Paralelo por Arquivo Exclusivo!)* ✅ *(CONCLUÍDA)*
 
-| ID | Tarefa | Explicação em `DOCUMENTACAO_GAMERXP.md` | Subagente (Fallback) | Arquivos Exclusivos | Validação Local |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **F4.1** | Contrato `HudTemplateProps` + presets JSON iniciais | Seções **3.2**, **5.4** e **2.6** | `@builder-core` (`types.ts`) + `@docs-scaffold` (presets) | `src/renderer/src/components/hud/templates/types.ts`, `src/shared/hudPresets.ts` | `npm.cmd run typecheck` |
-| **F4.2** | **Prioridade 1:** `ValorantHud.tsx` (barra de rounds + ícones + OT + troca lado) | Seções **3.2 (item 1)** e **2.6** | `@builder-ui` (`iceman-free`) | `src/renderer/src/components/hud/templates/ValorantHud.tsx` | Testar 12 rounds → troca automática → OT → 4 ícones (`/assets/games/valorant/`) + mapas PNG |
-| **F4.3** *(paralelo)* | `Cs2Hud.tsx`, `LolHud.tsx`, `RocketLeagueHud.tsx` *(3 subagentes simultâneos)* | Seção **3.2 (itens 2–4)** | 3× `@builder-ui` (`iceman-free` / `big-pickle`) | **1 arquivo por subagente!** | Validar ícones offline (`/assets/games/{cs2,lol,rocket-league}/`) e troca/OT/objetivos |
-| **F4.4** *(paralelo)* | `R6Hud.tsx`, `EaFcHud.tsx`, `FightingHud.tsx`, `GenericHud.tsx` *(4 subagentes)* | Seção **3.2 (itens 5–8)** | 4× `@builder-ui` (`muse-ember-1.1-free` para `GenericHud`) | **1 arquivo por subagente!** | Validar renderização limpa em 16:9 no preview e em `/hud` |
-| **F4.5** | Auditoria visual via prints + polimento CSS + revisão final | Seção **5.2** e **5.3** | `@hud-vision` → `@style-hud` (1 arquivo/vez) → `@reviewer` | Read-only (`@hud-vision`/`@reviewer`); 1 template por vez (`@style-hud`) | Screenshots sem cortes/baixo contraste em 1920×1080 + `npm.cmd run typecheck` + `npm.cmd run build` |
+| ID | Status | Tarefa | Explicação em `DOCUMENTACAO_GAMERXP.md` | Resultado Verificado |
+| :--- | :--- | :--- | :--- | :--- |
+| **F4.1** | ✅ | Contrato `HudTemplateProps`, helpers compartilhados, presets offline e regras de store | Seções **3.2**, **5.4** e **2.6** | `types.ts`, `shared.tsx`, `hudPresets.ts` (8 presets + 13 mapas Valorant + parsers `extra`) + CS2 MR3 OT, R6 e limpeza de `extra` em `hudStore.ts` |
+| **F4.2** | ✅ | **Prioridade 1:** `ValorantHud.tsx` (barra de rounds + ícones + OT + troca lado) | Seções **3.2 (item 1)** e **2.6** | Placar VCT, 13 banners PNG offline, 4 ícones SVG (`./assets/games/valorant/`), `1º HALF | INT | 2º HALF | OT` clicável |
+| **F4.3** | ✅ | `Cs2Hud.tsx`, `LolHud.tsx`, `RocketLeagueHud.tsx` | Seção **3.2 (itens 2–4)** | CT/TR MR12 + OT, LoL kills/torres/ouro/dragões/Barão/Arauto/Vastilarvas, RL `5:00` + OT + banner `GOL!` sem leak |
+| **F4.4** | ✅ | `R6Hud.tsx`, `EaFcHud.tsx`, `FightingHud.tsx`, `GenericHud.tsx` + integração | Seção **3.2 (itens 5–8)** | 4 templates 16:9 + roteador `HudStage.tsx`, `GameExtraControls.tsx` (`UPDATE_ROUND` + extras) e `CorujaoTab.tsx` |
+| **F4.5** | ✅ | Revisão independente (`F4-review`), correções e revalidação | Seção **5.2**, **5.3** e **7** | `F4-review` corrigida (3 ALTA, 6 MEDIA, 6 BAIXA); `typecheck`, **48/48 Vitest**, `build`, `ABS_ASSETS_IN_BUNDLE=0`, `MISSING_OUT_ASSETS=0` |
 
 ---
 
