@@ -179,6 +179,7 @@ Em eventos/Corujões não se pode depender de CDN externa carregando na hora. **
   - **PCs** (ex.: `PC-01` .. `PC-20`)
   - **Consoles** (ex.: `PS5-01`, `Xbox-01`)
   - **VRs** (ex.: `VR-01`, `VR-02`)
+  - **VR/Console** (ex.: `VR/Console-01`)
   - **Kart / Kard** *(confirmar significado exato na Seção 6 — cadastro 100% editável pela aba Estações)*
 - **Hora de início** (`originalStartedAt` e `startedAt` atual caso tenha havido reposição por incidente)
 - **Hora de término previsto** (`expectedEndAt`)
@@ -194,11 +195,11 @@ Em eventos/Corujões não se pode depender de CDN externa carregando na hora. **
 
 **Modelo de dados inicial (TypeScript):**
 ```ts
-export type StationCategory = 'pc' | 'console' | 'vr' | 'kart_kard';
+export type StationCategory = 'pc' | 'console' | 'vr' | 'vr_console' | 'kart_kard';
 
 export interface Station {
   id: string;
-  name: string;         // ex.: "PC-01", "PS5-02", "VR-01", "Kard-01"
+  name: string;         // ex.: "PC-01", "PS5-02", "VR-01", "VR/Console-01", "Kard-01"
   category: StationCategory;
   active: boolean;
 }
@@ -837,3 +838,21 @@ Em vez de pedir tudo na mesma conversa (o que explode o contexto):
   2. No OBS Studio, ative o servidor em **Corujão (HUD) → Controle multi-monitor → Ativar OBS (127.0.0.1:4545)** e crie uma fonte **Navegador (Browser Source)** apontando para `http://127.0.0.1:4545/hud` em `1920×1080`.
   3. **Recomendação prática no local:** testar fisicamente 1 vez com o monitor auxiliar/TV via HDMI conectado para conferir escala/contraste e o alarme sonoro de fim de tempo nas caixas de som do balcão.
 - **Estado do projeto:** **Fases 0 a 5 concluídas (100% local, `git remote -v` vazio).**
+
+### #007 — Nova categoria de estação `VR/Console` (`vr_console`)
+- **Data/Hora:** 2026-12-20 00:05 (-03:00)
+- **Agente / Modelo:** Executor (`gemini-pro-orchestrator-neon` planejador + execução local)
+- **Escopo:** Adição da 5ª categoria de estação `vr_console` (rótulo **`VR/Console`**, ícone `Headset`), mantendo `pc`, `console`, `vr` e `kart_kard` separados.
+- **Arquivos alterados:**
+  - `src/shared/types.ts` (`StationCategory` ampliado com `'vr_console'`)
+  - `src/main/ipc.ts` (`VALID_STATION_CATEGORIES` com `'vr_console'`)
+  - `src/main/db.ts` (seed inicial passa a 11 estações com `{ name: 'VR/Console-01', category: 'vr_console' }`)
+  - `src/renderer/src/components/stations/StationsTab.tsx` (`CATEGORY_META`, `FILTERS` e subtítulo atualizados com `Headset` / `VR/Console`)
+  - `src/renderer/src/components/time/TimeTab.tsx` (`CATEGORY_GROUPS` com `vr_console`)
+  - `src/renderer/src/components/time/SessionCard.tsx` (`CATEGORY_META` com `Headset` / `VR/Console`)
+  - `src/renderer/src/components/time/IncidentModal.tsx` (`CATEGORY_META` e `CATEGORY_ORDER` com `Headset` / `VR/Console`)
+  - `src/renderer/src/routes/AlertModal.tsx` (`CATEGORY_LABELS` com `vr_console: 'VR/Console'`)
+  - `src/main/__tests__/db.test.ts` (seed 11 estações, CRUD de `vr_console`, contagens pós-criação ajustadas para 12)
+  - `src/main/__tests__/integration.test.ts` (contagem pós-recuperação ajustada para 12)
+- **Contratos / Compatibilidade:** Bancos SQLite já existentes não são sobrescritos; `VR/Console` fica imediatamente disponível nos filtros e formulários **Nova Estação / Editar** da aba **Estações**. O seed automático `VR/Console-01` aplica-se a bancos novos.
+- **Validação & Build:** `npm.cmd run typecheck` (exit `0`), `npm.cmd run test` (**6 arquivos / 60 testes passando**), `npm.cmd run dist:win` (exit `0`, `release/GamerXP Setup 0.1.0.exe` — `106.521.778` B).

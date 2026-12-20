@@ -304,6 +304,7 @@ export class GamerXpDatabase {
       { name: 'Console-01', category: 'console' },
       { name: 'Console-02', category: 'console' },
       { name: 'VR-01', category: 'vr' },
+      { name: 'VR/Console-01', category: 'vr_console' },
       { name: 'Kart/Kard-01', category: 'kart_kard' }
     ]
 

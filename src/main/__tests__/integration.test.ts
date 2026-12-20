@@ -439,7 +439,7 @@ describe('Integração GamerXP (DB + TimerEngine + HudStore + TeamLogoStore)', (
     expect(corruptFiles).toHaveLength(1)
     expect(fs.readFileSync(dbPath).subarray(0, 15).toString('utf8')).toBe('SQLite format 3')
 
-    expect(db.listStations()).toHaveLength(11)
+    expect(db.listStations()).toHaveLength(12)
     expect(db.getStation(vipStation.id)).toEqual(vipStation)
     expect(db.getSession(session.id)).toEqual(session)
     expect(db.listIncidents(session.id)).toEqual([incident])

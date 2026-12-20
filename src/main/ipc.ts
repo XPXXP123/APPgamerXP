@@ -30,6 +30,7 @@ const VALID_STATION_CATEGORIES: ReadonlySet<StationCategory> = new Set([
   'pc',
   'console',
   'vr',
+  'vr_console',
   'kart_kard'
 ])
 

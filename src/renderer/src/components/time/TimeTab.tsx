@@ -40,6 +40,7 @@ const CATEGORY_GROUPS: ReadonlyArray<{ key: StationCategory; label: string }> = 
   { key: 'pc', label: 'PCs' },
   { key: 'console', label: 'Consoles' },
   { key: 'vr', label: 'VRs' },
+  { key: 'vr_console', label: 'VR/Console' },
   { key: 'kart_kard', label: 'Kart / Kard' }
 ]
 

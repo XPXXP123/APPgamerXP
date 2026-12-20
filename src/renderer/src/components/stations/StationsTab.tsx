@@ -5,6 +5,7 @@ import {
   Flag,
   Gamepad2,
   Glasses,
+  Headset,
   LayoutDashboard,
   Monitor,
   Pencil,
@@ -28,6 +29,7 @@ const CATEGORY_META: Record<StationCategory, { label: string; icon: LucideIcon }
   pc: { label: 'PC', icon: Monitor },
   console: { label: 'Console', icon: Gamepad2 },
   vr: { label: 'VR', icon: Glasses },
+  vr_console: { label: 'VR/Console', icon: Headset },
   kart_kard: { label: 'Kart / Kard', icon: Flag }
 }
 
@@ -36,6 +38,7 @@ const FILTERS: ReadonlyArray<{ key: StationCategory | 'all'; label: string; icon
   { key: 'pc', label: 'PC', icon: Monitor },
   { key: 'console', label: 'Console', icon: Gamepad2 },
   { key: 'vr', label: 'VR', icon: Glasses },
+  { key: 'vr_console', label: 'VR/Console', icon: Headset },
   { key: 'kart_kard', label: 'Kart / Kard', icon: Flag }
 ]
 
@@ -258,7 +261,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-4">
           <div>
             <h2 className="text-sm font-semibold">Estações cadastradas</h2>
-            <p className="text-xs text-slate-500">Frota local de PCs, consoles, VR e kart/kard</p>
+            <p className="text-xs text-slate-500">Frota local de PCs, consoles, VR, VR/Console e kart/kard</p>
           </div>
           <button
             type="button"

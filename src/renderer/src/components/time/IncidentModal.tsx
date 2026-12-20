@@ -7,6 +7,7 @@ import {
   Gamepad2,
   Gift,
   Glasses,
+  Headset,
   Monitor,
   Pause,
   Play,
@@ -30,10 +31,11 @@ const CATEGORY_META: Record<StationCategory, { label: string; icon: LucideIcon; 
   pc: { label: 'PC', icon: Monitor, group: 'PCs' },
   console: { label: 'Console', icon: Gamepad2, group: 'Consoles' },
   vr: { label: 'VR', icon: Glasses, group: 'VRs' },
+  vr_console: { label: 'VR/Console', icon: Headset, group: 'VR/Console' },
   kart_kard: { label: 'Kart / Kard', icon: Flag, group: 'Kart / Kard' }
 }
 
-const CATEGORY_ORDER: StationCategory[] = ['pc', 'console', 'vr', 'kart_kard']
+const CATEGORY_ORDER: StationCategory[] = ['pc', 'console', 'vr', 'vr_console', 'kart_kard']
 
 const QUICK_REASONS = [
   'PC travou / tela azul',

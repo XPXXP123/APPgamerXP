@@ -4,7 +4,7 @@
 // Estações
 // ---------------------------------------------------------------------------
 
-export type StationCategory = 'pc' | 'console' | 'vr' | 'kart_kard'
+export type StationCategory = 'pc' | 'console' | 'vr' | 'vr_console' | 'kart_kard'
 
 export interface Station {
   id: string

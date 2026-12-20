@@ -84,7 +84,7 @@ Sempre que for executar ou explicar um passo, consulte a seção exata no docume
 | :--- | :--- | :--- | :--- | :--- |
 | **F1.1** | ✅ | Criar tipos compartilhados e contratos IPC | Seções **3.1**, **3.2** e **2.5** | `src/shared/types.ts`, `src/shared/ipc.ts` (27 canais / 24 invokes + 3 eventos), `vitest.config.ts` |
 | **F1.2** | ✅ | Criar bridge segura `preload` | Seções **2.2** e **2.5** | `src/preload/index.ts`, `src/preload/index.d.ts` (`contextBridge`, `sandbox: true`, 1:1 com `GamerXpApi`) |
-| **F1.3** | ✅ | Implementar banco SQLite em `sql.js` (WASM) + backup JSON | Seções **2.2**, **2.4** e **3.1** | `src/main/db.ts` (6 tabelas, seed 10 estações, `transaction()` atômica) + **8/8 testes Vitest** |
+| **F1.3** | ✅ | Implementar banco SQLite em `sql.js` (WASM) + backup JSON | Seções **2.2**, **2.4** e **3.1** | `src/main/db.ts` (6 tabelas, seed 11 estações incl. `VR/Console-01`, `transaction()` atômica) + testes Vitest |
 | **F1.4** | ✅ | Entrypoints Main, IPC e Renderer (Tailwind v4) | Seções **2.2** e **4** | `src/main/{index,ipc}.ts` (single-instance lock, CSP, `will-navigate`, guards de domínio) + `src/renderer/**` |
 | **F1.5** | ✅ | Shell `Dashboard.tsx` (4 abas) + revisão da Fase 1 | Seções **3.1**, **3.2** e **4** | `Dashboard.tsx` (paths `./assets/`), `AlertModal.tsx`, `HudOutput.tsx`, `build` + `F1-review` aplicados |
 
@@ -94,7 +94,7 @@ Sempre que for executar ou explicar um passo, consulte a seção exata no docume
 
 | ID | Status | Tarefa | Explicação em `DOCUMENTACAO_GAMERXP.md` | Resultado Verificado |
 | :--- | :--- | :--- | :--- | :--- |
-| **F2.1** | ✅ | CRUD de Estações (PCs, Consoles, VRs, Kart/Kard) | Seção **3.1** *(+ Seção **6.1**)* | `StationsTab.tsx` (KPIs, filtros, criar/editar/ativar/desativar/remover, bloqueio em ocupada) + validações IPC |
+| **F2.1** | ✅ | CRUD de Estações (PCs, Consoles, VRs, VR/Console, Kart/Kard) | Seção **3.1** *(+ Seção **6.1**)* | `StationsTab.tsx` (KPIs, filtros, criar/editar/ativar/desativar/remover, bloqueio em ocupada) + validações IPC |
 | **F2.2** | ✅ | `timerEngine.ts` (timestamps absolutos + tick `500 ms` + recovery) | Seção **2.4** | `timerEngine.ts` + recovery JSON em `db.ts` + **15/15 testes Vitest** (`6` timerEngine + `9` db) |
 | **F2.3** | ✅ | `alertWindow.ts` + `AlertModal.tsx` (bloqueante, som loop, fila) | Seção **2.3** | `screen-saver` nível 1, `closable: false`, monitor primário, `./assets/sounds/alarm-expired.wav` em loop + reativação por novo alerta |
 | **F2.4** | ✅ | Aba **Gestão de Tempo** (entrada rápida, barras coloridas, ações) | Seção **3.1** | `TimeTab.tsx`, `SessionCard.tsx` (entrada rápida `30m–8h/custom`, filtro sem `finished`, aviso 5 min, `+15m/+30m/+1h`, `Encerrar`) |

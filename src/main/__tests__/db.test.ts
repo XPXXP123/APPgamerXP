@@ -79,12 +79,12 @@ afterEach(() => {
 })
 
 describe('GamerXpDatabase', () => {
-  it('cria as 6 tabelas e faz o seed inicial de 10 estações', async () => {
+  it('cria as 6 tabelas e faz o seed inicial de 11 estações', async () => {
     const dbPath = makeDbPath()
     db = await GamerXpDatabase.open({ dbPath })
 
     const stations = db.listStations()
-    expect(stations).toHaveLength(10)
+    expect(stations).toHaveLength(11)
     expect(stations.map((station) => station.name)).toEqual(
       expect.arrayContaining([
         'PC-01',
@@ -96,12 +96,14 @@ describe('GamerXpDatabase', () => {
         'Console-01',
         'Console-02',
         'VR-01',
+        'VR/Console-01',
         'Kart/Kard-01'
       ])
     )
     expect(stations.filter((station) => station.category === 'pc')).toHaveLength(6)
     expect(stations.filter((station) => station.category === 'console')).toHaveLength(2)
     expect(stations.filter((station) => station.category === 'vr')).toHaveLength(1)
+    expect(stations.filter((station) => station.category === 'vr_console')).toHaveLength(1)
     expect(stations.filter((station) => station.category === 'kart_kard')).toHaveLength(1)
     expect(stations.every((station) => station.active)).toBe(true)
     expect(stations.every((station) => station.createdAt > 0)).toBe(true)
@@ -156,6 +158,16 @@ describe('GamerXpDatabase', () => {
     expect(db.deleteStation(created.id)).toBe(true)
     expect(db.getStation(created.id)).toBeNull()
     expect(db.deleteStation(created.id)).toBe(false)
+
+    const vrConsole = db.createStation({ name: 'VR/Console-02', category: 'vr_console' })
+    expect(vrConsole.category).toBe('vr_console')
+    const updatedVrConsole = db.updateStation({
+      id: vrConsole.id,
+      name: 'VR/Console-02 VIP',
+      category: 'vr_console'
+    })
+    expect(updatedVrConsole.category).toBe('vr_console')
+    expect(db.deleteStation(vrConsole.id)).toBe(true)
   })
 
   it('cria, atualiza e filtra sessions por includeFinished', async () => {
@@ -321,7 +333,7 @@ describe('GamerXpDatabase', () => {
       settings: Record<string, string>
     }
     expect(backupBeforeClose.exportedAt).toBeGreaterThan(0)
-    expect(backupBeforeClose.stations).toHaveLength(11)
+    expect(backupBeforeClose.stations).toHaveLength(12)
     expect(backupBeforeClose.sessions).toHaveLength(1)
     expect(backupBeforeClose.incidents).toHaveLength(1)
     expect(backupBeforeClose.hudPresets).toHaveLength(1)
@@ -333,7 +345,7 @@ describe('GamerXpDatabase', () => {
     db = await GamerXpDatabase.open({ dbPath, backupPath })
 
     const stations = db.listStations()
-    expect(stations).toHaveLength(11)
+    expect(stations).toHaveLength(12)
     expect(stations.some((item) => item.id === station.id && item.name === 'PC-Extra')).toBe(true)
     expect(db.getSession(session.id)?.customerName).toBe('Duda')
     expect(db.listIncidents(session.id)).toHaveLength(1)
@@ -409,7 +421,7 @@ describe('GamerXpDatabase', () => {
     expect(fs.readFileSync(dbPath).subarray(0, 15).toString('utf8')).toBe('SQLite format 3')
 
     const stations = db.listStations()
-    expect(stations).toHaveLength(11)
+    expect(stations).toHaveLength(12)
     expect(stations.some((item) => item.id === station.id && item.name === 'PC-Recuperada')).toBe(
       true
     )

@@ -5,6 +5,7 @@ import {
   Flag,
   Gamepad2,
   Glasses,
+  Headset,
   Monitor,
   TriangleAlert,
   Wrench,
@@ -17,6 +18,7 @@ const CATEGORY_META: Record<StationCategory, { label: string; icon: LucideIcon }
   pc: { label: 'PC', icon: Monitor },
   console: { label: 'Console', icon: Gamepad2 },
   vr: { label: 'VR', icon: Glasses },
+  vr_console: { label: 'VR/Console', icon: Headset },
   kart_kard: { label: 'Kart / Kard', icon: Flag }
 }
 

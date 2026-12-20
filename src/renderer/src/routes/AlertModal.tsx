@@ -27,6 +27,7 @@ const CATEGORY_LABELS: Record<StationCategory, string> = {
   pc: 'PC',
   console: 'Console',
   vr: 'VR',
+  vr_console: 'VR/Console',
   kart_kard: 'Kart / Kard'
 }
 
