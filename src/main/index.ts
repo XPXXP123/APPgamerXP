@@ -5,14 +5,25 @@ import { GamerXpDatabase } from './db'
 import { registerIpcHandlers } from './ipc'
 import { TimerEngine } from './timerEngine'
 import { AlertWindowManager } from './alertWindow'
+import { HudStore } from './hudStore'
+import { HudWindowManager } from './hudWindow'
+import { TeamLogoStore } from './teamLogos'
 import { IPC_CHANNELS } from '../shared/ipc'
 import type { AlertQueueItem, SessionsTickPayload } from '../shared/types'
 
 let mainWindow: BrowserWindow | null = null
 let database: GamerXpDatabase | null = null
 let timerEngine: TimerEngine | null = null
+let hudStore: HudStore | null = null
+let hudWindowManager: HudWindowManager | null = null
 const alertWindowManager = new AlertWindowManager()
 let dbClosed = false
+
+// Envia eventos push ao renderer apenas quando a janela principal está pronta.
+function sendToMain(channel: string, payload: unknown): void {
+  if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isLoading()) return
+  mainWindow.webContents.send(channel, payload)
+}
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock()
 
@@ -63,10 +74,24 @@ function shutdown(): void {
   timerEngine = null
 
   try {
+    hudStore?.stopClock()
+  } catch (error) {
+    console.error('[main] Falha ao parar o relógio do HUD:', error)
+  }
+  hudStore = null
+
+  try {
     alertWindowManager.forceClose()
   } catch (error) {
     console.error('[main] Falha ao fechar a janela de alerta:', error)
   }
+
+  try {
+    hudWindowManager?.forceClose()
+  } catch (error) {
+    console.error('[main] Falha ao fechar a janela do HUD:', error)
+  }
+  hudWindowManager = null
 
   closeDatabase()
 }
@@ -103,6 +128,12 @@ function createMainWindow(): BrowserWindow {
   // Hidrata a janela principal (inclusive ao recriar no activate do macOS).
   win.webContents.on('did-finish-load', () => {
     timerEngine?.sync()
+    if (hudStore) {
+      sendToMain(IPC_CHANNELS.EVENTS_HUD_STATE_UPDATE, hudStore.getState())
+    }
+    if (hudWindowManager) {
+      sendToMain(IPC_CHANNELS.EVENTS_HUD_WINDOW_STATUS, hudWindowManager.getStatus())
+    }
   })
 
   if (process.env.ELECTRON_RENDERER_URL) {
@@ -140,27 +171,47 @@ if (gotSingleInstanceLock) {
 
       database = db
 
+      const teamLogoStore = new TeamLogoStore(join(app.getPath('userData'), 'team-logos'))
+
+      hudStore = new HudStore({
+        db,
+        onStateChange: (state) => {
+          hudWindowManager?.pushState(state)
+          sendToMain(IPC_CHANNELS.EVENTS_HUD_STATE_UPDATE, state)
+        }
+      })
+
+      hudWindowManager = new HudWindowManager({
+        getCurrentState: () => hudStore!.getState(),
+        onStatusChange: (status) => {
+          sendToMain(IPC_CHANNELS.EVENTS_HUD_WINDOW_STATUS, status)
+        }
+      })
+
       const engine = new TimerEngine({
         db,
         tickIntervalMs: 500,
         onSessionsTick: (payload: SessionsTickPayload) => {
-          if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isLoading()) {
-            mainWindow.webContents.send(IPC_CHANNELS.EVENTS_SESSIONS_TICK, payload)
-          }
+          sendToMain(IPC_CHANNELS.EVENTS_SESSIONS_TICK, payload)
         },
         onAlertsChange: (alerts: AlertQueueItem[]) => {
           alertWindowManager.syncAlerts(alerts, mainWindow)
-          if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isLoading()) {
-            mainWindow.webContents.send(IPC_CHANNELS.EVENTS_ALERTS_UPDATE, alerts)
-          }
+          sendToMain(IPC_CHANNELS.EVENTS_ALERTS_UPDATE, alerts)
         }
       })
       timerEngine = engine
 
-      registerIpcHandlers(db, { timerEngine: engine })
+      registerIpcHandlers(db, {
+        timerEngine: engine,
+        hudStore,
+        hudWindowManager,
+        teamLogoStore,
+        getMainWindow: () => mainWindow
+      })
       createMainWindow()
       // Recovery pós-reinício: sessões já vencidas disparam alerta no primeiro tick.
       engine.start()
+      hudStore.startClock()
 
       app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) {

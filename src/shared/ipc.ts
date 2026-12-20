@@ -16,6 +16,9 @@ import type {
   SaveHudPresetInput,
   SessionsTickPayload,
   Station,
+  TeamLogoAsset,
+  TeamLogoPickResult,
+  HudWindowStatus,
   UpdateStationInput
 } from './types'
 
@@ -40,13 +43,18 @@ export const IPC_CHANNELS = {
   HUD_IDENTIFY_DISPLAYS: 'hud:identifyDisplays',
   HUD_OPEN_WINDOW: 'hud:openWindow',
   HUD_CLOSE_WINDOW: 'hud:closeWindow',
+  HUD_GET_WINDOW_STATUS: 'hud:getWindowStatus',
+  HUD_PICK_TEAM_LOGO: 'hud:pickTeamLogo',
+  HUD_LIST_TEAM_LOGOS: 'hud:listTeamLogos',
+  HUD_DELETE_TEAM_LOGO: 'hud:deleteTeamLogo',
   PRESETS_LIST: 'presets:list',
   PRESETS_SAVE: 'presets:save',
   PRESETS_DELETE: 'presets:delete',
   HISTORY_LIST_INCIDENTS: 'history:listIncidents',
   EVENTS_SESSIONS_TICK: 'events:sessionsTick',
   EVENTS_ALERTS_UPDATE: 'events:alertsUpdate',
-  EVENTS_HUD_STATE_UPDATE: 'events:hudStateUpdate'
+  EVENTS_HUD_STATE_UPDATE: 'events:hudStateUpdate',
+  EVENTS_HUD_WINDOW_STATUS: 'events:hudWindowStatus'
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]
@@ -81,6 +89,10 @@ export interface GamerXpApi {
   identifyDisplays(): Promise<{ ok: boolean }>
   openHudWindow(displayId?: number): Promise<{ ok: boolean; displayId: number | null }>
   closeHudWindow(): Promise<{ ok: boolean }>
+  getHudWindowStatus(): Promise<HudWindowStatus>
+  pickTeamLogo(): Promise<TeamLogoPickResult>
+  listTeamLogos(): Promise<TeamLogoAsset[]>
+  deleteTeamLogo(id: string): Promise<{ ok: boolean }>
 
   // Presets
   listPresets(): Promise<HudPreset[]>
@@ -94,4 +106,5 @@ export interface GamerXpApi {
   onSessionsTick(listener: (payload: SessionsTickPayload) => void): () => void
   onAlertsUpdate(listener: (alerts: AlertQueueItem[]) => void): () => void
   onHudStateUpdate(listener: (state: HudState) => void): () => void
+  onHudWindowStatus(listener: (status: HudWindowStatus) => void): () => void
 }

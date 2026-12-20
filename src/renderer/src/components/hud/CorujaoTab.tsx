@@ -1,0 +1,995 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import {
+  ArrowLeftRight,
+  Check,
+  Eye,
+  EyeOff,
+  FolderOpen,
+  MonitorPlay,
+  Pause,
+  Play,
+  Radio,
+  Redo2,
+  RefreshCw,
+  Save,
+  Trash2,
+  Undo2,
+  Upload,
+  X
+} from 'lucide-react'
+import type {
+  DisplayInfo,
+  GameTemplateId,
+  HudAction,
+  HudPreset,
+  HudState,
+  HudTeam,
+  HudWindowStatus,
+  SeriesFormat,
+  TeamLogoAsset
+} from '@shared/types'
+import HudStage from './HudStage'
+import { cn } from '../../lib/cn'
+
+export interface CorujaoTabProps {
+  displays: DisplayInfo[]
+  onRefreshDisplays: () => void
+}
+
+// ---------------------------------------------------------------------------
+// Constantes (assets SEMPRE relativos: "./assets/..." — funciona sob file://)
+// ---------------------------------------------------------------------------
+
+const TEMPLATES: ReadonlyArray<{ id: GameTemplateId; name: string; icon: string }> = [
+  { id: 'valorant', name: 'Valorant', icon: './assets/games/valorant/logo.svg' },
+  { id: 'cs2', name: 'CS2', icon: './assets/games/cs2/logo.svg' },
+  { id: 'lol', name: 'League of Legends', icon: './assets/games/lol/logo.svg' },
+  { id: 'rocket-league', name: 'Rocket League', icon: './assets/games/rocket-league/logo.svg' },
+  { id: 'r6', name: 'Rainbow Six', icon: './assets/games/r6/logo.svg' },
+  { id: 'eafc', name: 'EA FC', icon: './assets/games/eafc/logo.svg' },
+  { id: 'fighting', name: 'Jogos de Luta', icon: './assets/games/fighting/logo.svg' },
+  { id: 'generic', name: 'Genérico', icon: './assets/games/generic/trophy.svg' }
+]
+
+const ROUND_GAMES: ReadonlySet<GameTemplateId> = new Set(['valorant', 'cs2', 'r6'])
+
+interface RoundAction {
+  winType: string
+  label: string
+  icon: string
+}
+
+const ROUND_ACTIONS: Partial<Record<GameTemplateId, ReadonlyArray<RoundAction>>> = {
+  valorant: [
+    { winType: 'elimination', label: 'Eliminação', icon: './assets/games/valorant/round-elimination.svg' },
+    { winType: 'spike_detonated', label: 'Spike explodiu', icon: './assets/games/valorant/round-spike-detonated.svg' },
+    { winType: 'spike_defused', label: 'Spike desarmado', icon: './assets/games/valorant/round-spike-defused.svg' },
+    { winType: 'time_expired', label: 'Tempo esgotado', icon: './assets/games/valorant/round-time-expired.svg' }
+  ],
+  cs2: [
+    { winType: 'elimination', label: 'Eliminação', icon: './assets/games/cs2/round-elimination.svg' },
+    { winType: 'bomb_exploded', label: 'Bomba explodiu', icon: './assets/games/cs2/round-bomb-exploded.svg' },
+    { winType: 'bomb_defused', label: 'Bomba desarmada', icon: './assets/games/cs2/round-bomb-defused.svg' },
+    { winType: 'time_expired', label: 'Tempo esgotado', icon: './assets/games/cs2/round-time-expired.svg' }
+  ],
+  r6: [
+    { winType: 'elimination', label: 'Eliminação', icon: './assets/games/r6/round-elimination.svg' },
+    { winType: 'defuser_planted', label: 'Desarmador plantado', icon: './assets/games/r6/round-defuser-planted.svg' },
+    { winType: 'defuser_disabled', label: 'Desarmador inutilizado', icon: './assets/games/r6/round-defuser-disabled.svg' },
+    { winType: 'time_expired', label: 'Tempo esgotado', icon: './assets/games/r6/round-time-expired.svg' }
+  ]
+}
+
+const MAP_CHIPS: Partial<Record<GameTemplateId, ReadonlyArray<string>>> = {
+  valorant: ['Ascent', 'Haven', 'Bind', 'Split', 'Lotus', 'Sunset', 'Abyss', 'Icebox', 'Pearl'],
+  cs2: ['Mirage', 'Inferno', 'Dust2', 'Nuke', 'Ancient', 'Anubis', 'Train']
+}
+
+const SERIES_FORMATS: ReadonlyArray<SeriesFormat> = ['BO1', 'BO3', 'BO5', 'FT2', 'FT3']
+const COLOR_SWATCHES = ['#10b981', '#38bdf8', '#a855f7', '#f59e0b', '#ef4444', '#f8fafc']
+
+const BTN =
+  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-40'
+const BTN_SOFT =
+  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-[11px] font-medium text-slate-400 transition hover:border-slate-600 hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-40'
+const INPUT =
+  'w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30 disabled:opacity-50'
+const SECTION_TITLE = 'gx-section-title mb-3'
+
+// ---------------------------------------------------------------------------
+// Helpers de estado imutável
+// ---------------------------------------------------------------------------
+
+type MatchPatch = Partial<
+  Pick<HudState, 'tournamentName' | 'seriesFormat' | 'currentMap' | 'isOvertime' | 'clockSeconds' | 'clockRunning' | 'extra'>
+>
+
+function patchTeam(state: HudState, team: 'A' | 'B', patch: Partial<HudTeam>): HudState {
+  return team === 'A'
+    ? { ...state, teamA: { ...state.teamA, ...patch } }
+    : { ...state, teamB: { ...state.teamB, ...patch } }
+}
+
+function Section({
+  title,
+  caption,
+  badge,
+  children
+}: {
+  title: string
+  caption: string
+  badge?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section className="gx-panel">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-4">
+        <div>
+          <h2 className="text-sm font-semibold">{title}</h2>
+          <p className="text-xs text-slate-500">{caption}</p>
+        </div>
+        {badge}
+      </div>
+      <div className="p-5">{children}</div>
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Componente
+// ---------------------------------------------------------------------------
+
+export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabProps) {
+  const [hud, setHud] = useState<HudState | null>(null)
+  const [status, setStatus] = useState<HudWindowStatus | null>(null)
+  const [presets, setPresets] = useState<HudPreset[]>([])
+  const [logos, setLogos] = useState<TeamLogoAsset[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [selectedDisplayId, setSelectedDisplayId] = useState<number | null>(null)
+  const [presetName, setPresetName] = useState('')
+  const [resetArmed, setResetArmed] = useState(false)
+  const [resetSeries, setResetSeries] = useState(false)
+
+  const fail = useCallback((err: unknown, fallback: string) => {
+    setError(err instanceof Error && err.message ? err.message : fallback)
+  }, [])
+
+  const refreshLogos = useCallback(() => {
+    if (!window.gamerxp) return
+    window.gamerxp.listTeamLogos().then(setLogos).catch((err) => fail(err, 'Falha ao recarregar logos.'))
+  }, [fail])
+
+  const refreshPresets = useCallback(() => {
+    if (!window.gamerxp) return
+    window.gamerxp.listPresets().then(setPresets).catch((err) => fail(err, 'Falha ao recarregar presets.'))
+  }, [fail])
+
+  // Sync inicial + assinaturas push com guardas anti-race.
+  useEffect(() => {
+    if (!window.gamerxp) {
+      setError('API local indisponível — abra o app pelo Electron para controlar o HUD.')
+      return
+    }
+
+    const api = window.gamerxp
+    let cancelled = false
+    let receivedHudPush = false
+    let receivedStatusPush = false
+
+    api
+      .getHudState()
+      .then((state) => {
+        if (!cancelled && !receivedHudPush) setHud(state)
+      })
+      .catch((err) => {
+        if (!cancelled) fail(err, 'Falha ao carregar o estado do HUD.')
+      })
+
+    api
+      .getHudWindowStatus()
+      .then((next) => {
+        if (!cancelled && !receivedStatusPush) setStatus(next)
+      })
+      .catch((err) => {
+        if (!cancelled) fail(err, 'Falha ao carregar o status da janela HUD.')
+      })
+
+    api
+      .listPresets()
+      .then((list) => {
+        if (!cancelled) setPresets(list)
+      })
+      .catch((err) => {
+        if (!cancelled) fail(err, 'Falha ao carregar os presets.')
+      })
+
+    api
+      .listTeamLogos()
+      .then((list) => {
+        if (!cancelled) setLogos(list)
+      })
+      .catch((err) => {
+        if (!cancelled) fail(err, 'Falha ao carregar as logos salvas.')
+      })
+
+    const unsubscribeState = api.onHudStateUpdate((state) => {
+      if (cancelled) return
+      receivedHudPush = true
+      setHud(state)
+    })
+
+    const unsubscribeStatus = api.onHudWindowStatus((next) => {
+      if (cancelled) return
+      receivedStatusPush = true
+      setStatus(next)
+    })
+
+    return () => {
+      cancelled = true
+      unsubscribeState()
+      unsubscribeStatus()
+    }
+  }, [fail])
+
+  // Pré-seleciona o primeiro monitor auxiliar (!isPrimary) quando disponível.
+  useEffect(() => {
+    setSelectedDisplayId((current) => {
+      if (current !== null && displays.some((display) => display.id === current)) return current
+      return displays.find((display) => !display.isPrimary)?.id ?? displays[0]?.id ?? null
+    })
+  }, [displays])
+
+  /** Despacha uma ação e espelha o estado retornado no preview. */
+  const dispatch = useCallback(
+    (action: HudAction) => {
+      if (!window.gamerxp) return
+      window.gamerxp
+        .dispatchHudAction(action)
+        .then(setHud)
+        .catch((err) => fail(err, 'Falha ao aplicar a ação no HUD.'))
+    },
+    [fail]
+  )
+
+  const updateTeam = useCallback(
+    (team: 'A' | 'B', patch: Partial<HudTeam>) => {
+      setHud((prev) => (prev ? patchTeam(prev, team, patch) : prev))
+      dispatch({ type: 'UPDATE_TEAMS', [team === 'A' ? 'teamA' : 'teamB']: patch })
+    },
+    [dispatch]
+  )
+
+  const updateMatch = useCallback(
+    (patch: MatchPatch) => {
+      setHud((prev) => (prev ? { ...prev, ...patch } : prev))
+      dispatch({ type: 'UPDATE_MATCH', ...patch })
+    },
+    [dispatch]
+  )
+
+  const adjustScore = useCallback(
+    (team: 'A' | 'B', delta: number, target: 'score' | 'seriesScore' = 'score') => {
+      dispatch({ type: 'ADJUST_SCORE', team, delta, target })
+    },
+    [dispatch]
+  )
+
+  const addRound = useCallback(
+    (winner: 'A' | 'B', winType: string) => {
+      if (!hud) return
+      const winnerSide = (winner === 'A' ? hud.teamA.side : hud.teamB.side) ?? ''
+      dispatch({ type: 'ADD_ROUND', winner, winType, winnerSide })
+    },
+    [hud, dispatch]
+  )
+
+  const undo = useCallback(() => {
+    if (!window.gamerxp) return
+    window.gamerxp.undoHud().then(setHud).catch((err) => fail(err, 'Falha ao desfazer.'))
+  }, [fail])
+
+  const redo = useCallback(() => {
+    if (!window.gamerxp) return
+    window.gamerxp.redoHud().then(setHud).catch((err) => fail(err, 'Falha ao refazer.'))
+  }, [fail])
+
+  const swapSides = useCallback(() => dispatch({ type: 'SWAP_SIDES' }), [dispatch])
+
+  const toggleClock = useCallback(() => {
+    if (!hud) return
+    updateMatch({ clockRunning: !hud.clockRunning })
+  }, [hud, updateMatch])
+
+  const quickScore = useCallback(
+    (team: 'A' | 'B') => {
+      if (!hud) return
+      if (ROUND_GAMES.has(hud.templateId)) addRound(team, 'elimination')
+      else adjustScore(team, 1)
+    },
+    [hud, addRound, adjustScore]
+  )
+
+  // Atalhos de teclado — ignorados quando o foco está em campo de texto.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      const tag = target?.tagName
+      if (event.defaultPrevented) return
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
+      if (!window.gamerxp) return
+
+      const key = event.key.toLowerCase()
+
+      if ((event.ctrlKey || event.metaKey) && key === 'z') {
+        event.preventDefault()
+        undo()
+        return
+      }
+      if ((event.ctrlKey || event.metaKey) && key === 'y') {
+        event.preventDefault()
+        redo()
+        return
+      }
+      if (event.shiftKey && !event.ctrlKey && !event.metaKey) {
+        if (key === 'a') {
+          event.preventDefault()
+          quickScore('A')
+          return
+        }
+        if (key === 'b') {
+          event.preventDefault()
+          quickScore('B')
+          return
+        }
+        if (key === 's') {
+          event.preventDefault()
+          swapSides()
+          return
+        }
+      }
+      if (event.code === 'Space' || event.key === ' ') {
+        if (tag === 'BUTTON' || tag === 'A') return
+        event.preventDefault()
+        toggleClock()
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [undo, redo, quickScore, swapSides, toggleClock])
+
+  const isOpen = status?.isOpen ?? false
+  const selectedDisplay = displays.find((display) => display.id === selectedDisplayId)
+  const testMode = displays.length <= 1 || (selectedDisplay?.isPrimary ?? false)
+  const activeTemplate = hud?.templateId ?? 'valorant'
+  const activeRoundActions = ROUND_ACTIONS[activeTemplate]
+  const activeMapChips = MAP_CHIPS[activeTemplate]
+
+  const openHud = useCallback(() => {
+    if (!window.gamerxp) return
+    const api = window.gamerxp
+    api
+      .openHudWindow(selectedDisplayId ?? undefined)
+      .then(() => api.getHudWindowStatus().then(setStatus))
+      .catch((err) => fail(err, 'Falha ao abrir o HUD.'))
+  }, [selectedDisplayId, fail])
+
+  const closeHud = useCallback(() => {
+    if (!window.gamerxp) return
+    const api = window.gamerxp
+    api
+      .closeHudWindow()
+      .then(() => api.getHudWindowStatus().then(setStatus))
+      .catch((err) => fail(err, 'Falha ao fechar o HUD.'))
+  }, [fail])
+
+  const pickLogo = useCallback(
+    (team: 'A' | 'B') => {
+      if (!window.gamerxp) return
+      window.gamerxp
+        .pickTeamLogo()
+        .then((result) => {
+          if (result.ok && result.logo) {
+            updateTeam(team, { logoUrl: result.logo.dataUrl })
+            refreshLogos()
+          }
+        })
+        .catch((err) => fail(err, 'Falha ao selecionar a logo.'))
+    },
+    [updateTeam, refreshLogos, fail]
+  )
+
+  const savePreset = useCallback(() => {
+    if (!window.gamerxp || !hud) return
+    const name = presetName.trim() || `Preset ${hud.templateId}`
+    window.gamerxp
+      .savePreset({ name, templateId: hud.templateId, state: hud })
+      .then(() => {
+        setPresetName('')
+        refreshPresets()
+      })
+      .catch((err) => fail(err, 'Falha ao salvar o preset.'))
+  }, [hud, presetName, refreshPresets, fail])
+
+  const renderTeamCard = (team: 'A' | 'B') => {
+    const t = team === 'A' ? hud?.teamA : hud?.teamB
+    const disabled = !hud
+    const label = team === 'A' ? 'Equipe A' : 'Equipe B'
+
+    return (
+      <div className="gx-card min-w-0 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold" style={{ color: t?.color }}>
+            {label}
+          </p>
+          <span className="gx-badge">{team === 'A' ? 'ESQUERDA' : 'DIREITA'}</span>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1">
+            <span className="gx-section-title">Nome</span>
+            <input
+              className={INPUT}
+              value={t?.name ?? ''}
+              disabled={disabled}
+              maxLength={40}
+              onChange={(event) => updateTeam(team, { name: event.target.value })}
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="gx-section-title">Tag (máx. 5)</span>
+            <input
+              className={INPUT}
+              value={t?.tag ?? ''}
+              disabled={disabled}
+              maxLength={5}
+              onChange={(event) => updateTeam(team, { tag: event.target.value.slice(0, 5) })}
+            />
+          </label>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1">
+            <span className="gx-section-title">Cor</span>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={t?.color ?? '#ffffff'}
+                disabled={disabled}
+                onChange={(event) => updateTeam(team, { color: event.target.value })}
+                className="h-9 w-12 shrink-0 cursor-pointer rounded border border-slate-700 bg-slate-950 p-0.5 disabled:opacity-50"
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {COLOR_SWATCHES.map((color) => (
+                  <button
+                    key={color}
+                    type="button"
+                    disabled={disabled}
+                    title={color}
+                    onClick={() => updateTeam(team, { color })}
+                    className={cn(
+                      'h-5 w-5 rounded-full border-2 transition disabled:opacity-40',
+                      t?.color?.toLowerCase() === color ? 'border-white' : 'border-slate-700 hover:border-slate-400'
+                    )}
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
+              </div>
+            </div>
+          </label>
+          <label className="space-y-1">
+            <span className="gx-section-title">Lado</span>
+            <input
+              className={INPUT}
+              value={t?.side ?? ''}
+              disabled={disabled}
+              maxLength={6}
+              placeholder="ATK"
+              onChange={(event) => updateTeam(team, { side: event.target.value })}
+            />
+          </label>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2">
+          <span className="gx-section-title !mb-0">Placar da série</span>
+          <div className="flex items-center gap-2">
+            <button type="button" className={BTN_SOFT} disabled={disabled} onClick={() => adjustScore(team, -1, 'seriesScore')}>
+              <span className="text-base leading-none">−</span>
+            </button>
+            <span className="min-w-6 text-center text-sm font-bold tabular-nums">{t?.seriesScore ?? 0}</span>
+            <button type="button" className={BTN_SOFT} disabled={disabled} onClick={() => adjustScore(team, 1, 'seriesScore')}>
+              <span className="text-base leading-none">+</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-2 border-t border-slate-800 pt-3">
+          <p className={SECTION_TITLE}>Logo local</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={BTN_SOFT} disabled={disabled} onClick={() => pickLogo(team)}>
+              <Upload size={12} /> Enviar Logo
+            </button>
+            <button
+              type="button"
+              className={BTN_SOFT}
+              disabled={disabled || !t?.logoUrl}
+              onClick={() => updateTeam(team, { logoUrl: null })}
+            >
+              <Trash2 size={12} /> Remover Logo
+            </button>
+          </div>
+
+          {logos.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {logos.map((logo) => (
+                <div
+                  key={logo.id}
+                  className="group relative flex h-10 w-10 items-center justify-center rounded-md border border-slate-700 bg-slate-950/60 p-1"
+                  title={logo.name}
+                >
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => updateTeam(team, { logoUrl: logo.dataUrl })}
+                    className="flex h-full w-full items-center justify-center disabled:opacity-40"
+                  >
+                    <img src={logo.dataUrl} alt={logo.name} className="h-full w-full object-contain" />
+                  </button>
+                  <button
+                    type="button"
+                    title={`Excluir ${logo.name}`}
+                    onClick={() => {
+                      if (!window.gamerxp) return
+                      window.gamerxp
+                        .deleteTeamLogo(logo.id)
+                        .then(refreshLogos)
+                        .catch((err) => fail(err, 'Falha ao excluir a logo.'))
+                    }}
+                    className="absolute -right-1.5 -top-1.5 hidden h-4 w-4 items-center justify-center rounded-full bg-rose-600 text-white group-hover:flex"
+                  >
+                    <X size={10} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <section className="space-y-5">
+      {error && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-4 py-2 text-xs text-amber-200/80">
+          <span className="flex-1">{error}</span>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            className="shrink-0 rounded p-0.5 transition hover:bg-amber-500/10 hover:text-amber-100"
+            title="Dispensar aviso"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
+
+      {/* A.2 — Barra de controle multi-monitor */}
+      <Section
+        title="Controle multi-monitor"
+        caption="Escolha a saída auxiliar e abuse do HUD ao vivo"
+        badge={
+          <span
+            className={cn(
+              'gx-badge',
+              isOpen
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                : 'border-slate-700 bg-slate-800/70 text-slate-400'
+            )}
+          >
+            <span
+              className={cn(
+                'h-2 w-2 rounded-full',
+                isOpen ? 'animate-pulse bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]' : 'bg-slate-500'
+              )}
+            />
+            {isOpen ? 'NO AR' : 'OFFLINE'}
+          </span>
+        }
+      >
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+          <label className="space-y-1">
+            <span className="gx-section-title">Monitor de saída</span>
+            <select
+              className={INPUT}
+              value={selectedDisplayId ?? ''}
+              onChange={(event) => setSelectedDisplayId(Number(event.target.value))}
+            >
+              {displays.length === 0 && <option value="">Nenhum monitor detectado</option>}
+              {displays.map((display) => (
+                <option key={display.id} value={display.id}>
+                  {display.label} · {display.bounds.width}×{display.bounds.height}
+                  {display.isPrimary ? ' (principal)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={BTN}
+              onClick={() => {
+                if (!window.gamerxp) return
+                window.gamerxp.identifyDisplays().catch((err) => fail(err, 'Falha ao identificar monitores.'))
+              }}
+            >
+              <Radio size={13} /> Identificar Monitores
+            </button>
+            <button type="button" className={BTN} onClick={openHud} disabled={isOpen}>
+              <Eye size={13} /> Abrir HUD
+            </button>
+            <button type="button" className={BTN} onClick={closeHud} disabled={!isOpen}>
+              <EyeOff size={13} /> Fechar HUD
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" className={BTN_SOFT} onClick={onRefreshDisplays}>
+            <RefreshCw size={12} /> Atualizar monitores
+          </button>
+          <button type="button" className={BTN_SOFT} onClick={undo}>
+            <Undo2 size={12} /> Desfazer
+          </button>
+          <button type="button" className={BTN_SOFT} onClick={redo}>
+            <Redo2 size={12} /> Refazer
+          </button>
+
+          {resetArmed ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/5 px-2 py-1">
+              <label className="flex items-center gap-1.5 text-[11px] text-rose-200">
+                <input
+                  type="checkbox"
+                  checked={resetSeries}
+                  onChange={(event) => setResetSeries(event.target.checked)}
+                  className="accent-rose-500"
+                />
+                Zerar série também
+              </label>
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-rose-500"
+                onClick={() => {
+                  dispatch({ type: 'RESET_MATCH', resetSeries })
+                  setResetArmed(false)
+                }}
+              >
+                <Check size={12} /> Confirmar reset
+              </button>
+              <button type="button" className={BTN_SOFT} onClick={() => setResetArmed(false)}>
+                <X size={12} /> Cancelar
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className={BTN_SOFT}
+              onClick={() => {
+                setResetSeries(false)
+                setResetArmed(true)
+              }}
+            >
+              Resetar Partida
+            </button>
+          )}
+        </div>
+
+        {testMode && (
+          <p className="mt-3 text-[11px] text-slate-500">
+            Modo teste 1280×720 — o preview usa um monitor único/principal; conecte uma segunda tela para o HUD cheio.
+          </p>
+        )}
+      </Section>
+
+      {/* A.3 + A.4 — Preview ao vivo e templates */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <Section title="Prévia ao vivo" caption="Exatamente o que vai para o monitor auxiliar">
+          <div className="mx-auto max-w-3xl">
+            {hud ? (
+              <HudStage state={hud} compact />
+            ) : (
+              <div className="flex aspect-video w-full items-center justify-center rounded bg-slate-950 text-xs uppercase tracking-widest text-slate-600">
+                Carregando prévia do HUD…
+              </div>
+            )}
+          </div>
+        </Section>
+
+        <Section title="Templates" caption="8 jogos prontos para transmissão">
+          <div className="grid grid-cols-2 gap-2">
+            {TEMPLATES.map((template) => {
+              const active = activeTemplate === template.id
+              return (
+                <button
+                  key={template.id}
+                  type="button"
+                  onClick={() => dispatch({ type: 'SET_TEMPLATE', templateId: template.id })}
+                  title={template.name}
+                  className={cn(
+                    'flex flex-col items-center gap-2 rounded-lg border p-3 text-center transition',
+                    active
+                      ? 'border-emerald-500/50 bg-emerald-500/10'
+                      : 'border-slate-800 bg-slate-950/50 hover:border-emerald-500/30'
+                  )}
+                >
+                  <div className="flex h-10 w-full items-center justify-center">
+                    <img src={template.icon} alt="" className="h-8 w-16 object-contain" />
+                  </div>
+                  <span className={cn('truncate text-[11px]', active ? 'text-emerald-300' : 'text-slate-300')}>
+                    {template.name}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </Section>
+      </div>
+
+      {/* A.5 — Partida e cronômetro */}
+      <Section title="Partida & Cronômetro" caption="Dados do confronto e relógio da transmissão">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1">
+            <span className="gx-section-title">Nome do torneio</span>
+            <input
+              className={INPUT}
+              value={hud?.tournamentName ?? ''}
+              disabled={!hud}
+              onChange={(event) => updateMatch({ tournamentName: event.target.value })}
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="gx-section-title">Formato</span>
+            <select
+              className={INPUT}
+              value={hud?.seriesFormat ?? 'BO3'}
+              disabled={!hud}
+              onChange={(event) => updateMatch({ seriesFormat: event.target.value as SeriesFormat })}
+            >
+              {SERIES_FORMATS.map((format) => (
+                <option key={format} value={format}>
+                  {format}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          <label className="space-y-1">
+            <span className="gx-section-title">Mapa atual</span>
+            <input
+              className={INPUT}
+              value={hud?.currentMap ?? ''}
+              disabled={!hud}
+              onChange={(event) => updateMatch({ currentMap: event.target.value })}
+            />
+          </label>
+          {activeMapChips && (
+            <div className="flex flex-wrap gap-1.5">
+              {activeMapChips.map((map) => (
+                <button
+                  key={map}
+                  type="button"
+                  disabled={!hud}
+                  onClick={() => updateMatch({ currentMap: map })}
+                  className={cn(
+                    'rounded-full border px-2.5 py-1 text-[11px] transition disabled:opacity-40',
+                    hud?.currentMap === map
+                      ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300'
+                      : 'border-slate-700 bg-slate-800/50 text-slate-400 hover:border-slate-500 hover:text-slate-200'
+                  )}
+                >
+                  {map}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/50 p-3">
+          <button type="button" className={BTN} disabled={!hud} onClick={toggleClock}>
+            {hud?.clockRunning ? <Pause size={13} /> : <Play size={13} />}
+            {hud?.clockRunning ? 'Pausar' : 'Iniciar'}
+          </button>
+          <button
+            type="button"
+            className={BTN_SOFT}
+            disabled={!hud}
+            onClick={() => updateMatch({ clockSeconds: 0, clockRunning: false })}
+          >
+            Zerar
+          </button>
+          <button
+            type="button"
+            className={BTN_SOFT}
+            disabled={!hud}
+            onClick={() => updateMatch({ clockSeconds: Math.max(0, (hud?.clockSeconds ?? 0) - 60) })}
+          >
+            −1m
+          </button>
+          <button
+            type="button"
+            className={BTN_SOFT}
+            disabled={!hud}
+            onClick={() => updateMatch({ clockSeconds: (hud?.clockSeconds ?? 0) + 60 })}
+          >
+            +1m
+          </button>
+          <button
+            type="button"
+            className={cn(BTN_SOFT, hud?.isOvertime && 'border-rose-500/40 bg-rose-500/10 text-rose-300')}
+            disabled={!hud}
+            onClick={() => updateMatch({ isOvertime: !hud?.isOvertime })}
+          >
+            Overtime {hud?.isOvertime ? 'ON' : 'OFF'}
+          </button>
+          <span className="ml-auto font-mono text-lg font-bold tabular-nums text-slate-100">
+            {String(Math.floor((hud?.clockSeconds ?? 0) / 60)).padStart(2, '0')}:
+            {String((hud?.clockSeconds ?? 0) % 60).padStart(2, '0')}
+          </span>
+        </div>
+      </Section>
+
+      {/* A.6 — Equipes A e B */}
+      <Section
+        title="Equipes"
+        caption="Identidade, lados, placar e logos locais"
+        badge={
+          <button type="button" className={BTN_SOFT} disabled={!hud} onClick={swapSides}>
+            <ArrowLeftRight size={12} /> Inverter Lados
+          </button>
+        }
+      >
+        <div className="grid gap-4 lg:grid-cols-2">
+          {renderTeamCard('A')}
+          {renderTeamCard('B')}
+        </div>
+      </Section>
+
+      {/* A.7 — Controle rápido ao vivo */}
+      <Section
+        title="Controle rápido ao vivo"
+        caption={activeRoundActions ? 'Vitórias de round por equipe' : 'Ajuste de pontos por equipe'}
+        badge={
+          activeRoundActions ? (
+            <button type="button" className={BTN_SOFT} disabled={!hud} onClick={() => dispatch({ type: 'UNDO_ROUND' })}>
+              <Undo2 size={12} /> Desfazer Último Round
+            </button>
+          ) : undefined
+        }
+      >
+        {activeRoundActions ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {(['A', 'B'] as const).map((team) => (
+              <div key={team} className="gx-card">
+                <p className={cn(SECTION_TITLE, team === 'A' ? 'text-sky-300' : 'text-rose-300')}>
+                  {team === 'A' ? 'Equipe A' : 'Equipe B'}
+                </p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {activeRoundActions.map((action) => (
+                    <button
+                      key={action.winType}
+                      type="button"
+                      disabled={!hud}
+                      title={`${action.label} — ${action.winType}`}
+                      onClick={() => addRound(team, action.winType)}
+                      className="flex flex-col items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950/50 px-2 py-3 text-[11px] text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:opacity-40"
+                    >
+                      <img src={action.icon} alt="" className="h-6 w-6 object-contain" />
+                      <span className="text-center leading-tight">{action.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {(['A', 'B'] as const).map((team) => (
+              <div key={team} className="gx-card flex items-center justify-between gap-3">
+                <p className="text-sm font-semibold">{team === 'A' ? 'Equipe A' : 'Equipe B'}</p>
+                <div className="flex items-center gap-2">
+                  <button type="button" className={BTN} disabled={!hud} onClick={() => adjustScore(team, -1)}>
+                    −1
+                  </button>
+                  <span className="min-w-8 text-center text-xl font-bold tabular-nums">
+                    {team === 'A' ? (hud?.teamA.score ?? 0) : (hud?.teamB.score ?? 0)}
+                  </span>
+                  <button type="button" className={BTN} disabled={!hud} onClick={() => adjustScore(team, 1)}>
+                    +1
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      {/* A.8 — Presets salvos */}
+      <Section title="Presets salvos" caption="Guarde e restaure configurações de partida">
+        <div className="flex flex-wrap gap-2">
+          <input
+            className={cn(INPUT, 'sm:max-w-xs')}
+            placeholder="Nome do preset"
+            value={presetName}
+            onChange={(event) => setPresetName(event.target.value)}
+          />
+          <button type="button" className={BTN} disabled={!hud} onClick={savePreset}>
+            <Save size={13} /> Salvar Preset
+          </button>
+        </div>
+
+        {presets.length === 0 ? (
+          <p className="mt-4 text-xs text-slate-500">Nenhum preset salvo ainda.</p>
+        ) : (
+          <div className="mt-4 space-y-2">
+            {presets.map((preset) => (
+              <div
+                key={preset.id}
+                className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{preset.name}</p>
+                  <p className="text-[11px] text-slate-500">{preset.templateId}</p>
+                </div>
+                <button
+                  type="button"
+                  className={BTN_SOFT}
+                  onClick={() => dispatch({ type: 'LOAD_STATE', state: preset.state })}
+                >
+                  <FolderOpen size={12} /> Carregar
+                </button>
+                <button
+                  type="button"
+                  className={BTN_SOFT}
+                  onClick={() => {
+                    if (!window.gamerxp) return
+                    window.gamerxp
+                      .deletePreset(preset.id)
+                      .then(refreshPresets)
+                      .catch((err) => fail(err, 'Falha ao excluir o preset.'))
+                  }}
+                >
+                  <Trash2 size={12} /> Excluir
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      {/* A.9 — Legenda de atalhos */}
+      <footer className="flex flex-wrap gap-x-5 gap-y-1 px-1 text-[11px] text-slate-500">
+        <span>
+          <kbd className="text-slate-400">Ctrl+Z</kbd> desfazer
+        </span>
+        <span>
+          <kbd className="text-slate-400">Ctrl+Y</kbd> refazer
+        </span>
+        <span>
+          <kbd className="text-slate-400">Shift+A</kbd> +1 Equipe A
+        </span>
+        <span>
+          <kbd className="text-slate-400">Shift+B</kbd> +1 Equipe B
+        </span>
+        <span>
+          <kbd className="text-slate-400">Shift+S</kbd> inverter lados
+        </span>
+        <span>
+          <kbd className="text-slate-400">Espaço</kbd> iniciar/pausar
+        </span>
+      </footer>
+    </section>
+  )
+}

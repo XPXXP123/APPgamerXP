@@ -1,15 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Activity,
   CircleAlert,
-  CircleCheck,
   Clock,
   History,
   Monitor,
   MonitorPlay,
-  Radio,
   ShieldCheck,
-  Sparkles,
   TriangleAlert,
   WifiOff,
   Zap,
@@ -21,12 +18,12 @@ import type {
   ClientSession,
   DashboardTab,
   DisplayInfo,
-  GameTemplateId,
   IncidentLog,
   Station
 } from '@shared/types'
 import { cn } from '../lib/cn'
 import TimeTab from '../components/time/TimeTab'
+import CorujaoTab from '../components/hud/CorujaoTab'
 import StationsTab from '../components/stations/StationsTab'
 import HistoryTab from '../components/history/HistoryTab'
 
@@ -40,17 +37,6 @@ const TABS: ReadonlyArray<{
   { id: 'corujao', label: 'Corujão (HUD)', caption: 'Monitores e templates de transmissão', icon: MonitorPlay },
   { id: 'stations', label: 'Estações', caption: 'Máquinas da LAN House', icon: Monitor },
   { id: 'history', label: 'Histórico / Incidentes', caption: 'Ocorrências registradas', icon: History }
-]
-
-const TEMPLATES: ReadonlyArray<{ id: GameTemplateId; name: string; icon: string }> = [
-  { id: 'valorant', name: 'Valorant', icon: './assets/games/valorant/logo.svg' },
-  { id: 'cs2', name: 'CS2', icon: './assets/games/cs2/logo.svg' },
-  { id: 'lol', name: 'League of Legends', icon: './assets/games/lol/logo.svg' },
-  { id: 'rocket-league', name: 'Rocket League', icon: './assets/games/rocket-league/logo.svg' },
-  { id: 'r6', name: 'Rainbow Six', icon: './assets/games/r6/logo.svg' },
-  { id: 'eafc', name: 'EA FC', icon: './assets/games/eafc/logo.svg' },
-  { id: 'fighting', name: 'Jogos de Luta', icon: './assets/games/fighting/logo.svg' },
-  { id: 'generic', name: 'Genérico', icon: './assets/games/generic/trophy.svg' }
 ]
 
 interface DashboardData {
@@ -169,26 +155,6 @@ function useDashboardData(): DashboardData {
   return { health, sessions, displays, stations, incidents, alerts, serverTime, error, loading, reload }
 }
 
-function EmptyState({
-  icon: Icon,
-  title,
-  message
-}: {
-  icon: LucideIcon
-  title: string
-  message: string
-}) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-500">
-        <Icon size={22} />
-      </div>
-      <p className="text-sm font-medium text-slate-300">{title}</p>
-      <p className="max-w-sm text-xs leading-relaxed text-slate-500">{message}</p>
-    </div>
-  )
-}
-
 function StatusBarItem({
   icon: Icon,
   label,
@@ -208,101 +174,6 @@ function StatusBarItem({
       <span className="shrink-0 text-slate-500">{label}</span>
       <span className={cn('truncate font-medium', valueClassName ?? 'text-slate-300')}>{value}</span>
     </div>
-  )
-}
-
-function PanelHeader({
-  title,
-  subtitle,
-  children
-}: {
-  title: string
-  subtitle: string
-  children?: ReactNode
-}) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-4">
-      <div>
-        <h2 className="text-sm font-semibold">{title}</h2>
-        <p className="text-xs text-slate-500">{subtitle}</p>
-      </div>
-      {children}
-    </div>
-  )
-}
-
-function CorujaoPanel({ displays }: { displays: DisplayInfo[] }) {
-  return (
-    <section className="space-y-5">
-      <div className="gx-panel">
-        <PanelHeader title="Monitores detectados" subtitle="Saídas disponíveis para o HUD de transmissão">
-          <span className="gx-badge">
-            <Radio size={12} /> {displays.length} {displays.length === 1 ? 'monitor' : 'monitores'}
-          </span>
-        </PanelHeader>
-        <div className="p-5">
-          {displays.length === 0 ? (
-            <EmptyState
-              icon={MonitorPlay}
-              title="Nenhum monitor detectado"
-              message="Conecte uma segunda tela ou verifique as configurações do Windows para usar o HUD no Corujão."
-            />
-          ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {displays.map((display) => (
-                <div
-                  key={display.id}
-                  className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/40 px-4 py-3"
-                >
-                  <MonitorPlay size={18} className="shrink-0 text-sky-300" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{display.label}</p>
-                    <p className="text-xs text-slate-500">
-                      {display.bounds.width}×{display.bounds.height} · ID {display.id}
-                    </p>
-                  </div>
-                  {display.isPrimary && (
-                    <span className="gx-badge shrink-0">
-                      <CircleCheck size={12} /> Principal
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="gx-panel">
-        <PanelHeader title="Templates de transmissão" subtitle="Logos locais prontos para o HUD esports">
-          <span className="gx-badge">
-            <Sparkles size={12} /> Pronto para Fase 3/4
-          </span>
-        </PanelHeader>
-        <div className="p-5">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {TEMPLATES.map((template) => (
-              <div
-                key={template.id}
-                className="flex flex-col items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/40 p-4 text-center transition hover:border-emerald-500/30"
-              >
-                <div className="flex h-14 w-full items-center justify-center rounded-md bg-slate-950/60">
-                  <img
-                    src={template.icon}
-                    alt={`Logo ${template.name}`}
-                    className="h-10 w-20 object-contain"
-                  />
-                </div>
-                <div>
-                  <p className="truncate text-xs font-medium">{template.name}</p>
-                  <p className="mt-0.5 text-[10px] text-slate-500">{template.id}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
   )
 }
 
@@ -406,7 +277,7 @@ export default function Dashboard() {
               onDataChanged={reload}
             />
           )}
-          {activeTab === 'corujao' && <CorujaoPanel displays={displays} />}
+          {activeTab === 'corujao' && <CorujaoTab displays={displays} onRefreshDisplays={reload} />}
           {activeTab === 'stations' && (
             <StationsTab stations={stations} sessions={sessions} onDataChanged={reload} />
           )}

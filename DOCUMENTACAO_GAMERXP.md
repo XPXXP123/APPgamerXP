@@ -359,11 +359,11 @@ gamerxp/
 - [x] **[F2.5]** Implementar **Botão de Incidente** (`IncidentModal.tsx` com **Repor Tempo Inicial** usando `initialDurationMs`, **Pausar / Retomar / Trocar Máquina**, bônus manual e gravação em `incidents` + aba `HistoryTab.tsx`).
 - [x] **[F2.6]** Validar suíte Vitest (`15/15`), `typecheck`, `electron-vite build` e revisar diff com `@reviewer` (`F2-review`).
 
-#### Fase 3 — Engine Multi-Monitor do Corujão
-- [ ] **[F3.1]** Implementar `src/main/hudWindow.ts` listando monitores via `screen.getAllDisplays()`, overlay temporário **Identificar Monitores** e abertura/fechamento da janela `/hud` fullscreen sem bordas no monitor auxiliar.
-- [ ] **[F3.2]** Implementar store autoritativo do HUD no Main Process (`hud:dispatch` -> histórico Undo/Redo -> persistência -> broadcast `hud:state-update` e hidratação `hud:get-state`) + testes unitários do reducer/Undo.
-- [ ] **[F3.3]** Criar serviço local de upload de logos de times (copiando imagem para `userData/team-logos/` com caminho seguro).
-- [ ] **[F3.4]** Criar painel de controle da aba **Corujão (HUD)** (`Dashboard.tsx` → times, cores, logos, série MD1/MD3/MD5, atalhos de teclado, preview 16:9 ao vivo, seletor de monitor e Undo/Redo) + revisão `@reviewer`.
+#### Fase 3 — Engine Multi-Monitor do Corujão ✅
+- [x] **[F3.1]** Implementar `src/main/hudWindow.ts` listando monitores via `screen.getAllDisplays()`, overlay temporário **Identificar Monitores** (`screen-saver` nível 2) e abertura/fechamento da janela `/hud` fullscreen sem bordas no monitor auxiliar (fallback seguro `1280×720` em 1 monitor).
+- [x] **[F3.2]** Implementar store autoritativo do HUD no Main Process (`src/main/hudStore.ts` — `hud:dispatch`, Undo/Redo cap `100` + coalescing `1200 ms`, persistência em `app_settings`, broadcast `hud:state-update`, hidratação `hud:get-state`) + `19` testes unitários em Vitest.
+- [x] **[F3.3]** Criar serviço local de upload de logos de times (`src/main/teamLogos.ts` — `userData/team-logos/`, limite 2 MB, proteção anti-XSS SVG/entidades e anti-path-traversal) + `7` testes unitários em Vitest.
+- [x] **[F3.4]** Criar painel de controle da aba **Corujão (HUD)** (`CorujaoTab.tsx`, `HudStage.tsx`, `HudOutput.tsx` — times, cores, logos, série MD1/MD3/MD5/FT2/FT3, atalhos de teclado, preview 16:9 ao vivo, seletor de monitor e Undo/Redo) + revisão `@reviewer` (`F3-review`).
 
 #### Fase 4 — Templates de Jogos Offline (Execução Paralela com Arquivos Exclusivos)
 - [ ] **[F4.1]** Definir `src/renderer/src/components/hud/templates/types.ts` (contrato `HudTemplateProps`) e presets JSON iniciais via `@docs-scaffold`.
@@ -748,3 +748,28 @@ Em vez de pedir tudo na mesma conversa (o que explode o contexto):
   2. **Teste manual recomendado no Windows antes da entrega final:** abrir `npm.cmd run dev`, criar uma sessão curta de 1 min, minimizar/cobrir o app, confirmar alerta `screen-saver` bloqueando fechamento até clicar, testar silenciar som, testar **Incidente → Repor Tempo Inicial** e fechar/reabrir o app com sessão vencida.
   3. **`*.tsbuildinfo` agora está no `.gitignore`** e não entra mais nos commits.
 - **Próxima etapa sugerida:** `[F3.1]` — Engine Multi-Monitor do Corujão (`hudWindow.ts`, `hudStore.ts`, `teamLogos.ts`, `CorujaoTab.tsx` e `HudOutput.tsx`).
+
+### #004 — Engine Multi-Monitor do Corujão, `HudStore`, Logos Locais e Painel de Controle (`F3.1`–`F3.4`)
+- **Data/Hora:** 2026-12-19 21:54 (-03:00)
+- **Agente / Modelo:** Orquestrador + subagentes OpenCode (`subq-savant-1.4-free` em `F3.0`/`F3.2`/`F3-main-wiring`, `deepseek-v4.1-flash-free` em `F3.1` e `F3-review`, `hy4-flash-free` em `F3.3`/`F3.4-stage`/`F3-corujao-ui`)
+- **Etapas concluídas (Seção 4):** `[F3.1]`, `[F3.2]`, `[F3.3]`, `[F3.4]`
+- **Arquivos criados/alterados:**
+  - `src/shared/types.ts`, `src/shared/ipc.ts`, `src/preload/index.ts` (novas ações `UPDATE_ROUND`/`ADJUST_SCORE`/`RESET_MATCH.resetSeries`, tipos `HudWindowStatus`/`TeamLogoAsset`/`TeamLogoPickResult`, 5 novos canais IPC)
+  - `src/main/hudWindow.ts`, `src/main/hudStore.ts`, `src/main/__tests__/hudStore.test.ts` (`19` testes), `src/main/teamLogos.ts`, `src/main/__tests__/teamLogos.test.ts` (`7` testes)
+  - `src/main/ipc.ts` (`IpcHandlerDeps` conectando `HudStore`, `HudWindowManager`, `TeamLogoStore`, `dialog.showOpenDialog`), `src/main/index.ts` (`sendToMain`, `hudStore.startClock()`, `shutdown()`)
+  - `src/renderer/src/components/hud/HudStage.tsx`, `src/renderer/src/components/hud/CorujaoTab.tsx`, `src/renderer/src/routes/HudOutput.tsx`, `src/renderer/src/routes/Dashboard.tsx`
+- **Contratos / Interfaces / Schemas afetados:**
+  - `HudWindowManager { listDisplays, getStatus, open, close, identifyDisplays, pushState, forceClose }`.
+  - `HudStore { getState, dispatch, undo, redo, canUndo, canRedo, tickClock, startClock, stopClock }` + `createDefaultHudState` / `reduceHudState` (MR12 auto-swap R12/OT simétrico).
+  - `TeamLogoStore { importFromPath, listLogos, deleteLogo }` (puro Node/TS, `dataUrl` base64 compatível com CSP).
+  - `HudStageProps { state, compact? }` e `CorujaoTabProps { displays, onRefreshDisplays }`.
+- **Validação executada:**
+  - `npm.cmd run typecheck` → exit `0` (`tsconfig.node.json` + `tsconfig.web.json`)
+  - `npm.cmd run test` → **4 arquivos / 41 testes passando** (`timerEngine.test.ts`: 6/6, `db.test.ts`: 9/9, `teamLogos.test.ts`: 7/7, `hudStore.test.ts`: 19/19)
+  - `npm.cmd run build` → `out/main/index.js` (`75,01 kB`), `out/preload/index.js` (`4,60 kB`), `out/renderer/index.html` (`0,48 kB`), CSS (`68,93 kB`), JS (`969,42 kB`)
+  - Assets no bundle: `./assets/games/valorant/round-spike-defused.svg` (`True`), `./assets/games/cs2/round-bomb-defused.svg` (`True`), `"/assets/` (`False`)
+  - **Revisão independente (`F3-review` — `deepseek-v4.1-flash-free`):** `APROVADO COM RESSALVAS`; aplicados ajustes: coalescing de Undo (`1200 ms`) para `UPDATE_TEAMS`/`UPDATE_MATCH`, `tickClock` sem gravar SQLite a cada segundo (apenas transições de `isOvertime`/`clockRunning` e `stopClock`), `try/catch` no `setInterval` do relógio, validação de `rounds` corrompidos em `normalizeHudState` e guarda de `templateId` em `SET_TEMPLATE`, janela secundária sem roubar foco (`focusable: false` + `showInactive()`), overlays de `identifyDisplays` em `screen-saver` nível 2, decodificação de entidades HTML e bloqueio de tags SMIL/embed em `teamLogos.ts` (com casos extras no teste), e guard de `Space` em `BUTTON`/`A` em `CorujaoTab.tsx`.
+- **Avisos para o próximo agente:**
+  1. **Melhorias opcionais adiadas da `F3-review`:** (a) na F4/F5, considerar armazenar logos no `HudState` por referência/protocolo local em vez de `dataUrl` base64 (se usarem logos muito grandes em eventos ao vivo); (b) parametrizar troca de lados em OT do CS2 (MR3, a cada 3 rounds) vs Valorant (a cada round) e incluir `r6` em `isRoundBasedTemplate`; (c) relógio derivado de wall-clock (`clockStartedAt`/`clockBaseline`) e backup de `index.json` corrompido em `teamLogos.ts`; (d) listeners `display-added`/`display-metrics-changed` em `hudWindow.ts`.
+  2. **Arquitetura pronta para Fase 4:** `HudStage.tsx` já renderiza o palco 16:9 com barra de rounds e será o ponto de encaixe limpo dos 8 templates especializados em `src/renderer/src/components/hud/templates/` (arquivos exclusivos para paralelizar subagentes).
+- **Próxima etapa sugerida:** `[F4.1]` — definir `templates/types.ts` e iniciar os 8 templates especializados offline (Valorant completo em prioridade 1).

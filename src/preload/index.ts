@@ -49,6 +49,10 @@ const api: GamerXpApi = {
   identifyDisplays: () => ipcRenderer.invoke(IPC_CHANNELS.HUD_IDENTIFY_DISPLAYS),
   openHudWindow: (displayId) => ipcRenderer.invoke(IPC_CHANNELS.HUD_OPEN_WINDOW, displayId),
   closeHudWindow: () => ipcRenderer.invoke(IPC_CHANNELS.HUD_CLOSE_WINDOW),
+  getHudWindowStatus: () => ipcRenderer.invoke(IPC_CHANNELS.HUD_GET_WINDOW_STATUS),
+  pickTeamLogo: () => ipcRenderer.invoke(IPC_CHANNELS.HUD_PICK_TEAM_LOGO),
+  listTeamLogos: () => ipcRenderer.invoke(IPC_CHANNELS.HUD_LIST_TEAM_LOGOS),
+  deleteTeamLogo: (id) => ipcRenderer.invoke(IPC_CHANNELS.HUD_DELETE_TEAM_LOGO, id),
 
   // Presets
   listPresets: () => ipcRenderer.invoke(IPC_CHANNELS.PRESETS_LIST),
@@ -61,7 +65,8 @@ const api: GamerXpApi = {
   // Eventos push (retornam função de unsubscribe)
   onSessionsTick: (listener) => subscribe(IPC_CHANNELS.EVENTS_SESSIONS_TICK, listener),
   onAlertsUpdate: (listener) => subscribe(IPC_CHANNELS.EVENTS_ALERTS_UPDATE, listener),
-  onHudStateUpdate: (listener) => subscribe(IPC_CHANNELS.EVENTS_HUD_STATE_UPDATE, listener)
+  onHudStateUpdate: (listener) => subscribe(IPC_CHANNELS.EVENTS_HUD_STATE_UPDATE, listener),
+  onHudWindowStatus: (listener) => subscribe(IPC_CHANNELS.EVENTS_HUD_WINDOW_STATUS, listener)
 }
 
 contextBridge.exposeInMainWorld('gamerxp', api)

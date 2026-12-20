@@ -103,14 +103,14 @@ Sempre que for executar ou explicar um passo, consulte a seção exata no docume
 
 ---
 
-### Fase 3 — Engine Multi-Monitor do Corujão ⬜
+### Fase 3 — Engine Multi-Monitor do Corujão ✅ *(CONCLUÍDA)*
 
-| ID | Tarefa | Explicação em `DOCUMENTACAO_GAMERXP.md` | Subagente (Fallback) | Arquivos Exclusivos | Validação Local |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **F3.1** | `hudWindow.ts` (`screen.getAllDisplays()`, identificar monitores, `/hud` fullscreen) | Seção **2.5** | `@builder-core` (`deepseek-v4.1-flash-free`) | `src/main/hudWindow.ts` | Botão "Identificar Monitores" mostra `1/2`; `/hud` abre no monitor auxiliar (ou janela de teste se só 1 monitor) |
-| **F3.2** | Store autoritativo do HUD no Main + Undo/Redo + hidratação | Seção **2.5** | `@builder-core` (`deepseek-v4.1-flash-free`) | `src/main/hudStore.ts`, `src/main/__tests__/hudStore.test.ts` | `npm.cmd run test` validando Undo/Redo, troca de lado, histórico de rounds e `hud:get-state` |
-| **F3.3** | Upload local de logos de times (`userData/team-logos/`) | Seção **2.6** e **3.2** | `@builder-core` (`hy4-flash-free`) | `src/main/teamLogos.ts` | Subir PNG/SVG e confirmar renderização offline na janela `/hud` |
-| **F3.4** | Painel **Corujão (HUD)** + Preview 16:9 + atalhos + rota `HudOutput.tsx` | Seção **2.5** e **3.2** | `@builder-ui` (`iceman-free`) → `@reviewer` | `src/renderer/src/components/hud/CorujaoTab.tsx`, `src/renderer/src/routes/HudOutput.tsx` | Alterar placar/nome/cor no Monitor 1 e confirmar atualização `< 16 ms` no Monitor 2 + diff revisado |
+| ID | Status | Tarefa | Explicação em `DOCUMENTACAO_GAMERXP.md` | Resultado Verificado |
+| :--- | :--- | :--- | :--- | :--- |
+| **F3.1** | ✅ | `hudWindow.ts` (`screen.getAllDisplays()`, identificar monitores, `/hud` fullscreen) | Seção **2.5** | Secundário fullscreen sem roubar foco (`showInactive`), primário modo teste `1280×720`, overlays `screen-saver` nível 2 |
+| **F3.2** | ✅ | Store autoritativo do HUD no Main + Undo/Redo + hidratação | Seção **2.5** | `hudStore.ts` (coalescing Undo `1200 ms`, `tickClock` sem spam SQLite, MR12 auto-swap/OT) + **19/19 testes Vitest** |
+| **F3.3** | ✅ | Upload local de logos de times (`userData/team-logos/`) | Seção **2.6** e **3.2** | `teamLogos.ts` (2 MB max, anti-XSS SVG/entidades/SMIL, anti-traversal) + **7/7 testes Vitest** |
+| **F3.4** | ✅ | Painel **Corujão (HUD)** + Preview 16:9 + atalhos + rota `HudOutput.tsx` | Seção **2.5** e **3.2** | `CorujaoTab.tsx`, `HudStage.tsx`, `HudOutput.tsx`, `typecheck`, **41/41 Vitest**, `build` e `F3-review` aplicados |
 
 ---
 

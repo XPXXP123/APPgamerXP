@@ -178,9 +178,17 @@ export type HudAction =
       extra?: Record<string, unknown>
     }
   | { type: 'ADD_ROUND'; winner: 'A' | 'B'; winnerSide?: string; winType: string }
+  | {
+      type: 'UPDATE_ROUND'
+      roundNumber: number
+      winner: 'A' | 'B'
+      winnerSide?: string
+      winType: string
+    }
+  | { type: 'ADJUST_SCORE'; team: 'A' | 'B'; delta: number; target?: 'score' | 'seriesScore' }
   | { type: 'UNDO_ROUND' }
   | { type: 'SWAP_SIDES' }
-  | { type: 'RESET_MATCH' }
+  | { type: 'RESET_MATCH'; resetSeries?: boolean }
   | { type: 'LOAD_STATE'; state: HudState }
 
 export interface HudPreset {
@@ -208,6 +216,28 @@ export interface DisplayInfo {
   label: string
   bounds: { x: number; y: number; width: number; height: number }
   isPrimary: boolean
+}
+
+export interface HudWindowStatus {
+  isOpen: boolean
+  displayId: number | null
+  isFullscreen: boolean
+}
+
+export interface TeamLogoAsset {
+  id: string
+  name: string
+  fileName: string
+  dataUrl: string
+  bytes: number
+  createdAt: number
+}
+
+export interface TeamLogoPickResult {
+  ok: boolean
+  canceled?: boolean
+  logo?: TeamLogoAsset
+  error?: string
 }
 
 // ---------------------------------------------------------------------------

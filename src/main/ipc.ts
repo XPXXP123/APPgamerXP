@@ -1,6 +1,6 @@
 // Roteador IPC do Electron Main Process: conecta os canais do preload ao banco local.
-import { app, ipcMain, screen } from 'electron'
-import type { IpcMainInvokeEvent } from 'electron'
+import { app, dialog, ipcMain, screen } from 'electron'
+import type { BrowserWindow, IpcMainInvokeEvent, OpenDialogOptions } from 'electron'
 import { IPC_CHANNELS } from '../shared/ipc'
 import type {
   AckAlertInput,
@@ -10,17 +10,18 @@ import type {
   CreateIncidentInput,
   CreateSessionInput,
   CreateStationInput,
-  DisplayInfo,
   ExtendSessionInput,
   HudAction,
-  HudState,
   IncidentLog,
-  RoundHistoryEntry,
   SaveHudPresetInput,
   StationCategory,
+  TeamLogoPickResult,
   UpdateStationInput
 } from '../shared/types'
 import type { GamerXpDatabase } from './db'
+import type { HudStore } from './hudStore'
+import type { HudWindowManager } from './hudWindow'
+import type { TeamLogoStore } from './teamLogos'
 import type { TimerEngine } from './timerEngine'
 
 const DEFAULT_ALERT_EXTENSION_MS = 15 * 60 * 1000
@@ -167,152 +168,18 @@ function applyIncident(
 }
 
 // ---------------------------------------------------------------------------
-// Estado em memória do HUD (F3 passa a persistir/broadcast)
-// ---------------------------------------------------------------------------
-
-function createDefaultHudState(): HudState {
-  return {
-    templateId: 'valorant',
-    tournamentName: 'Corujão GamerXP',
-    seriesFormat: 'BO3',
-    currentMap: 'Ascent',
-    teamA: {
-      name: 'Equipe A',
-      tag: 'EQA',
-      color: '#17e2b6',
-      logoUrl: null,
-      score: 0,
-      seriesScore: 0,
-      side: 'ATK'
-    },
-    teamB: {
-      name: 'Equipe B',
-      tag: 'EQB',
-      color: '#ff4655',
-      logoUrl: null,
-      score: 0,
-      seriesScore: 0,
-      side: 'DEF'
-    },
-    rounds: [],
-    currentRound: 1,
-    isOvertime: false,
-    clockSeconds: 0,
-    clockRunning: false,
-    extra: {},
-    updatedAt: Date.now()
-  }
-}
-
-function applyHudAction(state: HudState, action: HudAction): HudState {
-  switch (action.type) {
-    case 'SET_TEMPLATE':
-      return {
-        ...state,
-        templateId: action.templateId,
-        currentMap: action.currentMap ?? state.currentMap
-      }
-
-    case 'UPDATE_TEAMS':
-      return {
-        ...state,
-        teamA: { ...state.teamA, ...action.teamA },
-        teamB: { ...state.teamB, ...action.teamB }
-      }
-
-    case 'UPDATE_MATCH':
-      return {
-        ...state,
-        tournamentName: action.tournamentName ?? state.tournamentName,
-        seriesFormat: action.seriesFormat ?? state.seriesFormat,
-        currentMap: action.currentMap ?? state.currentMap,
-        isOvertime: action.isOvertime ?? state.isOvertime,
-        clockSeconds: action.clockSeconds ?? state.clockSeconds,
-        clockRunning: action.clockRunning ?? state.clockRunning,
-        extra: action.extra ?? state.extra
-      }
-
-    case 'ADD_ROUND': {
-      const entry: RoundHistoryEntry = {
-        roundNumber: state.currentRound,
-        winner: action.winner,
-        winnerSide: action.winnerSide ?? '',
-        winType: action.winType
-      }
-      return {
-        ...state,
-        teamA: { ...state.teamA, score: state.teamA.score + (action.winner === 'A' ? 1 : 0) },
-        teamB: { ...state.teamB, score: state.teamB.score + (action.winner === 'B' ? 1 : 0) },
-        rounds: [...state.rounds, entry],
-        currentRound: state.currentRound + 1
-      }
-    }
-
-    case 'UNDO_ROUND': {
-      const lastRound = state.rounds[state.rounds.length - 1]
-      if (!lastRound) return state
-      return {
-        ...state,
-        teamA: {
-          ...state.teamA,
-          score: Math.max(0, state.teamA.score - (lastRound.winner === 'A' ? 1 : 0))
-        },
-        teamB: {
-          ...state.teamB,
-          score: Math.max(0, state.teamB.score - (lastRound.winner === 'B' ? 1 : 0))
-        },
-        rounds: state.rounds.slice(0, -1),
-        currentRound: Math.max(1, state.currentRound - 1)
-      }
-    }
-
-    case 'SWAP_SIDES':
-      return {
-        ...state,
-        teamA: { ...state.teamA, side: state.teamB.side },
-        teamB: { ...state.teamB, side: state.teamA.side }
-      }
-
-    case 'RESET_MATCH':
-      return {
-        ...state,
-        teamA: { ...state.teamA, score: 0, seriesScore: 0 },
-        teamB: { ...state.teamB, score: 0, seriesScore: 0 },
-        rounds: [],
-        currentRound: 1,
-        isOvertime: false,
-        clockSeconds: 0,
-        clockRunning: false
-      }
-
-    case 'LOAD_STATE':
-      return action.state
-
-    default:
-      return state
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Registro dos handlers
 // ---------------------------------------------------------------------------
 
-export function registerIpcHandlers(db: GamerXpDatabase, deps: { timerEngine: TimerEngine }): void {
-  let hudState: HudState = createDefaultHudState()
-  const hudUndoStack: HudState[] = []
-  let hudRedoStack: HudState[] = []
+export interface IpcHandlerDeps {
+  timerEngine: TimerEngine
+  hudStore: HudStore
+  hudWindowManager: HudWindowManager
+  teamLogoStore: TeamLogoStore
+  getMainWindow: () => BrowserWindow | null
+}
 
-  const commitHudState = (next: HudState): HudState => {
-    if (next === hudState) return hudState
-    if (hudUndoStack.length >= 100) {
-      hudUndoStack.shift()
-    }
-    hudUndoStack.push(hudState)
-    hudRedoStack = []
-    hudState = { ...next, updatedAt: Date.now() }
-    return hudState
-  }
-
+export function registerIpcHandlers(db: GamerXpDatabase, deps: IpcHandlerDeps): void {
   // App ---------------------------------------------------------------------
   ipcMain.handle(
     IPC_CHANNELS.APP_HEALTH,
@@ -451,56 +318,76 @@ export function registerIpcHandlers(db: GamerXpDatabase, deps: { timerEngine: Ti
   )
 
   // HUD ----------------------------------------------------------------------
-  ipcMain.handle(IPC_CHANNELS.HUD_GET_STATE, (): HudState => hudState)
+  ipcMain.handle(IPC_CHANNELS.HUD_GET_STATE, () => deps.hudStore.getState())
 
   ipcMain.handle(
     IPC_CHANNELS.HUD_DISPATCH,
-    (_event: IpcMainInvokeEvent, action: HudAction): HudState =>
-      commitHudState(applyHudAction(hudState, action))
+    (_event: IpcMainInvokeEvent, action: HudAction) => deps.hudStore.dispatch(action)
   )
 
-  ipcMain.handle(IPC_CHANNELS.HUD_UNDO, (): HudState => {
-    const previous = hudUndoStack.pop()
-    if (!previous) return hudState
-    hudRedoStack.push(hudState)
-    hudState = { ...previous, updatedAt: Date.now() }
-    return hudState
+  ipcMain.handle(IPC_CHANNELS.HUD_UNDO, () => deps.hudStore.undo())
+
+  ipcMain.handle(IPC_CHANNELS.HUD_REDO, () => deps.hudStore.redo())
+
+  ipcMain.handle(IPC_CHANNELS.HUD_LIST_DISPLAYS, () => deps.hudWindowManager.listDisplays())
+
+  ipcMain.handle(IPC_CHANNELS.HUD_IDENTIFY_DISPLAYS, () => deps.hudWindowManager.identifyDisplays())
+
+  ipcMain.handle(
+    IPC_CHANNELS.HUD_OPEN_WINDOW,
+    (_event: IpcMainInvokeEvent, displayId?: number) => deps.hudWindowManager.open(displayId)
+  )
+
+  ipcMain.handle(IPC_CHANNELS.HUD_CLOSE_WINDOW, () => deps.hudWindowManager.close())
+
+  ipcMain.handle(IPC_CHANNELS.HUD_GET_WINDOW_STATUS, () => deps.hudWindowManager.getStatus())
+
+  // Logos de equipe ----------------------------------------------------------
+  ipcMain.handle(IPC_CHANNELS.HUD_PICK_TEAM_LOGO, async (): Promise<TeamLogoPickResult> => {
+    const parentWin = deps.getMainWindow()
+    const options: OpenDialogOptions = {
+      title: 'Selecionar logo da equipe',
+      properties: ['openFile'],
+      filters: [{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'webp', 'svg'] }]
+    }
+    const result =
+      parentWin && !parentWin.isDestroyed()
+        ? await dialog.showOpenDialog(parentWin, options)
+        : await dialog.showOpenDialog(options)
+
+    if (result.canceled || result.filePaths.length === 0) {
+      return { ok: false, canceled: true }
+    }
+
+    try {
+      const logo = deps.teamLogoStore.importFromPath(result.filePaths[0])
+      return { ok: true, logo }
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Falha ao importar logo.'
+      }
+    }
   })
 
-  ipcMain.handle(IPC_CHANNELS.HUD_REDO, (): HudState => {
-    const next = hudRedoStack.pop()
-    if (!next) return hudState
-    hudUndoStack.push(hudState)
-    hudState = { ...next, updatedAt: Date.now() }
-    return hudState
-  })
+  ipcMain.handle(IPC_CHANNELS.HUD_LIST_TEAM_LOGOS, () => deps.teamLogoStore.listLogos())
 
-  ipcMain.handle(IPC_CHANNELS.HUD_LIST_DISPLAYS, (): DisplayInfo[] => {
-    const primaryDisplayId = screen.getPrimaryDisplay().id
-    return screen.getAllDisplays().map((display) => ({
-      id: display.id,
-      label: display.label || `Display ${display.id}`,
-      bounds: display.bounds,
-      isPrimary: display.id === primaryDisplayId
-    }))
-  })
-
-  // Stubs explícitos para Fase 3 (janela HUD ainda não implementada).
-  ipcMain.handle(IPC_CHANNELS.HUD_IDENTIFY_DISPLAYS, () => ({ ok: false }))
-
-  ipcMain.handle(IPC_CHANNELS.HUD_OPEN_WINDOW, () => ({
-    ok: false,
-    displayId: null
+  ipcMain.handle(IPC_CHANNELS.HUD_DELETE_TEAM_LOGO, (_event: IpcMainInvokeEvent, id: string) => ({
+    ok: deps.teamLogoStore.deleteLogo(id)
   }))
-
-  ipcMain.handle(IPC_CHANNELS.HUD_CLOSE_WINDOW, () => ({ ok: false }))
 
   // Presets ------------------------------------------------------------------
   ipcMain.handle(IPC_CHANNELS.PRESETS_LIST, () => db.listHudPresets())
 
   ipcMain.handle(
     IPC_CHANNELS.PRESETS_SAVE,
-    (_event: IpcMainInvokeEvent, input: SaveHudPresetInput) => db.saveHudPreset(input)
+    (_event: IpcMainInvokeEvent, input: SaveHudPresetInput) => {
+      const name = input.name.trim()
+      if (name.length === 0) {
+        throw new Error('Nome do preset é obrigatório.')
+      }
+      return db.saveHudPreset({ ...input, name })
+    }
   )
 
   ipcMain.handle(IPC_CHANNELS.PRESETS_DELETE, (_event: IpcMainInvokeEvent, id: string) => ({
