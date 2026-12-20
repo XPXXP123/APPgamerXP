@@ -97,7 +97,7 @@ Sempre que for executar ou explicar um passo, consulte a seção exata no docume
 | **F2.1** | ✅ | CRUD de Estações (PCs, Consoles, VRs, VR/Console, Kart/Kard) | Seção **3.1** *(+ Seção **6.1**)* | `StationsTab.tsx` (KPIs, filtros, criar/editar/ativar/desativar/remover, bloqueio em ocupada) + validações IPC |
 | **F2.2** | ✅ | `timerEngine.ts` (timestamps absolutos + tick `500 ms` + recovery) | Seção **2.4** | `timerEngine.ts` + recovery JSON em `db.ts` + **15/15 testes Vitest** (`6` timerEngine + `9` db) |
 | **F2.3** | ✅ | `alertWindow.ts` + `AlertModal.tsx` (bloqueante, som loop, fila) | Seção **2.3** | `screen-saver` nível 1, `closable: false`, monitor primário, `./assets/sounds/alarm-expired.wav` em loop + reativação por novo alerta |
-| **F2.4** | ✅ | Aba **Gestão de Tempo** (entrada rápida, barras coloridas, ações) | Seção **3.1** | `TimeTab.tsx`, `SessionCard.tsx` (entrada rápida `30m–8h/custom`, filtro sem `finished`, aviso 5 min, `+15m/+30m/+1h`, `Encerrar`) |
+| **F2.4** | ✅ | Aba **Gestão de Tempo** (entrada rápida, horário opcional, multi-PC, troca direta) | Seção **3.1** | `TimeTab.tsx`, `SessionCard.tsx`, `CorujaoGroupCard.tsx` (`1h–5h`, `Corujão 8h`, início opcional, troca sem incidente, `Encerrar Corujão`) |
 | **F2.5** | ✅ | **Botão de Incidente** (repor `initialDurationMs`, pausar/trocar máquina, log) | Seções **2.4** e **3.1** *(+ Seção **6.2**)* | `IncidentModal.tsx` (5 ações, motivo obrigatório, `originalStartedAt` preservado) + `HistoryTab.tsx` |
 | **F2.6** | ✅ | Bateria de testes da Fase 2 + revisão crítica | Seções **2.3**, **2.4** e **7** | `typecheck`, `15/15 Vitest`, `build`, bundle `./assets/` verificado e `F2-review` aplicado |
 
@@ -121,7 +121,7 @@ Sempre que for executar ou explicar um passo, consulte a seção exata no docume
 | **F4.1** | ✅ | Contrato `HudTemplateProps`, helpers compartilhados, presets offline e regras de store | Seções **3.2**, **5.4** e **2.6** | `types.ts`, `shared.tsx`, `hudPresets.ts` (8 presets + 13 mapas Valorant + parsers `extra`) + CS2 MR3 OT, R6 e limpeza de `extra` em `hudStore.ts` |
 | **F4.2** | ✅ | **Prioridade 1:** `ValorantHud.tsx` (barra de rounds + ícones + OT + troca lado) | Seções **3.2 (item 1)** e **2.6** | Placar VCT, 13 banners PNG offline, 4 ícones SVG (`./assets/games/valorant/`), `1º HALF | INT | 2º HALF | OT` clicável |
 | **F4.3** | ✅ | `Cs2Hud.tsx`, `LolHud.tsx`, `RocketLeagueHud.tsx` | Seção **3.2 (itens 2–4)** | CT/TR MR12 + OT, LoL kills/torres/ouro/dragões/Barão/Arauto/Vastilarvas, RL `5:00` + OT + banner `GOL!` sem leak |
-| **F4.4** | ✅ | `R6Hud.tsx`, `EaFcHud.tsx`, `FightingHud.tsx`, `GenericHud.tsx` + integração | Seção **3.2 (itens 5–8)** | 4 templates 16:9 + roteador `HudStage.tsx`, `GameExtraControls.tsx` (`UPDATE_ROUND` + extras) e `CorujaoTab.tsx` |
+| **F4.4** | ✅ | **12 templates offline** + fontes oficiais + controles digitáveis | Seção **3.2 (itens 1–12)** | `OW2`, `Marvel Rivals`, `Fortnite` (1/2 esquadrões, kills+assists), `Brawlhalla` + 26 `.woff2` embutidos + auto-fit + `Encerrar Corujão` |
 | **F4.5** | ✅ | Revisão independente (`F4-review`), correções e revalidação | Seção **5.2**, **5.3** e **7** | `F4-review` corrigida (3 ALTA, 6 MEDIA, 6 BAIXA); `typecheck`, **48/48 Vitest**, `build`, `ABS_ASSETS_IN_BUNDLE=0`, `MISSING_OUT_ASSETS=0` |
 
 ---
@@ -133,7 +133,7 @@ Sempre que for executar ou explicar um passo, consulte a seção exata no docume
 | **F5.1** | ✅ | Testes ponta a ponta + hot-plug HDMI | Seções **2.3**, **2.4** e **2.5** | `integration.test.ts` (**4/4** cenários reais) + `display-added`/`display-metrics-changed`/`display-removed` em `hudWindow.ts`/`Dashboard.tsx` |
 | **F5.2** | ✅ | Micro-servidor local `http://127.0.0.1:4545/hud` para OBS Studio | Seções **2.5** e **6.3** | `src/main/obsServer.ts` (loopback HTTP+SSE, anti-traversal, `8/8` testes) + `HudOutput.tsx` SSE + toggle/copiar em `CorujaoTab.tsx` |
 | **F5.3** | ✅ | Ícone do app + build instalador NSIS `.exe` local (`publish: null`) | Seção **2.2** | `build/icon.ico` (`54.622` B, 5 frames) + `typecheck` + **60/60 Vitest** + `release/GamerXP Setup 0.1.0.exe` (`106.521.107` B) |
-| **F5.4** | ✅ | Smoke test do `.exe` empacotado + revisão `F5-review` + commit final local | Seção **4** e **7** | `win-unpacked/GamerXP.exe` subiu e criou `gamerxp.sqlite` (`69.632` B) + `gamerxp-backup.json` (`2.172` B); `F5-review` corrigida |
+| **F5.4** | ✅ | Smoke test do `.exe` empacotado + revisões + commits locais | Seção **4** e **7** | **72/72 Vitest**, 26 `.woff2` offline, `ABS_ASSETS_IN_BUNDLE=0`, revisão independente aplicada e `dist:win` atualizado (`#008`) |
 
 ---
 

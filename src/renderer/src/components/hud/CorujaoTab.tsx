@@ -10,11 +10,13 @@ import {
   MonitorPlay,
   Pause,
   Play,
+  Power,
   Radio,
   Redo2,
   RefreshCw,
   Save,
   Trash2,
+  Type,
   Undo2,
   Upload,
   X
@@ -31,7 +33,27 @@ import type {
   SeriesFormat,
   TeamLogoAsset
 } from '@shared/types'
-import { BUILT_IN_PRESETS, CS2_MAPS, R6_MAPS, VALORANT_MAPS } from '@shared/hudPresets'
+import {
+  BRAWLHALLA_MAPS,
+  BUILT_IN_PRESETS,
+  CS2_MAPS,
+  FORTNITE_MAPS,
+  MARVEL_RIVALS_MAPS,
+  OW2_MAPS,
+  R6_MAPS,
+  VALORANT_MAPS,
+  readFortniteExtra
+} from '@shared/hudPresets'
+import {
+  HUD_FONT_PRESETS,
+  HUD_TEXT_SCALE_MAX,
+  HUD_TEXT_SCALE_MIN,
+  clampHudTextScale,
+  readHudTypographyExtra,
+  resolveHudTypography,
+  sanitizeCustomFontName,
+  type HudFontPresetId
+} from '@shared/hudFonts'
 import HudStage from './HudStage'
 import GameExtraControls from './GameExtraControls'
 import { cn } from '../../lib/cn'
@@ -53,6 +75,10 @@ const TEMPLATES: ReadonlyArray<{ id: GameTemplateId; name: string; icon: string 
   { id: 'r6', name: 'Rainbow Six', icon: './assets/games/r6/logo.svg' },
   { id: 'eafc', name: 'EA FC', icon: './assets/games/eafc/logo.svg' },
   { id: 'fighting', name: 'Jogos de Luta', icon: './assets/games/fighting/logo.svg' },
+  { id: 'ow2', name: 'Overwatch 2', icon: './assets/games/ow2/logo.svg' },
+  { id: 'marvel-rivals', name: 'Marvel Rivals', icon: './assets/games/marvel-rivals/logo.svg' },
+  { id: 'fortnite', name: 'Fortnite', icon: './assets/games/fortnite/logo.svg' },
+  { id: 'brawlhalla', name: 'Brawlhalla', icon: './assets/games/brawlhalla/logo.svg' },
   { id: 'generic', name: 'Genérico', icon: './assets/games/generic/trophy.svg' }
 ]
 
@@ -93,21 +119,119 @@ interface MapChip {
 const MAP_CHIPS: Partial<Record<GameTemplateId, ReadonlyArray<MapChip>>> = {
   valorant: VALORANT_MAPS.map((entry) => ({ name: entry.name, image: entry.image })),
   cs2: CS2_MAPS.map((name) => ({ name })),
-  r6: R6_MAPS.map((name) => ({ name }))
+  r6: R6_MAPS.map((name) => ({ name })),
+  ow2: OW2_MAPS.map((name) => ({ name })),
+  'marvel-rivals': MARVEL_RIVALS_MAPS.map((name) => ({ name })),
+  fortnite: FORTNITE_MAPS.map((name) => ({ name })),
+  brawlhalla: BRAWLHALLA_MAPS.map((name) => ({ name }))
 }
 
 function cloneHudState(state: HudState): HudState {
-  const extra: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(state.extra)) {
-    extra[key] = Array.isArray(value) ? [...value] : value
+  if (typeof structuredClone === 'function') {
+    try {
+      return structuredClone(state)
+    } catch {
+      // Fallback para ambientes ou payloads não clonáveis via structuredClone.
+    }
   }
-  return {
-    ...state,
-    teamA: { ...state.teamA },
-    teamB: { ...state.teamB },
-    rounds: state.rounds.map((round) => ({ ...round })),
-    extra
+  return JSON.parse(JSON.stringify(state)) as HudState
+}
+
+const HUD_TEXT_SCALE_QUICK_PRESETS: ReadonlyArray<number> = [85, 100, 115]
+
+function clampInt(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min
+  return Math.max(min, Math.min(max, Math.round(value)))
+}
+
+function NumericField({
+  value,
+  min = 0,
+  max = 9999,
+  padTwo = false,
+  disabled = false,
+  ariaLabel,
+  className,
+  onChange
+}: {
+  value: number
+  min?: number
+  max?: number
+  padTwo?: boolean
+  disabled?: boolean
+  ariaLabel?: string
+  className?: string
+  onChange: (next: number) => void
+}) {
+  const safeValue = clampInt(value, min, max)
+  const format = (num: number) => (padTwo ? String(num).padStart(2, '0') : String(num))
+  const [focused, setFocused] = useState(false)
+  const [draft, setDraft] = useState(() => format(safeValue))
+  const dirtyRef = useRef(false)
+
+  const commit = () => {
+    setFocused(false)
+    if (!dirtyRef.current) {
+      setDraft(format(safeValue))
+      return
+    }
+    dirtyRef.current = false
+    const trimmed = draft.trim()
+    if (trimmed === '') {
+      setDraft(format(safeValue))
+      return
+    }
+    const parsed = Number(trimmed)
+    if (!Number.isFinite(parsed)) {
+      setDraft(format(safeValue))
+      return
+    }
+    const next = clampInt(parsed, min, max)
+    setDraft(format(next))
+    if (next !== safeValue) {
+      onChange(next)
+    }
   }
+
+  return (
+    <input
+      type="number"
+      min={min}
+      max={max}
+      step={1}
+      disabled={disabled}
+      aria-label={ariaLabel}
+      value={focused ? draft : format(safeValue)}
+      onFocus={(event) => {
+        dirtyRef.current = false
+        setFocused(true)
+        setDraft(format(safeValue))
+        event.currentTarget.select()
+      }}
+      onChange={(event) => {
+        const raw = event.target.value
+        dirtyRef.current = true
+        setDraft(raw)
+        if (raw.trim() === '') return
+        const parsed = Number(raw)
+        if (!Number.isFinite(parsed)) return
+        if (parsed >= min) {
+          dirtyRef.current = false
+          onChange(clampInt(parsed, min, max))
+        }
+      }}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.currentTarget.blur()
+        }
+      }}
+      className={cn(
+        'w-14 rounded-md border border-slate-700 bg-slate-950/80 px-1.5 py-1 text-center text-sm font-bold tabular-nums text-slate-100 outline-none transition focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30 disabled:opacity-50',
+        className
+      )}
+    />
+  )
 }
 
 const SERIES_FORMATS: ReadonlyArray<SeriesFormat> = ['BO1', 'BO3', 'BO5', 'FT2', 'FT3']
@@ -174,6 +298,9 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
   const [presetName, setPresetName] = useState('')
   const [resetArmed, setResetArmed] = useState(false)
   const [resetSeries, setResetSeries] = useState(false)
+  const [endCorujaoArmed, setEndCorujaoArmed] = useState(false)
+  const [customFontFocused, setCustomFontFocused] = useState(false)
+  const [customFontDraft, setCustomFontDraft] = useState('')
   const [selectedRoundNumber, setSelectedRoundNumber] = useState<number | null>(null)
   const [obsStatus, setObsStatus] = useState<ObsServerStatus | null>(null)
   const [obsBusy, setObsBusy] = useState(false)
@@ -420,10 +547,18 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
   const quickScore = useCallback(
     (team: 'A' | 'B') => {
       if (!hud) return
+      if (hud.templateId === 'fortnite') {
+        const fn = readFortniteExtra(hud.extra)
+        if (team === 'B' && fn.squadMode === 'single') return
+        const key = team === 'A' ? 'fnPointsA' : 'fnPointsB'
+        const current = team === 'A' ? fn.pointsA : fn.pointsB
+        updateExtra({ [key]: current + 1 })
+        return
+      }
       if (ROUND_GAMES.has(hud.templateId)) addRound(team, 'elimination')
       else adjustScore(team, 1)
     },
-    [hud, addRound, adjustScore]
+    [hud, addRound, adjustScore, updateExtra]
   )
 
   // Atalhos de teclado — ignorados quando o foco está em campo de texto.
@@ -486,6 +621,10 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
   const activeTemplate = hud?.templateId ?? 'valorant'
   const activeRoundActions = ROUND_ACTIONS[activeTemplate]
   const activeMapChips = MAP_CHIPS[activeTemplate]
+  const typographyExtra = readHudTypographyExtra(hud?.extra)
+  const resolvedTypography = resolveHudTypography(activeTemplate, hud?.extra)
+  const clockMinutes = Math.floor((hud?.clockSeconds ?? 0) / 60)
+  const clockSecs = (hud?.clockSeconds ?? 0) % 60
 
   const openHud = useCallback(() => {
     if (!window.gamerxp) return
@@ -504,6 +643,21 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
       .then(() => api.getHudWindowStatus().then(setStatus))
       .catch((err) => fail(err, 'Falha ao fechar o HUD.'))
   }, [fail])
+
+  const confirmEndCorujao = useCallback(() => {
+    if (!window.gamerxp) return
+    const api = window.gamerxp
+    if (status?.isOpen) {
+      api
+        .closeHudWindow()
+        .then(() => api.getHudWindowStatus().then(setStatus))
+        .catch((err) => fail(err, 'Falha ao fechar o HUD ao encerrar o Corujão.'))
+    }
+    setHud((prev) => (prev ? { ...prev, clockRunning: false } : prev))
+    dispatch({ type: 'RESET_MATCH', resetSeries: true })
+    setEndCorujaoArmed(false)
+    setResetArmed(false)
+  }, [status?.isOpen, dispatch, fail])
 
   const toggleObsServer = useCallback(() => {
     if (!window.gamerxp || obsBusy) return
@@ -591,7 +745,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
               className={INPUT}
               value={t?.name ?? ''}
               disabled={disabled}
-              maxLength={40}
+              maxLength={60}
               onChange={(event) => updateTeam(team, { name: event.target.value })}
             />
           </label>
@@ -649,16 +803,67 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </label>
         </div>
 
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2">
-          <span className="gx-section-title !mb-0">Placar da série</span>
-          <div className="flex items-center gap-2">
-            <button type="button" className={BTN_SOFT} disabled={disabled} onClick={() => adjustScore(team, -1, 'seriesScore')}>
-              <span className="text-base leading-none">−</span>
-            </button>
-            <span className="min-w-6 text-center text-sm font-bold tabular-nums">{t?.seriesScore ?? 0}</span>
-            <button type="button" className={BTN_SOFT} disabled={disabled} onClick={() => adjustScore(team, 1, 'seriesScore')}>
-              <span className="text-base leading-none">+</span>
-            </button>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2">
+            <span className="gx-section-title !mb-0">Placar</span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                className={BTN_SOFT}
+                disabled={disabled || (t?.score ?? 0) <= 0}
+                onClick={() => updateTeam(team, { score: Math.max(0, (t?.score ?? 0) - 1) })}
+              >
+                <span className="text-base leading-none">−</span>
+              </button>
+              <NumericField
+                value={t?.score ?? 0}
+                min={0}
+                max={9999}
+                disabled={disabled}
+                ariaLabel={`Placar ${label}`}
+                className="w-16"
+                onChange={(score) => updateTeam(team, { score })}
+              />
+              <button
+                type="button"
+                className={BTN_SOFT}
+                disabled={disabled}
+                onClick={() => updateTeam(team, { score: Math.min(9999, (t?.score ?? 0) + 1) })}
+              >
+                <span className="text-base leading-none">+</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2">
+            <span className="gx-section-title !mb-0">Placar da série</span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                className={BTN_SOFT}
+                disabled={disabled || (t?.seriesScore ?? 0) <= 0}
+                onClick={() => adjustScore(team, -1, 'seriesScore')}
+              >
+                <span className="text-base leading-none">−</span>
+              </button>
+              <NumericField
+                value={t?.seriesScore ?? 0}
+                min={0}
+                max={99}
+                disabled={disabled}
+                ariaLabel={`Placar da série ${label}`}
+                className="w-14"
+                onChange={(seriesScore) => updateTeam(team, { seriesScore })}
+              />
+              <button
+                type="button"
+                className={BTN_SOFT}
+                disabled={disabled}
+                onClick={() => adjustScore(team, 1, 'seriesScore')}
+              >
+                <span className="text-base leading-none">+</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -835,11 +1040,41 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
               type="button"
               className={BTN_SOFT}
               onClick={() => {
+                setEndCorujaoArmed(false)
                 setResetSeries(false)
                 setResetArmed(true)
               }}
             >
               Resetar Partida
+            </button>
+          )}
+
+          {endCorujaoArmed ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-rose-500/50 bg-rose-500/10 px-2.5 py-1.5">
+              <span className="text-[11px] font-medium text-rose-100">
+                Fechar HUD, pausar relógio e zerar partida e série?
+              </span>
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-rose-500"
+                onClick={confirmEndCorujao}
+              >
+                <Check size={12} /> Confirmar
+              </button>
+              <button type="button" className={BTN_SOFT} onClick={() => setEndCorujaoArmed(false)}>
+                <X size={12} /> Cancelar
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/50 bg-rose-600/20 px-3 py-1.5 text-xs font-semibold text-rose-200 transition hover:border-rose-400 hover:bg-rose-600/35 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={() => {
+                setResetArmed(false)
+                setEndCorujaoArmed(true)
+              }}
+            >
+              <Power size={13} /> Encerrar Corujão
             </button>
           )}
         </div>
@@ -928,7 +1163,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </div>
         </Section>
 
-        <Section title="Templates" caption="8 jogos prontos para transmissão">
+        <Section title="Templates" caption="12 jogos prontos para transmissão">
           <div className="grid grid-cols-2 gap-2">
             {TEMPLATES.map((template) => {
               const active = activeTemplate === template.id
@@ -957,6 +1192,134 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </div>
         </Section>
       </div>
+
+      {/* Tipografia & Escala do HUD */}
+      <Section
+        title="Tipografia & Escala do HUD"
+        caption="Fonte do campeonato, fonte local opcional e escala de texto ao vivo"
+        badge={
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-[11px] text-slate-300">
+            <Type size={12} className="shrink-0 text-emerald-400" />
+            <span className="font-semibold text-slate-100">{resolvedTypography.championship}</span>
+            <span className="text-slate-500">·</span>
+            <span className="max-w-[280px] truncate text-slate-400" title={resolvedTypography.officialReference}>
+              {resolvedTypography.officialReference}
+            </span>
+          </span>
+        }
+      >
+        <div className="grid gap-3 md:grid-cols-3 md:items-end">
+          <label className="space-y-1">
+            <span className="gx-section-title">Preset de fonte</span>
+            <select
+              className={INPUT}
+              disabled={!hud}
+              value={typographyExtra.fontPreset}
+              onChange={(event) => {
+                const presetId = event.target.value as HudFontPresetId
+                if (presetId !== 'auto') {
+                  setCustomFontDraft('')
+                  updateExtra({ hudFontPreset: presetId, hudCustomFont: '' })
+                } else {
+                  updateExtra({ hudFontPreset: presetId })
+                }
+              }}
+            >
+              {HUD_FONT_PRESETS.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="space-y-1">
+            <span className="gx-section-title">Fonte customizada (Windows)</span>
+            <div className="flex items-center gap-1.5">
+              <input
+                className={INPUT}
+                disabled={!hud}
+                maxLength={64}
+                placeholder="Ex: Segoe UI, Impact (opcional)"
+                value={customFontFocused ? customFontDraft : typographyExtra.customFont}
+                onFocus={() => {
+                  setCustomFontFocused(true)
+                  setCustomFontDraft(typographyExtra.customFont)
+                }}
+                onChange={(event) => {
+                  const raw = event.target.value
+                  setCustomFontDraft(raw)
+                  updateExtra({ hudCustomFont: sanitizeCustomFontName(raw) })
+                }}
+                onBlur={() => {
+                  const cleaned = sanitizeCustomFontName(customFontDraft)
+                  setCustomFontFocused(false)
+                  setCustomFontDraft(cleaned)
+                  if (cleaned !== typographyExtra.customFont) {
+                    updateExtra({ hudCustomFont: cleaned })
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.currentTarget.blur()
+                  }
+                }}
+              />
+              {typographyExtra.customFont && (
+                <button
+                  type="button"
+                  disabled={!hud}
+                  title="Limpar fonte customizada"
+                  className={BTN_SOFT}
+                  onClick={() => {
+                    setCustomFontDraft('')
+                    updateExtra({ hudCustomFont: '' })
+                  }}
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
+          </label>
+
+          <div className="space-y-1">
+            <span className="gx-section-title">
+              Escala do texto ({HUD_TEXT_SCALE_MIN}%–{HUD_TEXT_SCALE_MAX}%)
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="inline-flex items-center gap-1">
+                <NumericField
+                  value={typographyExtra.textScale}
+                  min={HUD_TEXT_SCALE_MIN}
+                  max={HUD_TEXT_SCALE_MAX}
+                  disabled={!hud}
+                  ariaLabel="Escala do texto do HUD (%)"
+                  className="w-16 py-1.5"
+                  onChange={(next) => updateExtra({ hudTextScale: clampHudTextScale(next) })}
+                />
+                <span className="text-xs font-semibold text-slate-400">%</span>
+              </div>
+              <div className="flex items-center gap-1">
+                {HUD_TEXT_SCALE_QUICK_PRESETS.map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    disabled={!hud}
+                    onClick={() => updateExtra({ hudTextScale: pct })}
+                    className={cn(
+                      BTN_SOFT,
+                      typographyExtra.textScale === pct &&
+                        'border-emerald-500/60 bg-emerald-500/15 text-emerald-200 hover:text-emerald-100'
+                    )}
+                  >
+                    {pct}%
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </Section>
 
       {/* A.5 — Partida e cronômetro */}
       <Section title="Partida & Cronômetro" caption="Dados do confronto e relógio da transmissão">
@@ -1064,10 +1427,29 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           >
             Overtime {hud?.isOvertime ? 'ON' : 'OFF'}
           </button>
-          <span className="ml-auto font-mono text-lg font-bold tabular-nums text-slate-100">
-            {String(Math.floor((hud?.clockSeconds ?? 0) / 60)).padStart(2, '0')}:
-            {String((hud?.clockSeconds ?? 0) % 60).padStart(2, '0')}
-          </span>
+          <div className="ml-auto inline-flex items-center gap-1 font-mono text-lg font-bold tabular-nums text-slate-100">
+            <NumericField
+              value={clockMinutes}
+              min={0}
+              max={999}
+              padTwo
+              disabled={!hud}
+              ariaLabel="Minutos do cronômetro"
+              className="w-16 font-mono text-lg"
+              onChange={(mm) => updateMatch({ clockSeconds: mm * 60 + clockSecs })}
+            />
+            <span className="text-slate-400">:</span>
+            <NumericField
+              value={clockSecs}
+              min={0}
+              max={59}
+              padTwo
+              disabled={!hud}
+              ariaLabel="Segundos do cronômetro"
+              className="w-14 font-mono text-lg"
+              onChange={(ss) => updateMatch({ clockSeconds: clockMinutes * 60 + ss })}
+            />
+          </div>
         </div>
       </Section>
 
@@ -1124,6 +1506,50 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
               </div>
             ))}
           </div>
+        ) : activeTemplate === 'fortnite' && hud ? (
+          (() => {
+            const fn = readFortniteExtra(hud.extra)
+            const squads: ReadonlyArray<'A' | 'B'> = fn.squadMode === 'versus' ? ['A', 'B'] : ['A']
+            return (
+              <div className={cn('grid gap-4', squads.length === 2 && 'lg:grid-cols-2')}>
+                {squads.map((team) => {
+                  const key = team === 'A' ? 'fnPointsA' : 'fnPointsB'
+                  const pts = team === 'A' ? fn.pointsA : fn.pointsB
+                  return (
+                    <div key={team} className="gx-card flex items-center justify-between gap-3">
+                      <p className="text-sm font-semibold">
+                        {team === 'A' ? 'Esquadrão A — Pontos' : 'Esquadrão B — Pontos'}
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          className={BTN}
+                          onClick={() => updateExtra({ [key]: Math.max(0, pts - 1) })}
+                        >
+                          −1
+                        </button>
+                        <NumericField
+                          value={pts}
+                          min={0}
+                          max={9999}
+                          ariaLabel={`Pontos Esquadrão ${team}`}
+                          className="w-20 text-xl"
+                          onChange={(next) => updateExtra({ [key]: next })}
+                        />
+                        <button
+                          type="button"
+                          className={BTN}
+                          onClick={() => updateExtra({ [key]: pts + 1 })}
+                        >
+                          +1
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          })()
         ) : (
           <div className="grid gap-4 lg:grid-cols-2">
             {(['A', 'B'] as const).map((team) => (
@@ -1133,9 +1559,15 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                   <button type="button" className={BTN} disabled={!hud} onClick={() => adjustScore(team, -1)}>
                     −1
                   </button>
-                  <span className="min-w-8 text-center text-xl font-bold tabular-nums">
-                    {team === 'A' ? (hud?.teamA.score ?? 0) : (hud?.teamB.score ?? 0)}
-                  </span>
+                  <NumericField
+                    value={team === 'A' ? (hud?.teamA.score ?? 0) : (hud?.teamB.score ?? 0)}
+                    min={0}
+                    max={9999}
+                    disabled={!hud}
+                    ariaLabel={`Placar rápido Equipe ${team}`}
+                    className="w-20 text-xl"
+                    onChange={(score) => updateTeam(team, { score })}
+                  />
                   <button type="button" className={BTN} disabled={!hud} onClick={() => adjustScore(team, 1)}>
                     +1
                   </button>
@@ -1234,7 +1666,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                   <button
                     type="button"
                     className={BTN_SOFT}
-                    onClick={() => dispatch({ type: 'LOAD_STATE', state: preset.state })}
+                    onClick={() => dispatch({ type: 'LOAD_STATE', state: cloneHudState(preset.state) })}
                   >
                     <FolderOpen size={12} /> Carregar
                   </button>

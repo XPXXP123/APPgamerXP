@@ -1,7 +1,19 @@
 import type { HudTeam, SeriesFormat } from '@shared/types'
 import { readEaFcExtra, type EaFcPeriod } from '@shared/hudPresets'
 import { cn } from '../../../lib/cn'
-import { FONT, SeriesPips, StageFrame, TeamBadgeLogo, formatClock } from './shared'
+import {
+  FONT,
+  SeriesPips,
+  StageFrame,
+  TEAM_NAME_CLASS,
+  TITLE_TEXT_CLASS,
+  TeamBadgeLogo,
+  formatClock,
+  getHudTextScale,
+  scaledScoreFontSize,
+  scaledTeamFontSize,
+  scaledTitleFontSize
+} from './shared'
 import type { HudTemplateProps } from './types'
 
 // ---------------------------------------------------------------------------
@@ -28,7 +40,6 @@ const EAFC_PERIOD_LABELS: Record<EaFcPeriod, string> = {
 }
 
 const EAFC_FONT = {
-  score: 'clamp(22px, 7.6cqw, 122px)',
   clock: 'clamp(13px, 3.6cqw, 58px)',
   cardCount: 'clamp(9px, 1.85cqw, 26px)',
   penaltyScore: 'clamp(11px, 2.2cqw, 32px)',
@@ -173,6 +184,7 @@ interface TeamBroadcastCardProps {
   defaultColor: string
   defaultSide: 'CASA' | 'FORA'
   mirror: boolean
+  textScale: number
 }
 
 function TeamBroadcastCard({
@@ -180,9 +192,11 @@ function TeamBroadcastCard({
   seriesFormat,
   defaultColor,
   defaultSide,
-  mirror
+  mirror,
+  textScale
 }: TeamBroadcastCardProps) {
   const accentColor = resolveTeamColor(team.color, defaultColor)
+  const displayName = team.name || (mirror ? 'Fora' : 'Casa')
   const sideLabel = team.side?.trim() ? team.side.trim() : defaultSide
   const tagLabel = team.tag?.trim() ? team.tag.trim().toUpperCase() : ''
   const showSeriesPips = seriesFormat !== 'BO1'
@@ -191,7 +205,7 @@ function TeamBroadcastCard({
   const textAlign = mirror ? 'items-end text-right' : 'items-start text-left'
 
   return (
-    <div className="relative overflow-hidden rounded-[0.95cqw] border border-white/15 bg-[#05120d]/88 shadow-[0_12px_32px_rgba(0,0,0,0.58)] backdrop-blur-sm">
+    <div className="relative min-w-0 overflow-hidden rounded-[0.95cqw] border border-white/15 bg-[#05120d]/88 shadow-[0_12px_32px_rgba(0,0,0,0.58)] backdrop-blur-sm">
       {/* Lavagem sutil da cor do uniforme */}
       <span
         className="pointer-events-none absolute inset-0"
@@ -245,10 +259,14 @@ function TeamBroadcastCard({
           {/* Nome + metadados */}
           <div className={cn('flex min-w-0 flex-1 flex-col gap-[0.58cqw]', textAlign)}>
             <span
-              className="w-full truncate font-black uppercase leading-none tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]"
-              style={{ fontSize: FONT.team }}
+              className={cn(
+                'hud-font-display w-full font-black uppercase text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]',
+                TEAM_NAME_CLASS
+              )}
+              style={{ fontSize: scaledTeamFontSize(displayName, 4.0, textScale) }}
+              title={displayName}
             >
-              {team.name || (mirror ? 'Fora' : 'Casa')}
+              {displayName}
             </span>
 
             <div className={cn('flex min-w-0 flex-wrap items-center gap-[0.6cqw]', rowDir)}>
@@ -301,6 +319,7 @@ interface CenterScorePlateProps {
   clockSeconds: number
   clockRunning: boolean
   period: EaFcPeriod
+  textScale: number
 }
 
 function CenterScorePlate({
@@ -310,7 +329,8 @@ function CenterScorePlate({
   teamBColor,
   clockSeconds,
   clockRunning,
-  period
+  period,
+  textScale
 }: CenterScorePlateProps) {
   return (
     <div className="relative flex shrink-0 flex-col overflow-hidden rounded-[1cqw] border border-emerald-300/30 bg-[#05110d]/95 shadow-[0_14px_38px_rgba(0,0,0,0.72)] backdrop-blur-md">
@@ -331,8 +351,8 @@ function CenterScorePlate({
             style={{ backgroundColor: teamAColor }}
           />
           <span
-            className="min-w-[1.15ch] text-center font-black leading-[0.88] tabular-nums tracking-tighter text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.88)]"
-            style={{ fontSize: EAFC_FONT.score }}
+            className="hud-font-display min-w-[1.15ch] text-center font-black leading-[0.88] tabular-nums tracking-tighter text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.88)]"
+            style={{ fontSize: scaledScoreFontSize(scoreA, 7.6, textScale) }}
           >
             {scoreA}
           </span>
@@ -354,8 +374,8 @@ function CenterScorePlate({
         {/* Gols Time B */}
         <div className="flex items-center gap-[0.85cqw]">
           <span
-            className="min-w-[1.15ch] text-center font-black leading-[0.88] tabular-nums tracking-tighter text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.88)]"
-            style={{ fontSize: EAFC_FONT.score }}
+            className="hud-font-display min-w-[1.15ch] text-center font-black leading-[0.88] tabular-nums tracking-tighter text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.88)]"
+            style={{ fontSize: scaledScoreFontSize(scoreB, 7.6, textScale) }}
           >
             {scoreB}
           </span>
@@ -376,7 +396,7 @@ function CenterScorePlate({
         </span>
 
         <span
-          className="font-black leading-none tabular-nums tracking-wider text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
+          className="hud-font-display font-black leading-none tabular-nums tracking-wider text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
           style={{ fontSize: EAFC_FONT.clock }}
         >
           {formatClock(clockSeconds)}
@@ -486,6 +506,8 @@ function TeamDisciplineGroup({ yellow, red, color, mirror, compact }: TeamDiscip
 
 export default function EaFcHud({ state, compact = false }: HudTemplateProps) {
   const extra = readEaFcExtra(state.extra)
+  const textScale = getHudTextScale(state.extra)
+  const tournamentTitle = state.tournamentName || 'Corujão GamerXP'
   const teamAColor = resolveTeamColor(state.teamA.color, DEFAULT_HOME_COLOR)
   const teamBColor = resolveTeamColor(state.teamB.color, DEFAULT_AWAY_COLOR)
   const scoreA = safeScore(state.teamA.score)
@@ -496,6 +518,8 @@ export default function EaFcHud({ state, compact = false }: HudTemplateProps) {
   return (
     <StageFrame
       compact={compact}
+      templateId={state.templateId}
+      extra={state.extra}
       className="bg-[#06120e] ring-emerald-400/20"
       background={<StadiumPitchBackground teamAColor={teamAColor} teamBColor={teamBColor} />}
       footerText="EA FC • 100% Local"
@@ -519,10 +543,14 @@ export default function EaFcHud({ state, compact = false }: HudTemplateProps) {
 
         <div className="min-w-0 flex-1">
           <p
-            className="truncate font-black uppercase leading-tight tracking-wide text-white"
-            style={{ fontSize: FONT.title }}
+            className={cn(
+              'hud-font-display font-black uppercase tracking-wide text-white',
+              TITLE_TEXT_CLASS
+            )}
+            style={{ fontSize: scaledTitleFontSize(tournamentTitle, 2.1, textScale) }}
+            title={tournamentTitle}
           >
-            {state.tournamentName || 'Corujão GamerXP'}
+            {tournamentTitle}
           </p>
           <div className="mt-[0.12cqw] flex min-w-0 items-center gap-[0.55cqw]">
             <span className="h-[0.65cqw] w-[0.65cqw] shrink-0 rounded-full bg-emerald-400" />
@@ -578,6 +606,7 @@ export default function EaFcHud({ state, compact = false }: HudTemplateProps) {
             defaultColor={DEFAULT_HOME_COLOR}
             defaultSide="CASA"
             mirror={false}
+            textScale={textScale}
           />
 
           <CenterScorePlate
@@ -588,6 +617,7 @@ export default function EaFcHud({ state, compact = false }: HudTemplateProps) {
             clockSeconds={state.clockSeconds}
             clockRunning={state.clockRunning}
             period={extra.period}
+            textScale={textScale}
           />
 
           <TeamBroadcastCard
@@ -596,6 +626,7 @@ export default function EaFcHud({ state, compact = false }: HudTemplateProps) {
             defaultColor={DEFAULT_AWAY_COLOR}
             defaultSide="FORA"
             mirror
+            textScale={textScale}
           />
         </div>
       </main>
@@ -641,7 +672,7 @@ export default function EaFcHud({ state, compact = false }: HudTemplateProps) {
                     style={{ backgroundColor: teamAColor }}
                   />
                   <span
-                    className="min-w-[1ch] text-center font-black leading-none tabular-nums"
+                    className="hud-font-display min-w-[1ch] text-center font-black leading-none tabular-nums"
                     style={{ fontSize: EAFC_FONT.penaltyScore, color: teamAColor }}
                   >
                     {extra.penaltiesA}
@@ -653,7 +684,7 @@ export default function EaFcHud({ state, compact = false }: HudTemplateProps) {
                     ×
                   </span>
                   <span
-                    className="min-w-[1ch] text-center font-black leading-none tabular-nums"
+                    className="hud-font-display min-w-[1ch] text-center font-black leading-none tabular-nums"
                     style={{ fontSize: EAFC_FONT.penaltyScore, color: teamBColor }}
                   >
                     {extra.penaltiesB}

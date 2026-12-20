@@ -6,6 +6,10 @@ import RocketLeagueHud from './templates/RocketLeagueHud'
 import R6Hud from './templates/R6Hud'
 import EaFcHud from './templates/EaFcHud'
 import FightingHud from './templates/FightingHud'
+import Ow2Hud from './templates/Ow2Hud'
+import MarvelRivalsHud from './templates/MarvelRivalsHud'
+import FortniteHud from './templates/FortniteHud'
+import BrawlhallaHud from './templates/BrawlhallaHud'
 import GenericHud from './templates/GenericHud'
 
 export type HudStageProps = HudTemplateProps
@@ -38,6 +42,14 @@ export default function HudStage({
       return <EaFcHud {...templateProps} />
     case 'fighting':
       return <FightingHud {...templateProps} />
+    case 'ow2':
+      return <Ow2Hud {...templateProps} />
+    case 'marvel-rivals':
+      return <MarvelRivalsHud {...templateProps} />
+    case 'fortnite':
+      return <FortniteHud {...templateProps} />
+    case 'brawlhalla':
+      return <BrawlhallaHud {...templateProps} />
     case 'generic':
     default:
       return <GenericHud {...templateProps} />

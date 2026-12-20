@@ -181,7 +181,9 @@ Em eventos/Corujões não se pode depender de CDN externa carregando na hora. **
   - **VRs** (ex.: `VR-01`, `VR-02`)
   - **VR/Console** (ex.: `VR/Console-01`)
   - **Kart / Kard** *(confirmar significado exato na Seção 6 — cadastro 100% editável pela aba Estações)*
-- **Hora de início** (`originalStartedAt` e `startedAt` atual caso tenha havido reposição por incidente)
+- **Hora de início** (`originalStartedAt` e `startedAt` atual; campo opcional `<input type="time">` na **Nova Entrada** permite informar horário retroativo com virada de meia-noite automática — vazio usa o horário atual)
+- **Durações rápidas:** `1h`, `2h`, `3h`, `4h`, `5h`, `Corujão (8h)` e minutos customizados
+- **Corujão multi-PC (`groupId`):** um único Corujão pode ocupar **1 ou mais máquinas** simultaneamente em cartão agrupado (`CorujaoGroupCard.tsx`), com ações em grupo (`+15m/+30m/+1h`, **`Encerrar Corujão`**) e gerenciamento individual expansível
 - **Hora de término previsto** (`expectedEndAt`)
 - **Tempo restante em tempo real** com barra de progresso visual:
   - Verde: `> 10 min`
@@ -190,8 +192,9 @@ Em eventos/Corujões não se pode depender de CDN externa carregando na hora. **
   - Vermelho travado + ícone de sino: `Expirado (aguardando clique)`
 - **Ações rápidas na linha/card:**
   - `+15 min`, `+30 min`, `+1 h`
+  - **`Trocar máquina`** (troca direta sem abrir incidente, preservando tempos/status via `sessions:changeStation`)
   - **Botão `Incidente`** (sempre visível ao lado de cada cliente ativo)
-  - `Encerrar`
+  - `Encerrar` (ou **`Encerrar Corujão`** no grupo e na aba **Corujão (HUD)**)
 
 **Modelo de dados inicial (TypeScript):**
 ```ts
@@ -281,8 +284,25 @@ export interface IncidentLog {
 7. **Jogos de Luta (Street Fighter 6 / Tekken 8 / Mortal Kombat)**
    - Formato `FT2 / FT3`, nomes/tags dos jogadores, marcadores de rounds vencidos, placar de sets e indicador `LOSERS/WINNERS`.
 
-8. **Genérico / Personalizável (VR / Kart / Fortnite / Free Fire)**
-   - Placar livre, cores e logos customizáveis, contador de rodadas/voltas/pontos e cronômetro opcional.
+8. **Overwatch 2 (OWCS)**
+   - Modos `CONTROL`, `ESCORT`, `HYBRID`, `PUSH`, `FLASHPOINT`, `CLASH`, 16 mapas, progresso/distância e checkpoints (0–6 pips), relógio regressivo `4:00` (`240s`).
+
+9. **Marvel Rivals (MRC)**
+   - Estética comic-cyber (`CONVOY`, `DOMINATION`, `CONVERGENCE`), 11 mapas, progresso/checkpoints (0–6 pips), pills de Hero Bans (até 4 por time), relógio regressivo `4:00` (`240s`).
+
+10. **Fortnite (FNCS)**
+    - Layout exclusivo de Battle Royale com modo **1 Esquadrão** (`Solo/Duo/Trio/Squad`) ou **2 Esquadrões lado a lado (VS)** mostrando todos os jogadores com **Nome**, status **Vivo/Elim**, **Kills**, **Assistências**, `K+A`, colocação (`#1` com coroa dourada `VICTORY ROYALE!`), pontos, Partida #, Tempestade e Vivos.
+
+11. **Brawlhalla (BCX)**
+    - Modo `1v1` / `2v2`, **Stocks** visuais (`1–6`), Legends, 10 mapas, chaveamento (`WINNERS`, `LOSERS`, `GRAND FINALS`, `POOLS`), sets/games e relógio regressivo `8:00` (`480s`).
+
+12. **Genérico / Personalizável (VR / Kart / Eventos Livres)**
+    - Placar livre, cores e logos customizáveis, contador de rodadas/voltas/pontos digitável, cronômetro opcional e seletor visual das 16 opções de fonte (`HUD_FONT_PRESETS`).
+
+**Tipografia oficial offline (26 `.woff2` embutidos — `380 KB`) & Auto-fit:**
+- Fontes oficiais dos campeonatos mapeadas em `src/shared/hudFonts.ts` (`Tungsten/Teko`, `Stratum2/Rajdhani`, `Beaufort/Cinzel`, `Futura/Montserrat`, `Scout/Oswald`, `Cruyff/Kanit`, `Russo One`, `BigNoodle/Bebas Neue`, `Refrigerator Deluxe/Anton/Orbitron`, `Burbank/Lilita One`, `Bungee`, `Barlow Condensed`, mais campo opcional para fonte instalada no Windows e escala digitável `65–140%`).
+- Quebra inteligente de até 2 linhas (`TEAM_NAME_CLASS`) e escala dinâmica para nomes grandes (até 60 caracteres) e placares altos (`scaledTeamFontSize`, `scaledTitleFontSize`, `scaledScoreFontSize`).
+- Todos os placares, séries, cronômetro (`MM:SS`), escalas e contadores por jogo aceitam **digitação direta** além de `−/+`.
 
 ---
 
@@ -856,3 +876,21 @@ Em vez de pedir tudo na mesma conversa (o que explode o contexto):
   - `src/main/__tests__/integration.test.ts` (contagem pós-recuperação ajustada para 12)
 - **Contratos / Compatibilidade:** Bancos SQLite já existentes não são sobrescritos; `VR/Console` fica imediatamente disponível nos filtros e formulários **Nova Estação / Editar** da aba **Estações**. O seed automático `VR/Console-01` aplica-se a bancos novos.
 - **Validação & Build:** `npm.cmd run typecheck` (exit `0`), `npm.cmd run test` (**6 arquivos / 60 testes passando**), `npm.cmd run dist:win` (exit `0`, `release/GamerXP Setup 0.1.0.exe` — `106.521.778` B).
+
+### #008 — Durações 4h/5h, Corujão Multi-PC, Horário Inicial Opcional, Troca de Máquina, Tipografia Oficial Offline e 4 Novos Templates (`OW2`, `Marvel Rivals`, `Fortnite`, `Brawlhalla`)
+- **Data/Hora:** 2026-12-20 01:20 (-03:00)
+- **Agente / Modelo:** Orquestrador + subagentes paralelos (Ondas 2–5) + revisão independente read-only
+- **Escopo concluído:**
+  1. **Gestão de Tempo:** removida duração `30m`, adicionadas `4h` e `5h` (`1h`, `2h`, `3h`, `4h`, `5h`, `Corujão 8h`); suporte a **Corujão multi-PC** via `group_id` no SQLite (com migração idempotente `ALTER TABLE sessions ADD COLUMN group_id TEXT` sem gerar `.corrupt-*`); `CorujaoGroupCard.tsx` com extensão/encerramento em lote (**`Encerrar Corujão`**) e painel expansível por máquina; botão **`Encerrar Corujão`** também na aba `Corujão (HUD)`.
+  2. **Horário inicial opcional:** `<input type="time">` na `Nova Entrada` (vazio = horário atual; preenchido = timestamp retroativo com virada de meia-noite alinhada ao limite de `+15 min` no IPC).
+  3. **Troca direta de máquina:** novo canal `sessions:changeStation` preservando tempos/status sem criar incidente, acessível diretamente em `SessionCard.tsx` e nas linhas expansíveis de `CorujaoGroupCard.tsx`.
+  4. **Tipografia oficial dos campeonatos (100% offline), auto-fit e valores digitáveis:** `scripts/download-fonts.mjs` baixando **26 `.woff2`** (`380.0 KB`) para `src/renderer/src/assets/fonts/`; `src/shared/hudFonts.ts`; MIME `.woff2`/`.woff`/`.ttf` e CSP `font-src 'self' data:` em `obsServer.ts` e `index.ts`; helpers `scaledTeamFontSize`/`scaledTitleFontSize`/`scaledScoreFontSize` + `TEAM_NAME_CLASS` aplicados nos **12 templates**; `maxLength` de nomes aumentado para `60`; campos numéricos digitáveis em placares, séries, cronômetro `MM:SS`, escala `%` e todos os contadores de `GameExtraControls.tsx`; seletor visual de fontes no `GenericExtraControls`.
+  5. **4 novos templates offline (8 → 12):** 19 novos SVGs em `public/assets/games/{ow2,marvel-rivals,fortnite,brawlhalla}/` (67 SVGs / 85 arquivos no manifesto); `Ow2Hud.tsx` (OWCS), `MarvelRivalsHud.tsx` (MRC com Hero Bans), `FortniteHud.tsx` (FNCS exclusivo com modo **1 Esquadrão** ou **2 Esquadrões lado a lado**, kills + assistências individuais, vivo/elim, coroa `#1`) e `BrawlhallaHud.tsx` (BCX 1v1/2v2 com stocks visuais e Legends); 4 novos presets offline em `src/shared/hudPresets.ts` (12 presets); contagem regressiva em `HudStore.tickClock()` para `ow2`, `marvel-rivals` e `brawlhalla`.
+- **Revisão independente read-only (`1 ALTA`, `4 MEDIA`, `5 BAIXA`) — todos corrigidos:**
+  - `ALTA #1`: `TimeTab` agora agrupa sobre **todas** as sessões abertas mantendo o grupo completo visível sempre que 1 membro casa com filtro/busca (evitando que ações em lote afetem máquinas ocultas).
+  - `MEDIA #1`: limiar de wrap de `computeStartTimestamp` alinhado para `14 min` (compatível com `+15 min` no IPC).
+  - `MEDIA #2`: `HudStore.tickClock()` passou a decrementar até `0` em `ow2`, `marvel-rivals` e `brawlhalla`.
+  - `MEDIA #3`: `NumericField` usa `dirtyRef` para não retroceder o cronômetro ao perder foco sem edição.
+  - `MEDIA #4`: relógio de `BrawlhallaHud` passou a usar `scaledTitleFontSize` (`3.4cqw`) em vez de `scaledScoreFontSize`.
+  - `BAIXA #1–#5`: sanitização de controle em `sanitizeCustomFontName`, `quickScore`/controle rápido do Fortnite ligado a `fnPointsA`/`fnPointsB`, limpeza de `hudCustomFont` ao escolher preset, checkpoints alinhados em `max={6}`, fixtures corrigidas e novos testes (`tickClock` regressivo + `groupId`/`startedAt` no backup JSON).
+- **Validação & Build:** `npm.cmd run typecheck` (exit `0`), `npm.cmd run test` (**6 arquivos / 72 testes passando**), `npm.cmd run build` (exit `0`, `ABS_ASSETS_IN_BUNDLE=0`, `WOFF2_COUNT=26`), `npm.cmd run dist:win` (exit `0`, `release/GamerXP Setup 0.1.0.exe` — `106.949.046` B).

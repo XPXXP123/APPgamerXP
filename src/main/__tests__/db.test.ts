@@ -65,6 +65,105 @@ async function readTableNames(filePath: string): Promise<string[]> {
   }
 }
 
+async function createLegacyV010DbFile(filePath: string): Promise<void> {
+  const wasmPath = path.join(process.cwd(), 'node_modules', 'sql.js', 'dist', 'sql-wasm.wasm')
+  const wasmBuffer = fs.readFileSync(wasmPath)
+  const wasmBinary = wasmBuffer.buffer.slice(
+    wasmBuffer.byteOffset,
+    wasmBuffer.byteOffset + wasmBuffer.byteLength
+  ) as ArrayBuffer
+  const SQL = await initSqlJs({ wasmBinary })
+  const raw = new SQL.Database()
+  try {
+    raw.exec(`
+      CREATE TABLE stations (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL,
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE sessions (
+        id TEXT PRIMARY KEY,
+        customer_name TEXT NOT NULL,
+        station_id TEXT NOT NULL,
+        original_started_at INTEGER NOT NULL,
+        started_at INTEGER NOT NULL,
+        initial_duration_ms INTEGER NOT NULL,
+        expected_end_at INTEGER NOT NULL,
+        paused_remaining_ms INTEGER,
+        status TEXT NOT NULL,
+        notes TEXT
+      );
+
+      CREATE TABLE incidents (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        action TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        previous_station_id TEXT,
+        new_station_id TEXT,
+        bonus_ms INTEGER,
+        created_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE hud_presets (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        template_id TEXT NOT NULL,
+        state_json TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE hud_match_history (
+        id TEXT PRIMARY KEY,
+        template_id TEXT NOT NULL,
+        tournament_name TEXT NOT NULL,
+        team_a_name TEXT NOT NULL,
+        team_b_name TEXT NOT NULL,
+        team_a_score INTEGER NOT NULL,
+        team_b_score INTEGER NOT NULL,
+        state_json TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE app_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+    `)
+    raw.run(
+      'INSERT INTO stations (id, name, category, active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+      ['legacy-station-1', 'PC-Legacy-01', 'pc', 1, 1_700_000_000_000, 1_700_000_000_000]
+    )
+    raw.run(
+      `INSERT INTO sessions (
+        id, customer_name, station_id, original_started_at, started_at,
+        initial_duration_ms, expected_end_at, paused_remaining_ms, status, notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        'legacy-session-1',
+        'Cliente Legado',
+        'legacy-station-1',
+        1_700_000_000_000,
+        1_700_000_000_000,
+        3_600_000,
+        1_700_003_600_000,
+        null,
+        'active',
+        'Sessão legada'
+      ]
+    )
+    fs.writeFileSync(filePath, Buffer.from(raw.export()))
+  } finally {
+    raw.close()
+  }
+}
+
 beforeEach(() => {
   tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gamerxp-db-'))
   db = null
@@ -385,10 +484,13 @@ describe('GamerXpDatabase', () => {
     db = await GamerXpDatabase.open({ dbPath, backupPath })
 
     const station = db.createStation({ name: 'PC-Recuperada', category: 'console' })
+    const customStartedAt = 1_700_000_000_000 - 25 * 60 * 1000
     const session = db.createSession({
       customerName: 'Fernanda',
       stationId: station.id,
-      durationMs: 90 * 60 * 1000
+      durationMs: 90 * 60 * 1000,
+      startedAt: customStartedAt,
+      groupId: 'grupo-recuperado-1'
     })
     const incident = db.createIncident({
       sessionId: session.id,
@@ -425,9 +527,143 @@ describe('GamerXpDatabase', () => {
     expect(stations.some((item) => item.id === station.id && item.name === 'PC-Recuperada')).toBe(
       true
     )
-    expect(db.getSession(session.id)?.customerName).toBe('Fernanda')
+    const recoveredSession = db.getSession(session.id)
+    expect(recoveredSession?.customerName).toBe('Fernanda')
+    expect(recoveredSession?.startedAt).toBe(customStartedAt)
+    expect(recoveredSession?.originalStartedAt).toBe(customStartedAt)
+    expect(recoveredSession?.groupId).toBe('grupo-recuperado-1')
     expect(db.listIncidents(session.id).map((item) => item.id)).toEqual([incident.id])
     expect(db.listHudPresets().map((item) => item.id)).toEqual([preset.id])
     expect(db.getSetting('tema')).toBe('escuro')
+  })
+
+  it('persiste startedAt retroativo e groupId ao fechar e reabrir o banco', async () => {
+    const dbPath = makeDbPath()
+    const durationMs = 8 * 60 * 60 * 1000
+    const customTs = 1_700_000_000_000 - 30 * 60 * 1000
+
+    db = await GamerXpDatabase.open({ dbPath })
+    const created = db.createSession({
+      customerName: 'Equipe Corujão',
+      stationId: 'PC-01',
+      durationMs,
+      startedAt: customTs,
+      groupId: 'corujao-group-1'
+    })
+
+    expect(created.originalStartedAt).toBe(customTs)
+    expect(created.startedAt).toBe(customTs)
+    expect(created.expectedEndAt).toBe(customTs + durationMs)
+    expect(created.groupId).toBe('corujao-group-1')
+
+    db.close()
+    db = null
+
+    db = await GamerXpDatabase.open({ dbPath })
+    const reopened = db.getSession(created.id)
+    expect(reopened).toMatchObject({
+      id: created.id,
+      originalStartedAt: customTs,
+      startedAt: customTs,
+      expectedEndAt: customTs + durationMs,
+      groupId: 'corujao-group-1'
+    })
+  })
+
+  it('listSessionsByGroup filtra por groupId e ordena por startedAt ASC', async () => {
+    db = await GamerXpDatabase.open({ dbPath: makeDbPath() })
+
+    const s3 = db.createSession({
+      customerName: 'Grupo A - 3',
+      stationId: 'PC-03',
+      durationMs: 60 * 60 * 1000,
+      startedAt: 3000,
+      groupId: 'grupo-a'
+    })
+    const s1 = db.createSession({
+      customerName: 'Grupo A - 1',
+      stationId: 'PC-01',
+      durationMs: 60 * 60 * 1000,
+      startedAt: 1000,
+      groupId: 'grupo-a'
+    })
+    const s2 = db.createSession({
+      customerName: 'Grupo A - 2',
+      stationId: 'PC-02',
+      durationMs: 60 * 60 * 1000,
+      startedAt: 2000,
+      groupId: 'grupo-a'
+    })
+    const otherGroup = db.createSession({
+      customerName: 'Grupo B',
+      stationId: 'PC-04',
+      durationMs: 60 * 60 * 1000,
+      startedAt: 1500,
+      groupId: 'grupo-b'
+    })
+    db.createSession({
+      customerName: 'Sem Grupo',
+      stationId: 'PC-05',
+      durationMs: 60 * 60 * 1000,
+      startedAt: 1200
+    })
+
+    const groupA = db.listSessionsByGroup('grupo-a')
+    expect(groupA.map((s) => s.id)).toEqual([s1.id, s2.id, s3.id])
+    expect(groupA.map((s) => s.startedAt)).toEqual([1000, 2000, 3000])
+    expect(groupA.every((s) => s.groupId === 'grupo-a')).toBe(true)
+
+    const groupB = db.listSessionsByGroup('grupo-b')
+    expect(groupB.map((s) => s.id)).toEqual([otherGroup.id])
+
+    expect(db.listSessionsByGroup('inexistente')).toEqual([])
+  })
+
+  it('migra banco SQLite legado v0.1.0 sem coluna group_id sem gerar .corrupt-*', async () => {
+    const dbPath = makeDbPath()
+    await createLegacyV010DbFile(dbPath)
+
+    db = await GamerXpDatabase.open({ dbPath })
+
+    expect(fs.readdirSync(tmpDir).filter((name) => name.includes('.corrupt-'))).toHaveLength(0)
+    expect(db.listStations()).toHaveLength(1)
+    expect(db.listStations()[0].id).toBe('legacy-station-1')
+
+    expect(db.getSession('legacy-session-1')).toEqual({
+      id: 'legacy-session-1',
+      customerName: 'Cliente Legado',
+      stationId: 'legacy-station-1',
+      originalStartedAt: 1_700_000_000_000,
+      startedAt: 1_700_000_000_000,
+      initialDurationMs: 3_600_000,
+      expectedEndAt: 1_700_003_600_000,
+      pausedRemainingMs: null,
+      status: 'active',
+      notes: 'Sessão legada',
+      groupId: null
+    })
+
+    const postMigration = db.createSession({
+      customerName: 'Novo Grupo',
+      stationId: 'legacy-station-1',
+      durationMs: 2 * 60 * 60 * 1000,
+      startedAt: 1_700_000_010_000,
+      groupId: 'corujao-pos-migracao'
+    })
+    expect(postMigration.groupId).toBe('corujao-pos-migracao')
+    expect(db.listSessionsByGroup('corujao-pos-migracao').map((s) => s.id)).toEqual([
+      postMigration.id
+    ])
+
+    db.close()
+    db = null
+
+    db = await GamerXpDatabase.open({ dbPath })
+    expect(fs.readdirSync(tmpDir).filter((name) => name.includes('.corrupt-'))).toHaveLength(0)
+    expect(db.getSession('legacy-session-1')?.groupId).toBeNull()
+    expect(db.getSession(postMigration.id)?.groupId).toBe('corujao-pos-migracao')
+    expect(db.listSessionsByGroup('corujao-pos-migracao').map((s) => s.id)).toEqual([
+      postMigration.id
+    ])
   })
 })

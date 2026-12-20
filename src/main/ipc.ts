@@ -1,4 +1,5 @@
 // Roteador IPC do Electron Main Process: conecta os canais do preload ao banco local.
+import { randomUUID } from 'node:crypto'
 import { app, dialog, ipcMain, screen } from 'electron'
 import type { BrowserWindow, IpcMainInvokeEvent, OpenDialogOptions } from 'electron'
 import { IPC_CHANNELS } from '../shared/ipc'
@@ -6,10 +7,13 @@ import type {
   AckAlertInput,
   AlertQueueItem,
   AppHealthInfo,
+  ChangeStationInput,
   ClientSession,
+  CreateBatchSessionInput,
   CreateIncidentInput,
   CreateSessionInput,
   CreateStationInput,
+  ExtendGroupInput,
   ExtendSessionInput,
   HudAction,
   IncidentLog,
@@ -26,6 +30,8 @@ import type { TeamLogoStore } from './teamLogos'
 import type { TimerEngine } from './timerEngine'
 
 const DEFAULT_ALERT_EXTENSION_MS = 15 * 60 * 1000
+const MAX_STARTED_AT_PAST_MS = 24 * 60 * 60 * 1000
+const MAX_STARTED_AT_FUTURE_MS = 15 * 60 * 1000
 const VALID_STATION_CATEGORIES: ReadonlySet<StationCategory> = new Set([
   'pc',
   'console',
@@ -37,6 +43,21 @@ const VALID_STATION_CATEGORIES: ReadonlySet<StationCategory> = new Set([
 // ---------------------------------------------------------------------------
 // Helpers de sessão
 // ---------------------------------------------------------------------------
+
+function validateOptionalStartedAt(startedAt?: number): number | undefined {
+  if (startedAt === undefined) return undefined
+  if (typeof startedAt !== 'number' || !Number.isFinite(startedAt) || startedAt <= 0) {
+    throw new Error('Horário de início inválido.')
+  }
+  const now = Date.now()
+  if (startedAt < now - MAX_STARTED_AT_PAST_MS) {
+    throw new Error('Horário de início não pode ser anterior a 24 horas atrás.')
+  }
+  if (startedAt > now + MAX_STARTED_AT_FUTURE_MS) {
+    throw new Error('Horário de início não pode estar mais de 15 minutos no futuro.')
+  }
+  return startedAt
+}
 
 function requireSession(db: GamerXpDatabase, sessionId: string): ClientSession {
   const session = db.getSession(sessionId)
@@ -259,6 +280,7 @@ export function registerIpcHandlers(db: GamerXpDatabase, deps: IpcHandlerDeps): 
       if (!Number.isFinite(input.durationMs) || input.durationMs <= 0) {
         throw new Error('Duração da sessão deve ser maior que zero.')
       }
+      const startedAt = validateOptionalStartedAt(input.startedAt)
       const station = db.getStation(input.stationId)
       if (!station || station.active !== true) {
         throw new Error('Estação inexistente ou inativa.')
@@ -266,9 +288,159 @@ export function registerIpcHandlers(db: GamerXpDatabase, deps: IpcHandlerDeps): 
       if (db.listSessions(false).some((s) => s.stationId === input.stationId)) {
         throw new Error('Estação já está ocupada por outra sessão.')
       }
-      const created = db.createSession({ ...input, customerName })
+      const created = db.createSession({
+        ...input,
+        customerName,
+        startedAt,
+        groupId: input.groupId ?? null
+      })
       deps.timerEngine.sync()
       return created
+    }
+  )
+
+  ipcMain.handle(
+    IPC_CHANNELS.SESSIONS_CREATE_BATCH,
+    (_event: IpcMainInvokeEvent, input: CreateBatchSessionInput) => {
+      const customerName = input.customerName.trim()
+      if (customerName.length === 0) {
+        throw new Error('Nome do cliente é obrigatório.')
+      }
+      if (!Number.isFinite(input.durationMs) || input.durationMs <= 0) {
+        throw new Error('Duração da sessão deve ser maior que zero.')
+      }
+      const startedAt = validateOptionalStartedAt(input.startedAt)
+      if (!Array.isArray(input.stationIds) || input.stationIds.length === 0) {
+        throw new Error('Selecione ao menos uma estação.')
+      }
+
+      const stationIds: string[] = []
+      const seenStationIds = new Set<string>()
+      for (const rawId of input.stationIds) {
+        if (typeof rawId !== 'string' || rawId.trim().length === 0) {
+          throw new Error('Estação inválida informada.')
+        }
+        const stationId = rawId.trim()
+        if (seenStationIds.has(stationId)) {
+          throw new Error('Não é possível informar estações duplicadas.')
+        }
+        seenStationIds.add(stationId)
+        stationIds.push(stationId)
+      }
+
+      const created = db.transaction(() => {
+        const occupiedStationIds = new Set(db.listSessions(false).map((s) => s.stationId))
+        for (const stationId of stationIds) {
+          const station = db.getStation(stationId)
+          if (!station || station.active !== true) {
+            throw new Error(`Estação inexistente ou inativa: ${stationId}`)
+          }
+          if (occupiedStationIds.has(stationId)) {
+            throw new Error(`Estação já está ocupada por outra sessão: ${station.name}`)
+          }
+        }
+
+        const groupId = stationIds.length > 1 ? randomUUID() : null
+        const effectiveStartedAt = startedAt ?? Date.now()
+        return stationIds.map((stationId) =>
+          db.createSession({
+            customerName,
+            stationId,
+            durationMs: input.durationMs,
+            startedAt: effectiveStartedAt,
+            notes: input.notes ?? null,
+            groupId
+          })
+        )
+      })
+
+      deps.timerEngine.sync()
+      return created
+    }
+  )
+
+  ipcMain.handle(
+    IPC_CHANNELS.SESSIONS_CHANGE_STATION,
+    (_event: IpcMainInvokeEvent, input: ChangeStationInput) => {
+      const updated = db.transaction(() => {
+        const session = requireSession(db, input.sessionId)
+        if (session.status === 'finished') {
+          throw new Error(`Não é possível trocar estação de sessão encerrada: ${session.id}`)
+        }
+        if (typeof input.newStationId !== 'string' || input.newStationId.trim().length === 0) {
+          throw new Error('Estação de destino é obrigatória.')
+        }
+        const newStationId = input.newStationId.trim()
+        if (session.stationId === newStationId) {
+          return session
+        }
+        const targetStation = db.getStation(newStationId)
+        if (!targetStation || targetStation.active !== true) {
+          throw new Error(`Estação de destino inexistente ou inativa: ${newStationId}`)
+        }
+        const targetOccupied = db
+          .listSessions(false)
+          .some((s) => s.id !== session.id && s.stationId === targetStation.id)
+        if (targetOccupied) {
+          throw new Error('Estação de destino já está ocupada por outra sessão.')
+        }
+        return db.updateSession({
+          ...session,
+          stationId: targetStation.id
+        })
+      })
+
+      deps.timerEngine.sync()
+      return updated
+    }
+  )
+
+  ipcMain.handle(
+    IPC_CHANNELS.SESSIONS_FINISH_GROUP,
+    (_event: IpcMainInvokeEvent, groupId: string) => {
+      const normalizedGroupId = typeof groupId === 'string' ? groupId.trim() : ''
+      if (normalizedGroupId.length === 0) {
+        throw new Error('Identificador do Corujão é obrigatório.')
+      }
+
+      const finished = db.transaction(() => {
+        const openInGroup = db
+          .listSessionsByGroup(normalizedGroupId)
+          .filter((s) => s.status !== 'finished')
+        if (openInGroup.length === 0) {
+          throw new Error('Nenhuma sessão ativa encontrada neste Corujão.')
+        }
+        return openInGroup.map((s) => finishSession(db, s.id))
+      })
+
+      deps.timerEngine.sync()
+      return finished
+    }
+  )
+
+  ipcMain.handle(
+    IPC_CHANNELS.SESSIONS_EXTEND_GROUP,
+    (_event: IpcMainInvokeEvent, input: ExtendGroupInput) => {
+      const normalizedGroupId = typeof input.groupId === 'string' ? input.groupId.trim() : ''
+      if (normalizedGroupId.length === 0) {
+        throw new Error('Identificador do Corujão é obrigatório.')
+      }
+      if (!Number.isFinite(input.addMs) || input.addMs <= 0) {
+        throw new Error('Tempo adicional deve ser maior que zero.')
+      }
+
+      const updated = db.transaction(() => {
+        const openInGroup = db
+          .listSessionsByGroup(normalizedGroupId)
+          .filter((s) => s.status !== 'finished')
+        if (openInGroup.length === 0) {
+          throw new Error('Nenhuma sessão ativa encontrada neste Corujão.')
+        }
+        return openInGroup.map((s) => extendSession(db, { sessionId: s.id, addMs: input.addMs }))
+      })
+
+      deps.timerEngine.sync()
+      return updated
     }
   )
 

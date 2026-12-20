@@ -1,18 +1,33 @@
 import { useEffect, useState } from 'react'
 import type { HudAction, HudState, RoundHistoryEntry } from '@shared/types'
 import {
+  BRAWLHALLA_BRACKETS,
+  DEFAULT_FORTNITE_PLAYERS_A,
+  DEFAULT_FORTNITE_PLAYERS_B,
   EAFC_PERIODS,
   FIGHTING_BRACKETS,
   GENERIC_ICON_PATHS,
   LOL_DRAGON_TYPES,
+  MR_MODES,
+  OW2_MODES,
+  readBrawlhallaExtra,
   readEaFcExtra,
   readFightingExtra,
+  readFortniteExtra,
   readGenericExtra,
   readLolExtra,
+  readMarvelRivalsExtra,
+  readOw2Extra,
+  type BrawlhallaMode,
   type EaFcPeriod,
+  type FortnitePlayer,
+  type FortniteSquadMode,
   type GenericIconId,
-  type LolDragonType
+  type LolDragonType,
+  type MarvelRivalsMode,
+  type Ow2Mode
 } from '@shared/hudPresets'
+import { HUD_FONT_PRESETS, readHudTypographyExtra } from '@shared/hudFonts'
 import { cn } from '../../lib/cn'
 
 export interface GameExtraControlsProps {
@@ -360,6 +375,141 @@ function roundGold(value: number): number {
   return Math.max(0, Math.round(value * 10) / 10)
 }
 
+interface EditableNumberStepperProps {
+  value: number
+  min?: number
+  max?: number
+  step?: number
+  inputStep?: number | 'any'
+  onChange: (next: number) => void
+  disabled?: boolean
+  ariaLabel?: string
+  inputWidthClass?: string
+  suffix?: string
+  decLabel?: string
+  incLabel?: string
+  extraButtons?: ReadonlyArray<{ label: string; delta: number }>
+}
+
+function EditableNumberStepper({
+  value,
+  min = 0,
+  max = Number.MAX_SAFE_INTEGER,
+  step = 1,
+  inputStep,
+  onChange,
+  disabled = false,
+  ariaLabel,
+  inputWidthClass = 'w-12',
+  suffix,
+  decLabel = '−',
+  incLabel = '+',
+  extraButtons
+}: EditableNumberStepperProps) {
+  const isDecimal = step < 1
+  const normalize = (raw: number): number => {
+    const safe = Number.isFinite(raw) ? raw : min
+    const clamped = clamp(safe, min, max)
+    return isDecimal ? Math.round(clamped * 10) / 10 : Math.round(clamped)
+  }
+
+  const safeValue = normalize(value)
+  const [focused, setFocused] = useState(false)
+  const [draft, setDraft] = useState(() => String(safeValue))
+
+  const displayed = focused ? draft : String(safeValue)
+
+  const commitDraft = () => {
+    setFocused(false)
+    const trimmed = draft.trim()
+    if (trimmed === '') {
+      setDraft(String(safeValue))
+      return
+    }
+    const parsed = Number(trimmed)
+    if (!Number.isFinite(parsed)) {
+      setDraft(String(safeValue))
+      return
+    }
+    const next = normalize(parsed)
+    setDraft(String(next))
+    if (next !== safeValue) {
+      onChange(next)
+    }
+  }
+
+  return (
+    <div className="inline-flex flex-wrap items-center gap-1">
+      <button
+        type="button"
+        className={cn(BTN_SOFT, 'px-2 py-1')}
+        disabled={disabled || safeValue <= min}
+        onClick={() => onChange(normalize(safeValue - step))}
+      >
+        {decLabel}
+      </button>
+      <div className="inline-flex items-center gap-0.5">
+        <input
+          type="number"
+          min={min}
+          max={max}
+          step={inputStep ?? (isDecimal ? 'any' : step)}
+          aria-label={ariaLabel}
+          disabled={disabled}
+          value={displayed}
+          onFocus={(event) => {
+            setFocused(true)
+            setDraft(String(safeValue))
+            event.currentTarget.select()
+          }}
+          onChange={(event) => {
+            const raw = event.target.value
+            setDraft(raw)
+            if (raw.trim() === '') return
+            const parsed = Number(raw)
+            if (!Number.isFinite(parsed)) return
+            if (parsed >= min) {
+              onChange(normalize(parsed))
+            }
+          }}
+          onBlur={commitDraft}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.currentTarget.blur()
+            }
+          }}
+          className={cn(
+            'rounded-md border border-slate-700 bg-slate-950/80 px-1.5 py-1 text-center text-xs font-bold tabular-nums text-slate-100 outline-none transition focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30 disabled:opacity-50',
+            inputWidthClass
+          )}
+        />
+        {suffix && <span className="text-[11px] font-semibold text-slate-400">{suffix}</span>}
+      </div>
+      <button
+        type="button"
+        className={cn(BTN_SOFT, 'px-2 py-1')}
+        disabled={disabled || safeValue >= max}
+        onClick={() => onChange(normalize(safeValue + step))}
+      >
+        {incLabel}
+      </button>
+      {extraButtons?.map((btn) => (
+        <button
+          key={btn.label}
+          type="button"
+          className={cn(BTN_SOFT, 'px-2 py-1')}
+          disabled={
+            disabled || (btn.delta < 0 && safeValue <= min) || (btn.delta > 0 && safeValue >= max)
+          }
+          onClick={() => onChange(normalize(safeValue + btn.delta))}
+        >
+          {btn.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function LolExtraControls({
   hud,
   onUpdateExtra
@@ -395,115 +545,79 @@ function LolExtraControls({
 
         <div className="grid gap-2 sm:grid-cols-2">
           {/* Torres */}
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-300">
               <img src={LOL_ASSETS.tower} alt="" draggable={false} className="h-4 w-4 object-contain" />
               Torres
             </span>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                className={BTN_SOFT}
-                disabled={towers <= 0}
-                onClick={() => onUpdateExtra({ [towersKey]: clamp(towers - 1, 0, 11) })}
-              >
-                −1
-              </button>
-              <span className="min-w-6 text-center text-xs font-bold tabular-nums">{towers}</span>
-              <button
-                type="button"
-                className={BTN_SOFT}
-                disabled={towers >= 11}
-                onClick={() => onUpdateExtra({ [towersKey]: clamp(towers + 1, 0, 11) })}
-              >
-                +1
-              </button>
-            </div>
+            <EditableNumberStepper
+              value={towers}
+              min={0}
+              max={11}
+              step={1}
+              decLabel="−1"
+              incLabel="+1"
+              inputWidthClass="w-12"
+              ariaLabel={`Torres Equipe ${team}`}
+              onChange={(next) => onUpdateExtra({ [towersKey]: next })}
+            />
           </div>
 
           {/* Arauto */}
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-300">
               <img src={LOL_ASSETS.herald} alt="" draggable={false} className="h-4 w-4 object-contain" />
               Arauto
             </span>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                className={BTN_SOFT}
-                disabled={herald <= 0}
-                onClick={() => onUpdateExtra({ [heraldKey]: clamp(herald - 1, 0, 2) })}
-              >
-                −1
-              </button>
-              <span className="min-w-6 text-center text-xs font-bold tabular-nums">{herald}</span>
-              <button
-                type="button"
-                className={BTN_SOFT}
-                disabled={herald >= 2}
-                onClick={() => onUpdateExtra({ [heraldKey]: clamp(herald + 1, 0, 2) })}
-              >
-                +1
-              </button>
-            </div>
+            <EditableNumberStepper
+              value={herald}
+              min={0}
+              max={2}
+              step={1}
+              decLabel="−1"
+              incLabel="+1"
+              inputWidthClass="w-12"
+              ariaLabel={`Arauto Equipe ${team}`}
+              onChange={(next) => onUpdateExtra({ [heraldKey]: next })}
+            />
           </div>
 
           {/* Vastilarvas */}
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-300">
               <img src={LOL_ASSETS.voidgrubs} alt="" draggable={false} className="h-4 w-4 object-contain" />
               Vastilarvas
             </span>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                className={BTN_SOFT}
-                disabled={grubs <= 0}
-                onClick={() => onUpdateExtra({ [grubsKey]: clamp(grubs - 1, 0, 6) })}
-              >
-                −1
-              </button>
-              <span className="min-w-6 text-center text-xs font-bold tabular-nums">{grubs}</span>
-              <button
-                type="button"
-                className={BTN_SOFT}
-                disabled={grubs >= 6}
-                onClick={() => onUpdateExtra({ [grubsKey]: clamp(grubs + 1, 0, 6) })}
-              >
-                +1
-              </button>
-            </div>
+            <EditableNumberStepper
+              value={grubs}
+              min={0}
+              max={6}
+              step={1}
+              decLabel="−1"
+              incLabel="+1"
+              inputWidthClass="w-12"
+              ariaLabel={`Vastilarvas Equipe ${team}`}
+              onChange={(next) => onUpdateExtra({ [grubsKey]: next })}
+            />
           </div>
 
           {/* Ouro (k) */}
           <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
-            <span className="text-[11px] text-amber-300">
-              Ouro: <strong className="tabular-nums">{gold.toFixed(1)}k</strong>
-            </span>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                className={BTN_SOFT}
-                disabled={gold <= 0}
-                onClick={() => onUpdateExtra({ [goldKey]: roundGold(gold - 0.5) })}
-              >
-                −0.5
-              </button>
-              <button
-                type="button"
-                className={BTN_SOFT}
-                onClick={() => onUpdateExtra({ [goldKey]: roundGold(gold + 0.5) })}
-              >
-                +0.5
-              </button>
-              <button
-                type="button"
-                className={BTN_SOFT}
-                onClick={() => onUpdateExtra({ [goldKey]: roundGold(gold + 1) })}
-              >
-                +1
-              </button>
-            </div>
+            <span className="text-[11px] text-amber-300">Ouro</span>
+            <EditableNumberStepper
+              value={gold}
+              min={0}
+              max={999}
+              step={0.5}
+              inputStep={0.1}
+              decLabel="−0.5"
+              incLabel="+0.5"
+              suffix="k"
+              inputWidthClass="w-16"
+              ariaLabel={`Ouro (k) Equipe ${team}`}
+              extraButtons={[{ label: '+1', delta: 1 }]}
+              onChange={(next) => onUpdateExtra({ [goldKey]: roundGold(next) })}
+            />
           </div>
         </div>
 
@@ -732,24 +846,16 @@ function EaFcExtraControls({
           {/* Pênaltis */}
           <div className="flex flex-col items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/50 px-2 py-2">
             <span className="text-[11px] text-slate-300">Pênaltis</span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                className={BTN_SOFT}
-                disabled={penalties <= 0}
-                onClick={() => onUpdateExtra({ [penKey]: Math.max(0, penalties - 1) })}
-              >
-                −1
-              </button>
-              <span className="min-w-5 text-center text-xs font-bold tabular-nums">{penalties}</span>
-              <button
-                type="button"
-                className={BTN_SOFT}
-                onClick={() => onUpdateExtra({ [penKey]: penalties + 1 })}
-              >
-                +1
-              </button>
-            </div>
+            <EditableNumberStepper
+              value={penalties}
+              min={0}
+              max={99}
+              decLabel="−1"
+              incLabel="+1"
+              inputWidthClass="w-12"
+              ariaLabel={`Pênaltis Equipe ${team}`}
+              onChange={(next) => onUpdateExtra({ [penKey]: next })}
+            />
           </div>
 
           {/* Cartões Amarelos */}
@@ -763,24 +869,16 @@ function EaFcExtraControls({
               />
               Amarelos
             </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                className={BTN_SOFT}
-                disabled={yellow <= 0}
-                onClick={() => onUpdateExtra({ [yellowKey]: Math.max(0, yellow - 1) })}
-              >
-                −1
-              </button>
-              <span className="min-w-5 text-center text-xs font-bold tabular-nums">{yellow}</span>
-              <button
-                type="button"
-                className={BTN_SOFT}
-                onClick={() => onUpdateExtra({ [yellowKey]: yellow + 1 })}
-              >
-                +1
-              </button>
-            </div>
+            <EditableNumberStepper
+              value={yellow}
+              min={0}
+              max={20}
+              decLabel="−1"
+              incLabel="+1"
+              inputWidthClass="w-12"
+              ariaLabel={`Cartões amarelos Equipe ${team}`}
+              onChange={(next) => onUpdateExtra({ [yellowKey]: next })}
+            />
           </div>
 
           {/* Cartões Vermelhos */}
@@ -794,24 +892,16 @@ function EaFcExtraControls({
               />
               Vermelhos
             </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                className={BTN_SOFT}
-                disabled={red <= 0}
-                onClick={() => onUpdateExtra({ [redKey]: Math.max(0, red - 1) })}
-              >
-                −1
-              </button>
-              <span className="min-w-5 text-center text-xs font-bold tabular-nums">{red}</span>
-              <button
-                type="button"
-                className={BTN_SOFT}
-                onClick={() => onUpdateExtra({ [redKey]: red + 1 })}
-              >
-                +1
-              </button>
-            </div>
+            <EditableNumberStepper
+              value={red}
+              min={0}
+              max={11}
+              decLabel="−1"
+              incLabel="+1"
+              inputWidthClass="w-12"
+              ariaLabel={`Cartões vermelhos Equipe ${team}`}
+              onChange={(next) => onUpdateExtra({ [redKey]: next })}
+            />
           </div>
         </div>
       </div>
@@ -910,21 +1000,31 @@ function FightingExtraControls({
               className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2"
             >
               <span className="truncate text-xs font-medium text-slate-200">{player.label}</span>
-              <div className="flex items-center gap-1">
-                {[0, 1, 2, 3].map((count) => (
-                  <button
-                    key={count}
-                    type="button"
-                    onClick={() => onUpdateExtra({ [player.key]: count })}
-                    className={cn(
-                      BTN_SOFT,
-                      'min-w-7 px-2 py-1 tabular-nums',
-                      player.value === count && BTN_ACTIVE
-                    )}
-                  >
-                    {count}
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1">
+                  {[0, 1, 2, 3].map((count) => (
+                    <button
+                      key={count}
+                      type="button"
+                      onClick={() => onUpdateExtra({ [player.key]: count })}
+                      className={cn(
+                        BTN_SOFT,
+                        'min-w-7 px-2 py-1 tabular-nums',
+                        player.value === count && BTN_ACTIVE
+                      )}
+                    >
+                      {count}
+                    </button>
+                  ))}
+                </div>
+                <EditableNumberStepper
+                  value={player.value}
+                  min={0}
+                  max={20}
+                  inputWidthClass="w-12"
+                  ariaLabel={`Rounds ${player.label}`}
+                  onChange={(next) => onUpdateExtra({ [player.key]: next })}
+                />
               </div>
             </div>
           ))}
@@ -991,6 +1091,792 @@ function FightingExtraControls({
 }
 
 // ---------------------------------------------------------------------------
+// Overwatch 2 (OWCS) — Modo, progresso e checkpoints
+// ---------------------------------------------------------------------------
+
+const OW2_MODE_ICONS: Record<Ow2Mode, string> = {
+  CONTROL: './assets/games/ow2/control.svg',
+  ESCORT: './assets/games/ow2/payload.svg',
+  HYBRID: './assets/games/ow2/payload.svg',
+  PUSH: './assets/games/ow2/push.svg',
+  FLASHPOINT: './assets/games/ow2/control.svg',
+  CLASH: './assets/games/ow2/control.svg'
+}
+
+function Ow2ExtraControls({
+  hud,
+  onUpdateExtra
+}: {
+  hud: HudState
+  onUpdateExtra: (patch: Record<string, unknown>) => void
+}) {
+  const ow2 = readOw2Extra(hud.extra)
+
+  return (
+    <div className="space-y-3">
+      <div className="gx-card space-y-2">
+        <p className="gx-section-title">Modo de Jogo (OWCS)</p>
+        <div className="flex flex-wrap gap-2">
+          {OW2_MODES.map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => onUpdateExtra({ ow2Mode: mode })}
+              className={cn(BTN, ow2.mode === mode && BTN_ACTIVE)}
+            >
+              <img
+                src={OW2_MODE_ICONS[mode]}
+                alt=""
+                draggable={false}
+                className="h-4 w-4 object-contain"
+              />
+              {mode}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        {(['A', 'B'] as const).map((team) => {
+          const isA = team === 'A'
+          const hudTeam = isA ? hud.teamA : hud.teamB
+          const progress = isA ? ow2.progressA : ow2.progressB
+          const checkpoints = isA ? ow2.checkpointsA : ow2.checkpointsB
+          const progressKey = isA ? 'ow2ProgressA' : 'ow2ProgressB'
+          const checkpointsKey = isA ? 'ow2CheckpointsA' : 'ow2CheckpointsB'
+
+          return (
+            <div key={team} className="gx-card space-y-3">
+              <p className="truncate text-xs font-semibold" style={{ color: hudTeam.color }}>
+                Equipe {team} · {hudTeam.name}
+              </p>
+
+              <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+                <label className="space-y-1">
+                  <span className="gx-section-title">Progresso</span>
+                  <input
+                    className={INPUT}
+                    maxLength={24}
+                    placeholder="Ex: 72.4m ou 99%"
+                    value={progress}
+                    onChange={(event) => onUpdateExtra({ [progressKey]: event.target.value })}
+                  />
+                </label>
+
+                <div className="space-y-1">
+                  <span className="gx-section-title">Checkpoints</span>
+                  <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-1">
+                    <EditableNumberStepper
+                      value={checkpoints}
+                      min={0}
+                      max={6}
+                      inputWidthClass="w-14"
+                      ariaLabel={`Checkpoints Equipe ${team}`}
+                      onChange={(next) => onUpdateExtra({ [checkpointsKey]: next })}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Marvel Rivals (MRC) — Modo, progresso, checkpoints e hero bans
+// ---------------------------------------------------------------------------
+
+const MR_MODE_ICONS: Record<MarvelRivalsMode, string> = {
+  CONVOY: './assets/games/marvel-rivals/convoy.svg',
+  DOMINATION: './assets/games/marvel-rivals/domination.svg',
+  CONVERGENCE: './assets/games/marvel-rivals/convoy.svg'
+}
+
+function MarvelRivalsExtraControls({
+  hud,
+  onUpdateExtra
+}: {
+  hud: HudState
+  onUpdateExtra: (patch: Record<string, unknown>) => void
+}) {
+  const mr = readMarvelRivalsExtra(hud.extra)
+  const [banDraftA, setBanDraftA] = useState('')
+  const [banDraftB, setBanDraftB] = useState('')
+
+  const addBans = (team: 'A' | 'B') => {
+    const isA = team === 'A'
+    const current = isA ? mr.bansA : mr.bansB
+    const draft = isA ? banDraftA : banDraftB
+    const key = isA ? 'mrBansA' : 'mrBansB'
+    const setDraft = isA ? setBanDraftA : setBanDraftB
+
+    const parsed = draft
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0)
+
+    if (parsed.length === 0 || current.length >= 4) return
+    const next = [...current, ...parsed].slice(0, 4)
+    onUpdateExtra({ [key]: next })
+    setDraft('')
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="gx-card space-y-2">
+        <p className="gx-section-title">Modo de Jogo (MRC)</p>
+        <div className="flex flex-wrap gap-2">
+          {MR_MODES.map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => onUpdateExtra({ mrMode: mode })}
+              className={cn(BTN, mr.mode === mode && BTN_ACTIVE)}
+            >
+              <img
+                src={MR_MODE_ICONS[mode]}
+                alt=""
+                draggable={false}
+                className="h-4 w-4 object-contain"
+              />
+              {mode}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        {(['A', 'B'] as const).map((team) => {
+          const isA = team === 'A'
+          const hudTeam = isA ? hud.teamA : hud.teamB
+          const progress = isA ? mr.progressA : mr.progressB
+          const checkpoints = isA ? mr.checkpointsA : mr.checkpointsB
+          const bans = isA ? mr.bansA : mr.bansB
+          const draft = isA ? banDraftA : banDraftB
+          const setDraft = isA ? setBanDraftA : setBanDraftB
+          const progressKey = isA ? 'mrProgressA' : 'mrProgressB'
+          const checkpointsKey = isA ? 'mrCheckpointsA' : 'mrCheckpointsB'
+          const bansKey = isA ? 'mrBansA' : 'mrBansB'
+
+          return (
+            <div key={team} className="gx-card space-y-3">
+              <p className="truncate text-xs font-semibold" style={{ color: hudTeam.color }}>
+                Equipe {team} · {hudTeam.name}
+              </p>
+
+              <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+                <label className="space-y-1">
+                  <span className="gx-section-title">Progresso</span>
+                  <input
+                    className={INPUT}
+                    maxLength={24}
+                    placeholder="Ex: 64% ou 82.5m"
+                    value={progress}
+                    onChange={(event) => onUpdateExtra({ [progressKey]: event.target.value })}
+                  />
+                </label>
+
+                <div className="space-y-1">
+                  <span className="gx-section-title">Checkpoints</span>
+                  <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-1">
+                    <EditableNumberStepper
+                      value={checkpoints}
+                      min={0}
+                      max={6}
+                      inputWidthClass="w-14"
+                      ariaLabel={`Checkpoints Equipe ${team}`}
+                      onChange={(next) => onUpdateExtra({ [checkpointsKey]: next })}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/50 p-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 gx-section-title">
+                    <img
+                      src="./assets/games/marvel-rivals/ban.svg"
+                      alt=""
+                      draggable={false}
+                      className="h-3.5 w-3.5 object-contain"
+                    />
+                    Hero Bans ({bans.length}/4)
+                  </span>
+                  <button
+                    type="button"
+                    className={BTN_SOFT}
+                    disabled={bans.length === 0}
+                    onClick={() => onUpdateExtra({ [bansKey]: [] })}
+                  >
+                    Limpar
+                  </button>
+                </div>
+
+                {bans.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {bans.map((hero, index) => (
+                      <span
+                        key={`${hero}-${index}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-200"
+                      >
+                        <img
+                          src="./assets/games/marvel-rivals/ban.svg"
+                          alt=""
+                          draggable={false}
+                          className="h-3 w-3 shrink-0 object-contain"
+                        />
+                        <span>{hero}</span>
+                        <button
+                          type="button"
+                          title={`Remover ${hero}`}
+                          className="ml-0.5 rounded-full px-1 text-rose-300 transition hover:bg-rose-500/20 hover:text-white"
+                          onClick={() =>
+                            onUpdateExtra({
+                              [bansKey]: bans.filter((_, idx) => idx !== index)
+                            })
+                          }
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-500">Nenhum herói banido.</p>
+                )}
+
+                <div className="flex gap-2">
+                  <input
+                    className={INPUT}
+                    maxLength={80}
+                    disabled={bans.length >= 4}
+                    placeholder={
+                      bans.length >= 4
+                        ? 'Limite de 4 bans atingido'
+                        : 'Ex: Luna Snow, Hela (vírgula para vários)'
+                    }
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        addBans(team)
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className={BTN}
+                    disabled={bans.length >= 4 || draft.trim().length === 0}
+                    onClick={() => addBans(team)}
+                  >
+                    Adicionar
+                  </button>
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Fortnite (FNCS) — 1 ou 2 esquadrões com kills & assistências por jogador
+// ---------------------------------------------------------------------------
+
+const FORTNITE_SQUAD_SIZES: ReadonlyArray<{ size: 1 | 2 | 3 | 4; label: string }> = [
+  { size: 1, label: 'Solo (1)' },
+  { size: 2, label: 'Duo (2)' },
+  { size: 3, label: 'Trio (3)' },
+  { size: 4, label: 'Squad (4)' }
+]
+
+function buildClonedFortnitePlayers(
+  extra: Record<string, unknown> | null | undefined,
+  key: 'fnPlayersA' | 'fnPlayersB',
+  defaults: ReadonlyArray<FortnitePlayer>,
+  targetSize: number
+): FortnitePlayer[] {
+  const raw =
+    extra && typeof extra === 'object' && !Array.isArray(extra) && Array.isArray(extra[key])
+      ? (extra[key] as unknown[])
+      : []
+  const count = Math.max(targetSize, Math.min(4, raw.length))
+  const next: FortnitePlayer[] = []
+  for (let i = 0; i < count; i++) {
+    const entry = raw[i]
+    const def = defaults[i] ?? { name: `Player ${i + 1}`, kills: 0, assists: 0, alive: true }
+    if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+      const rec = entry as Record<string, unknown>
+      next.push({
+        name: typeof rec.name === 'string' ? rec.name : def.name,
+        kills:
+          typeof rec.kills === 'number' && Number.isFinite(rec.kills)
+            ? Math.max(0, Math.floor(rec.kills))
+            : 0,
+        assists:
+          typeof rec.assists === 'number' && Number.isFinite(rec.assists)
+            ? Math.max(0, Math.floor(rec.assists))
+            : 0,
+        alive: typeof rec.alive === 'boolean' ? rec.alive : true
+      })
+    } else {
+      next.push({ ...def })
+    }
+  }
+  return next
+}
+
+function readRawFortnitePlayerName(
+  extra: Record<string, unknown> | null | undefined,
+  key: 'fnPlayersA' | 'fnPlayersB',
+  index: number,
+  fallbackName: string
+): string {
+  if (extra && typeof extra === 'object' && !Array.isArray(extra) && Array.isArray(extra[key])) {
+    const entry = (extra[key] as unknown[])[index]
+    if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+      const rec = entry as Record<string, unknown>
+      if (typeof rec.name === 'string') return rec.name
+    }
+  }
+  return fallbackName
+}
+
+function FortniteExtraControls({
+  hud,
+  onUpdateExtra
+}: {
+  hud: HudState
+  onUpdateExtra: (patch: Record<string, unknown>) => void
+}) {
+  const fn = readFortniteExtra(hud.extra)
+
+  const handleModeChange = (mode: FortniteSquadMode) => {
+    onUpdateExtra({ fnSquadMode: mode })
+  }
+
+  const handleSquadSizeChange = (size: 1 | 2 | 3 | 4) => {
+    onUpdateExtra({
+      fnSquadSize: size,
+      fnPlayersA: buildClonedFortnitePlayers(hud.extra, 'fnPlayersA', DEFAULT_FORTNITE_PLAYERS_A, size),
+      fnPlayersB: buildClonedFortnitePlayers(hud.extra, 'fnPlayersB', DEFAULT_FORTNITE_PLAYERS_B, size)
+    })
+  }
+
+  const updatePlayer = (
+    team: 'A' | 'B',
+    index: number,
+    patch: Partial<FortnitePlayer>
+  ) => {
+    const key = team === 'A' ? 'fnPlayersA' : 'fnPlayersB'
+    const defaults = team === 'A' ? DEFAULT_FORTNITE_PLAYERS_A : DEFAULT_FORTNITE_PLAYERS_B
+    const cloned = buildClonedFortnitePlayers(hud.extra, key, defaults, fn.squadSize)
+    cloned[index] = { ...cloned[index], ...patch }
+    onUpdateExtra({ [key]: cloned })
+  }
+
+  const renderSquadCard = (team: 'A' | 'B') => {
+    const isA = team === 'A'
+    const hudTeam = isA ? hud.teamA : hud.teamB
+    const players = isA ? fn.playersA : fn.playersB
+    const playersKey = isA ? 'fnPlayersA' : 'fnPlayersB'
+    const defaults = isA ? DEFAULT_FORTNITE_PLAYERS_A : DEFAULT_FORTNITE_PLAYERS_B
+    const placement = isA ? fn.placementA : fn.placementB
+    const points = isA ? fn.pointsA : fn.pointsB
+    const placementKey = isA ? 'fnPlacementA' : 'fnPlacementB'
+    const pointsKey = isA ? 'fnPointsA' : 'fnPointsB'
+
+    const totalKills = players.reduce((acc, p) => acc + p.kills, 0)
+    const totalAssists = players.reduce((acc, p) => acc + p.assists, 0)
+    const aliveCount = players.filter((p) => p.alive).length
+
+    return (
+      <div key={team} className="gx-card min-w-0 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="truncate text-xs font-semibold" style={{ color: hudTeam.color }}>
+            Squad {team} · {hudTeam.name}
+          </p>
+          <span className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900/70 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-slate-300">
+            Vivos: {aliveCount}/{players.length}
+          </span>
+        </div>
+
+        {/* KPIs do esquadrão */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1.5 text-center">
+            <p className="inline-flex items-center justify-center gap-1 text-[10px] uppercase tracking-wider text-slate-400">
+              <img src="./assets/games/fortnite/elim.svg" alt="" draggable={false} className="h-3 w-3 object-contain" />
+              Elims
+            </p>
+            <p className="text-sm font-bold tabular-nums text-slate-100">{totalKills}</p>
+          </div>
+          <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1.5 text-center">
+            <p className="inline-flex items-center justify-center gap-1 text-[10px] uppercase tracking-wider text-slate-400">
+              <img src="./assets/games/fortnite/assist.svg" alt="" draggable={false} className="h-3 w-3 object-contain" />
+              Assistências
+            </p>
+            <p className="text-sm font-bold tabular-nums text-slate-100">{totalAssists}</p>
+          </div>
+          <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1.5 text-center">
+            <p className="text-[10px] uppercase tracking-wider text-sky-300">K+A</p>
+            <p className="text-sm font-bold tabular-nums text-sky-200">{totalKills + totalAssists}</p>
+          </div>
+          <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1.5 text-center">
+            <p className="text-[10px] uppercase tracking-wider text-emerald-300">Vivos</p>
+            <p className="text-sm font-bold tabular-nums text-emerald-200">
+              {aliveCount}/{players.length}
+            </p>
+          </div>
+        </div>
+
+        {/* Colocação & Pontos */}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
+            <div className="leading-tight">
+              <span className="inline-flex items-center gap-1 text-[11px] text-amber-200">
+                <img src="./assets/games/fortnite/crown.svg" alt="" draggable={false} className="h-3.5 w-3.5 object-contain" />
+                Colocação (#)
+              </span>
+              <span className="block text-[10px] text-slate-500">0 = —</span>
+            </div>
+            <EditableNumberStepper
+              value={placement}
+              min={0}
+              max={100}
+              inputWidthClass="w-14"
+              ariaLabel={`Colocação Squad ${team}`}
+              onChange={(next) => onUpdateExtra({ [placementKey]: next })}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
+            <span className="text-[11px] text-slate-300">Pontos</span>
+            <EditableNumberStepper
+              value={points}
+              min={0}
+              max={9999}
+              inputWidthClass="w-16"
+              ariaLabel={`Pontos Squad ${team}`}
+              onChange={(next) => onUpdateExtra({ [pointsKey]: next })}
+            />
+          </div>
+        </div>
+
+        {/* Jogadores */}
+        <div className="space-y-2">
+          {players.map((player, index) => {
+            const rawName = readRawFortnitePlayerName(
+              hud.extra,
+              playersKey,
+              index,
+              defaults[index]?.name ?? `Player ${index + 1}`
+            )
+            return (
+              <div
+                key={index}
+                className={cn(
+                  'space-y-2 rounded-lg border p-2.5 transition',
+                  player.alive
+                    ? 'border-slate-800 bg-slate-950/60'
+                    : 'border-rose-900/50 bg-rose-950/20'
+                )}
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-bold tabular-nums text-slate-500">
+                    #{index + 1}
+                  </span>
+                  <input
+                    className={cn(INPUT, 'min-w-[120px] flex-1')}
+                    maxLength={24}
+                    placeholder={defaults[index]?.name ?? `Player ${index + 1}`}
+                    value={rawName}
+                    onChange={(event) => updatePlayer(team, index, { name: event.target.value })}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => updatePlayer(team, index, { alive: !player.alive })}
+                    className={cn(
+                      'inline-flex min-w-[60px] items-center justify-center rounded-md border px-2 py-1 text-[11px] font-bold tracking-wide transition',
+                      player.alive
+                        ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                        : 'border-rose-500/50 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
+                    )}
+                  >
+                    {player.alive ? 'VIVO' : 'ELIM'}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-slate-400">Kills</span>
+                      <EditableNumberStepper
+                        value={player.kills}
+                        min={0}
+                        max={99}
+                        inputWidthClass="w-12"
+                        ariaLabel={`Kills Squad ${team} Jogador ${index + 1}`}
+                        onChange={(next) => updatePlayer(team, index, { kills: next })}
+                      />
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-slate-400">Assistências</span>
+                      <EditableNumberStepper
+                        value={player.assists}
+                        min={0}
+                        max={99}
+                        inputWidthClass="w-12"
+                        ariaLabel={`Assistências Squad ${team} Jogador ${index + 1}`}
+                        onChange={(next) => updatePlayer(team, index, { assists: next })}
+                      />
+                    </div>
+                  </div>
+                  <span className="rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 font-bold tabular-nums text-sky-200">
+                    K+A: {player.kills + player.assists}
+                  </span>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="gx-card space-y-3">
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="space-y-1.5">
+            <p className="gx-section-title">Modo de Esquadrões</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={cn(BTN, fn.squadMode === 'single' && BTN_ACTIVE)}
+                onClick={() => handleModeChange('single')}
+              >
+                1 Esquadrão
+              </button>
+              <button
+                type="button"
+                className={cn(BTN, fn.squadMode === 'versus' && BTN_ACTIVE)}
+                onClick={() => handleModeChange('versus')}
+              >
+                2 Esquadrões (VS)
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="gx-section-title">Tamanho do Esquadrão</p>
+            <div className="flex flex-wrap gap-2">
+              {FORTNITE_SQUAD_SIZES.map(({ size, label }) => (
+                <button
+                  key={size}
+                  type="button"
+                  className={cn(BTN, fn.squadSize === size && BTN_ACTIVE)}
+                  onClick={() => handleSquadSizeChange(size)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-2 border-t border-slate-800 pt-3 sm:grid-cols-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
+            <span className="text-[11px] text-slate-300">Partida #</span>
+            <EditableNumberStepper
+              value={fn.matchNumber}
+              min={1}
+              max={99}
+              inputWidthClass="w-12"
+              ariaLabel="Número da partida"
+              onChange={(next) => onUpdateExtra({ fnMatchNumber: next })}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
+            <span className="inline-flex items-center gap-1 text-[11px] text-violet-200">
+              <img src="./assets/games/fortnite/storm.svg" alt="" draggable={false} className="h-3.5 w-3.5 object-contain" />
+              Fase da Tempestade
+            </span>
+            <EditableNumberStepper
+              value={fn.stormPhase}
+              min={0}
+              max={12}
+              inputWidthClass="w-12"
+              ariaLabel="Fase da Tempestade"
+              onChange={(next) => onUpdateExtra({ fnStormPhase: next })}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
+            <span className="text-[11px] text-emerald-200">Vivos na partida</span>
+            <EditableNumberStepper
+              value={fn.aliveRemaining}
+              min={0}
+              max={100}
+              inputWidthClass="w-14"
+              ariaLabel="Vivos na partida"
+              onChange={(next) => onUpdateExtra({ fnAliveRemaining: next })}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className={cn('grid gap-3', fn.squadMode === 'versus' ? 'lg:grid-cols-2' : 'grid-cols-1')}>
+        {renderSquadCard('A')}
+        {fn.squadMode === 'versus' && renderSquadCard('B')}
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Brawlhalla (BCX) — Modo, chaveamento, stocks e Legends
+// ---------------------------------------------------------------------------
+
+function BrawlhallaExtraControls({
+  hud,
+  onUpdateExtra
+}: {
+  hud: HudState
+  onUpdateExtra: (patch: Record<string, unknown>) => void
+}) {
+  const bh = readBrawlhallaExtra(hud.extra)
+  const modes: ReadonlyArray<BrawlhallaMode> = ['1v1', '2v2']
+
+  return (
+    <div className="space-y-3">
+      <div className="gx-card space-y-3">
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="space-y-1.5">
+            <p className="gx-section-title">Modo</p>
+            <div className="flex flex-wrap gap-2">
+              {modes.map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => onUpdateExtra({ bhMode: mode })}
+                  className={cn(BTN, bh.mode === mode && BTN_ACTIVE)}
+                >
+                  <img
+                    src="./assets/games/brawlhalla/swords.svg"
+                    alt=""
+                    draggable={false}
+                    className="h-4 w-4 object-contain"
+                  />
+                  {mode}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="gx-section-title">Chaveamento</p>
+            <div className="flex flex-wrap gap-2">
+              {BRAWLHALLA_BRACKETS.map((bracket) => (
+                <button
+                  key={bracket}
+                  type="button"
+                  onClick={() => onUpdateExtra({ bhBracket: bracket })}
+                  className={cn(BTN, bh.bracket === bracket && BTN_ACTIVE)}
+                >
+                  {bracket}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] text-slate-300">Stocks Máximos</span>
+            <EditableNumberStepper
+              value={bh.maxStocks}
+              min={1}
+              max={6}
+              inputWidthClass="w-12"
+              ariaLabel="Stocks Máximos"
+              onChange={(next) => onUpdateExtra({ bhMaxStocks: next })}
+            />
+          </div>
+          <button
+            type="button"
+            className={BTN_SOFT}
+            onClick={() => onUpdateExtra({ bhStocksA: bh.maxStocks, bhStocksB: bh.maxStocks })}
+          >
+            Resetar Stocks
+          </button>
+        </div>
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        {(['A', 'B'] as const).map((team) => {
+          const isA = team === 'A'
+          const hudTeam = isA ? hud.teamA : hud.teamB
+          const stocks = isA ? bh.stocksA : bh.stocksB
+          const legend = isA ? bh.legendA : bh.legendB
+          const stocksKey = isA ? 'bhStocksA' : 'bhStocksB'
+          const legendKey = isA ? 'bhLegendA' : 'bhLegendB'
+
+          return (
+            <div key={team} className="gx-card space-y-3">
+              <p className="truncate text-xs font-semibold" style={{ color: hudTeam.color }}>
+                Equipe {team} · {hudTeam.name}
+              </p>
+
+              <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+                <div className="space-y-1">
+                  <span className="inline-flex items-center gap-1 gx-section-title">
+                    <img
+                      src="./assets/games/brawlhalla/stock.svg"
+                      alt=""
+                      draggable={false}
+                      className="h-3.5 w-3.5 object-contain"
+                    />
+                    Stocks
+                  </span>
+                  <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-1">
+                    <EditableNumberStepper
+                      value={stocks}
+                      min={0}
+                      max={6}
+                      inputWidthClass="w-12"
+                      ariaLabel={`Stocks Equipe ${team}`}
+                      onChange={(next) => onUpdateExtra({ [stocksKey]: next })}
+                    />
+                  </div>
+                </div>
+
+                <label className="space-y-1">
+                  <span className="gx-section-title">{isA ? 'Legend A' : 'Legend B'}</span>
+                  <input
+                    className={INPUT}
+                    maxLength={32}
+                    placeholder={isA ? 'Bodvar' : 'Val'}
+                    value={legend}
+                    onChange={(event) => onUpdateExtra({ [legendKey]: event.target.value })}
+                  />
+                </label>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
 // Generic — Modalidade, Ícone, Unidade e Contador
 // ---------------------------------------------------------------------------
 
@@ -1027,6 +1913,7 @@ function GenericExtraControls({
   onUpdateExtra: (patch: Record<string, unknown>) => void
 }) {
   const generic = readGenericExtra(hud.extra)
+  const typography = readHudTypographyExtra(hud.extra)
 
   return (
     <div className="gx-card space-y-3">
@@ -1109,27 +1996,17 @@ function GenericExtraControls({
 
         <div className="space-y-1">
           <span className="gx-section-title">Valor do contador</span>
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-1">
-            <button
-              type="button"
-              className={BTN_SOFT}
-              disabled={generic.counterValue <= 0}
-              onClick={() =>
-                onUpdateExtra({ genericCounterValue: Math.max(0, generic.counterValue - 1) })
-              }
-            >
-              −1
-            </button>
-            <span className="min-w-6 text-center text-xs font-bold tabular-nums">
-              {generic.counterValue}
-            </span>
-            <button
-              type="button"
-              className={BTN_SOFT}
-              onClick={() => onUpdateExtra({ genericCounterValue: generic.counterValue + 1 })}
-            >
-              +1
-            </button>
+          <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-1">
+            <EditableNumberStepper
+              value={generic.counterValue}
+              min={0}
+              max={9999}
+              decLabel="−1"
+              incLabel="+1"
+              inputWidthClass="w-16"
+              ariaLabel="Valor do contador"
+              onChange={(next) => onUpdateExtra({ genericCounterValue: next })}
+            />
           </div>
         </div>
 
@@ -1142,6 +2019,38 @@ function GenericExtraControls({
           />
           Exibir cronômetro
         </label>
+      </div>
+
+      <div className="space-y-2 border-t border-slate-800 pt-3">
+        <p className="gx-section-title">Fonte do HUD</p>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {HUD_FONT_PRESETS.map((preset) => {
+            const active = typography.fontPreset === preset.id
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => onUpdateExtra({ hudFontPreset: preset.id, hudCustomFont: '' })}
+                className={cn(
+                  'flex flex-col items-start gap-0.5 rounded-lg border px-2.5 py-2 text-left transition',
+                  active
+                    ? BTN_ACTIVE
+                    : 'border-slate-800 bg-slate-950/50 text-slate-300 hover:border-slate-600 hover:text-slate-100'
+                )}
+              >
+                <span
+                  className="w-full truncate text-sm font-semibold leading-tight"
+                  style={preset.displayFamily ? { fontFamily: preset.displayFamily } : undefined}
+                >
+                  {preset.label}
+                </span>
+                <span className="w-full truncate text-[10px] text-slate-500">
+                  {preset.reference}
+                </span>
+              </button>
+            )
+          })}
+        </div>
       </div>
     </div>
   )
@@ -1185,6 +2094,14 @@ export default function GameExtraControls({
       return <EaFcExtraControls hud={hud} onUpdateExtra={onUpdateExtra} />
     case 'fighting':
       return <FightingExtraControls hud={hud} onUpdateExtra={onUpdateExtra} />
+    case 'ow2':
+      return <Ow2ExtraControls hud={hud} onUpdateExtra={onUpdateExtra} />
+    case 'marvel-rivals':
+      return <MarvelRivalsExtraControls hud={hud} onUpdateExtra={onUpdateExtra} />
+    case 'fortnite':
+      return <FortniteExtraControls hud={hud} onUpdateExtra={onUpdateExtra} />
+    case 'brawlhalla':
+      return <BrawlhallaExtraControls hud={hud} onUpdateExtra={onUpdateExtra} />
     case 'generic':
     default:
       return <GenericExtraControls hud={hud} onUpdateExtra={onUpdateExtra} />

@@ -182,7 +182,105 @@ function buildGameSvgs() {
     'generic/kart-flag.svg': svgWrap(`<path d="M14 54V12M14 14h34v22H14" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/><rect x="14" y="14" width="11" height="11" fill="#fff"/><rect x="36" y="14" width="11" height="11" fill="#fff"/><rect x="25" y="25" width="11" height="11" fill="#fff"/>`),
     'generic/vr-headset.svg': svgWrap(`<rect x="8" y="20" width="48" height="24" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="3.5"/><path d="M24 44l6-8h4l6 8" stroke="#38bdf8" stroke-width="3" fill="none"/><circle cx="22" cy="32" r="4" fill="#38bdf8"/><circle cx="42" cy="32" r="4" fill="#38bdf8"/>`),
     'generic/gamepad.svg': svgWrap(`<rect x="8" y="20" width="48" height="26" rx="12" fill="#1e293b" stroke="#a78bfa" stroke-width="3.5"/><path d="M22 28v10M17 33h10" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><circle cx="42" cy="30" r="2.5" fill="#22c55e"/><circle cx="47" cy="35" r="2.5" fill="#ef4444"/>`),
-    'generic/pc-station.svg': svgWrap(`<rect x="10" y="12" width="44" height="30" rx="4" fill="#0f172a" stroke="#10b981" stroke-width="3.5"/><path d="M32 42v8M20 50h24" stroke="#10b981" stroke-width="4" stroke-linecap="round"/>`)
+    'generic/pc-station.svg': svgWrap(`<rect x="10" y="12" width="44" height="30" rx="4" fill="#0f172a" stroke="#10b981" stroke-width="3.5"/><path d="M32 42v8M20 50h24" stroke="#10b981" stroke-width="4" stroke-linecap="round"/>`),
+
+    // 9. Overwatch 2 (OWCS)
+    'ow2/logo.svg': svgWrap(`
+      <rect x="4" y="4" width="56" height="56" rx="12" fill="#0b111c" stroke="#f99e1a" stroke-width="3"/>
+      <circle cx="32" cy="32" r="18" stroke="#f8fafc" stroke-width="5"/>
+      <path d="M19 20a18 18 0 0 1 26 0" stroke="#f99e1a" stroke-width="5" stroke-linecap="butt"/>
+      <path d="M22 44l10-14 10 14M22 44v-7M42 44v-7" stroke="#f8fafc" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    `),
+    'ow2/payload.svg': svgWrap(`
+      <rect x="10" y="24" width="44" height="22" rx="6" fill="#0ea5e9" fill-opacity="0.22" stroke="#38bdf8" stroke-width="4"/>
+      <path d="M20 24l6-10h12l6 10" stroke="#f99e1a" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="20" cy="48" r="5" fill="#f8fafc"/>
+      <circle cx="44" cy="48" r="5" fill="#f8fafc"/>
+      <path d="M28 35h10M34 31l4 4-4 4" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    `),
+    'ow2/control.svg': svgWrap(`
+      <circle cx="32" cy="32" r="22" stroke="#f99e1a" stroke-width="4" stroke-dasharray="10 6"/>
+      <circle cx="32" cy="32" r="11" fill="#38bdf8" fill-opacity="0.28" stroke="#38bdf8" stroke-width="3.5"/>
+      <circle cx="32" cy="32" r="4" fill="#f8fafc"/>
+    `),
+    'ow2/push.svg': svgWrap(`
+      <rect x="20" y="18" width="24" height="28" rx="6" fill="#f99e1a" fill-opacity="0.22" stroke="#f99e1a" stroke-width="4"/>
+      <path d="M8 32h10M12 27l-5 5 5 5M56 32H46M52 27l5 5-5 5" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M26 28h12M26 36h12" stroke="#f8fafc" stroke-width="3" stroke-linecap="round"/>
+    `),
+    'ow2/attack.svg': svgWrap(`
+      <path d="M14 50L44 20M38 14h12v12L38 14z" stroke="#f99e1a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M18 36l10 10" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+    `),
+    'ow2/defense.svg': svgWrap(`
+      <path d="M32 8l20 8v15c0 13-8 22-20 26C20 53 12 44 12 31V16l20-8z" fill="#38bdf8" fill-opacity="0.22" stroke="#38bdf8" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M24 31h16M32 23v16" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+    `),
+
+    // 10. Marvel Rivals (MRC)
+    'marvel-rivals/logo.svg': svgWrap(`
+      <rect x="4" y="4" width="56" height="56" rx="12" fill="#0d0b16" stroke="#facc15" stroke-width="3"/>
+      <path d="M18 48V16h18c7 0 11 4 11 10 0 5-3 9-8 10l9 12h-9l-8-11h-5v11h-8zm8-18h9c3 0 4-1.5 4-4s-1-4-4-4h-9v8z" fill="#facc15"/>
+      <path d="M14 14l8-4h18" stroke="#22d3ee" stroke-width="3" stroke-linecap="round"/>
+    `),
+    'marvel-rivals/convoy.svg': svgWrap(`
+      <path d="M10 42l8-18h28l8 18H10z" fill="#ef4444" fill-opacity="0.22" stroke="#facc15" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="20" cy="46" r="5" fill="#22d3ee"/>
+      <circle cx="44" cy="46" r="5" fill="#22d3ee"/>
+      <path d="M26 33h12M34 29l4 4-4 4" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    `),
+    'marvel-rivals/domination.svg': svgWrap(`
+      <polygon points="32,8 54,24 46,50 18,50 10,24" fill="#22d3ee" fill-opacity="0.18" stroke="#22d3ee" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="32" cy="32" r="9" fill="#facc15"/>
+    `),
+    'marvel-rivals/ban.svg': svgWrap(`
+      <circle cx="32" cy="32" r="22" fill="#ef4444" fill-opacity="0.18" stroke="#ef4444" stroke-width="5"/>
+      <path d="M17 17l30 30" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/>
+    `),
+
+    // 11. Fortnite (FNCS)
+    'fortnite/logo.svg': svgWrap(`
+      <rect x="4" y="4" width="56" height="56" rx="12" fill="#080c1f" stroke="#38bdf8" stroke-width="3"/>
+      <path d="M20 14h26l-2 10H30v7h12l-2 9H30v12H20V14z" fill="#fbbf24" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+    `),
+    'fortnite/elim.svg': svgWrap(`
+      <circle cx="32" cy="32" r="20" stroke="#38bdf8" stroke-width="4"/>
+      <circle cx="32" cy="32" r="6" fill="#fbbf24"/>
+      <path d="M32 6v12M32 46v12M6 32h12M46 32h12" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+    `),
+    'fortnite/assist.svg': svgWrap(`
+      <circle cx="24" cy="24" r="9" fill="#38bdf8" fill-opacity="0.3" stroke="#38bdf8" stroke-width="3.5"/>
+      <circle cx="42" cy="26" r="7" fill="#a855f7" fill-opacity="0.3" stroke="#a855f7" stroke-width="3.5"/>
+      <path d="M10 50c0-8 6-13 14-13s14 5 14 13" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M36 49c1-6 5-10 11-10 4 0 7 2 9 6" stroke="#a855f7" stroke-width="3.5" stroke-linecap="round"/>
+    `),
+    'fortnite/crown.svg': svgWrap(`
+      <path d="M10 46L14 18l12 12 6-16 6 16 12-12 4 28H10z" fill="#fbbf24" stroke="#fef3c7" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="12" y="48" width="40" height="6" rx="2" fill="#f59e0b"/>
+    `),
+    'fortnite/storm.svg': svgWrap(`
+      <circle cx="32" cy="32" r="22" fill="#a855f7" fill-opacity="0.2" stroke="#a855f7" stroke-width="4"/>
+      <path d="M36 14L20 34h12l-4 16 16-20H32l4-16z" fill="#f8fafc" stroke="#c084fc" stroke-width="2" stroke-linejoin="round"/>
+    `),
+
+    // 12. Brawlhalla (BCX)
+    'brawlhalla/logo.svg': svgWrap(`
+      <rect x="4" y="4" width="56" height="56" rx="12" fill="#091326" stroke="#facc15" stroke-width="3"/>
+      <path d="M16 46l18-24 14 24M24 38h16" stroke="#facc15" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M18 18l8 8M46 18l-8 8" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round"/>
+    `),
+    'brawlhalla/stock.svg': svgWrap(`
+      <polygon points="32,8 52,22 44,50 20,50 12,22" fill="#facc15" fill-opacity="0.26" stroke="#facc15" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="32" cy="30" r="8" fill="#38bdf8" stroke="#ffffff" stroke-width="2.5"/>
+    `),
+    'brawlhalla/ko.svg': svgWrap(`
+      <path d="M32 6l7 15 17-3-10 14 10 14-17-3-7 15-7-15-17 3 10-14-10-14 17 3z" fill="#f43f5e" stroke="#facc15" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="32" cy="32" r="7" fill="#ffffff"/>
+    `),
+    'brawlhalla/swords.svg': svgWrap(`
+      <path d="M14 50L46 14M40 14h10v10M50 50L18 14M24 14H14v10" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M22 42l-8 8M42 42l8 8" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+    `)
   }
 
   for (const [relPath, content] of Object.entries(svgs)) {

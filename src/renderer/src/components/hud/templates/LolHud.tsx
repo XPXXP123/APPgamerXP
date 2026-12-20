@@ -2,7 +2,19 @@ import type { ReactNode } from 'react'
 import type { HudTeam, SeriesFormat } from '@shared/types'
 import { readLolExtra, type LolDragonType } from '@shared/hudPresets'
 import { cn } from '../../../lib/cn'
-import { FONT, SeriesPips, StageFrame, TeamBadgeLogo, formatClock } from './shared'
+import {
+  FONT,
+  SeriesPips,
+  StageFrame,
+  TEAM_NAME_CLASS,
+  TITLE_TEXT_CLASS,
+  TeamBadgeLogo,
+  formatClock,
+  getHudTextScale,
+  scaledScoreFontSize,
+  scaledTeamFontSize,
+  scaledTitleFontSize
+} from './shared'
 import type { HudTemplateProps } from './types'
 
 const LOL_ASSETS = {
@@ -64,9 +76,10 @@ interface TeamScorePanelProps {
   seriesFormat: SeriesFormat
   mirror: boolean
   hasBaron: boolean
+  textScale: number
 }
 
-function TeamScorePanel({ team, seriesFormat, mirror, hasBaron }: TeamScorePanelProps) {
+function TeamScorePanel({ team, seriesFormat, mirror, hasBaron, textScale }: TeamScorePanelProps) {
   const sideLabel = team.side || (mirror ? 'VERM' : 'AZUL')
   const normalizedSide = sideLabel.trim().toUpperCase()
   const isRedSide = normalizedSide.startsWith('VERM') || normalizedSide === 'RED' || (mirror && !normalizedSide.startsWith('AZUL'))
@@ -83,8 +96,13 @@ function TeamScorePanel({ team, seriesFormat, mirror, hasBaron }: TeamScorePanel
         />
         <TeamBadgeLogo team={team} sizeClass="h-[4.4cqw] w-[4.4cqw]" />
         <span
-          className="min-w-0 truncate font-black uppercase leading-none tracking-tight text-[#f8fafc] drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
-          style={{ fontSize: FONT.team }}
+          className={cn(
+            'hud-font-display min-w-0 font-black uppercase text-[#f8fafc] drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]',
+            TEAM_NAME_CLASS,
+            mirror ? 'text-right' : 'text-left'
+          )}
+          style={{ fontSize: scaledTeamFontSize(team.name, 3.5, textScale) }}
+          title={team.name}
         >
           {team.name}
         </span>
@@ -137,8 +155,8 @@ function TeamScorePanel({ team, seriesFormat, mirror, hasBaron }: TeamScorePanel
             className="h-[2.6cqw] w-[2.6cqw] shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]"
           />
           <span
-            className="font-black leading-none tabular-nums tracking-tighter drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]"
-            style={{ fontSize: FONT.score, color: team.color }}
+            className="hud-font-display font-black leading-none tabular-nums tracking-tighter drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]"
+            style={{ fontSize: scaledScoreFontSize(team.score, 8.0, textScale), color: team.color }}
           >
             {team.score}
           </span>
@@ -157,7 +175,7 @@ function CenterClock({ clockSeconds, clockRunning }: CenterClockProps) {
   return (
     <div className="flex shrink-0 flex-col items-center gap-[0.6cqw] rounded-[0.8cqw] border border-[#c8aa6e]/30 bg-[#081224]/70 px-[1.6cqw] py-[0.9cqw] shadow-[inset_0_1px_0_rgba(200,170,110,0.2)]">
       <span
-        className="font-black leading-none tabular-nums tracking-wider text-[#f8fafc] drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
+        className="hud-font-display font-black leading-none tabular-nums tracking-wider text-[#f8fafc] drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
         style={{ fontSize: FONT.clock }}
       >
         {formatClock(clockSeconds)}
@@ -384,6 +402,7 @@ function TeamObjectivesColumn({
 }
 
 export default function LolHud({ state, compact = false }: HudTemplateProps) {
+  const textScale = getHudTextScale(state.extra)
   const extra = readLolExtra(state.extra)
   const baronTeamObj =
     extra.baronTeam === 'A' ? state.teamA : extra.baronTeam === 'B' ? state.teamB : null
@@ -391,6 +410,8 @@ export default function LolHud({ state, compact = false }: HudTemplateProps) {
   return (
     <StageFrame
       compact={compact}
+      templateId={state.templateId}
+      extra={state.extra}
       className="bg-[#060b14] ring-[#c8aa6e]/30"
       background={
         <>
@@ -418,8 +439,12 @@ export default function LolHud({ state, compact = false }: HudTemplateProps) {
 
         <div className="min-w-0 flex-1">
           <p
-            className="truncate font-black uppercase leading-tight tracking-wide text-[#f5efe2]"
-            style={{ fontSize: FONT.title }}
+            className={cn(
+              'hud-font-display font-black uppercase tracking-wide text-[#f5efe2]',
+              TITLE_TEXT_CLASS
+            )}
+            style={{ fontSize: scaledTitleFontSize(state.tournamentName, 1.9, textScale) }}
+            title={state.tournamentName}
           >
             {state.tournamentName}
           </p>
@@ -479,6 +504,7 @@ export default function LolHud({ state, compact = false }: HudTemplateProps) {
             seriesFormat={state.seriesFormat}
             mirror={false}
             hasBaron={extra.baronTeam === 'A'}
+            textScale={textScale}
           />
 
           <CenterClock clockSeconds={state.clockSeconds} clockRunning={state.clockRunning} />
@@ -488,6 +514,7 @@ export default function LolHud({ state, compact = false }: HudTemplateProps) {
             seriesFormat={state.seriesFormat}
             mirror
             hasBaron={extra.baronTeam === 'B'}
+            textScale={textScale}
           />
         </div>
       </main>

@@ -6,8 +6,14 @@ import {
   RoundSlotButton,
   SeriesPips,
   StageFrame,
+  TEAM_NAME_CLASS,
+  TITLE_TEXT_CLASS,
   TeamBadgeLogo,
-  formatClock
+  formatClock,
+  getHudTextScale,
+  scaledScoreFontSize,
+  scaledTeamFontSize,
+  scaledTitleFontSize
 } from './shared'
 
 // ---------------------------------------------------------------------------
@@ -215,11 +221,13 @@ interface R6TeamPanelProps {
   team: HudTeam
   seriesFormat: SeriesFormat
   mirror: boolean
+  textScale: number
 }
 
-function R6TeamPanel({ team, seriesFormat, mirror }: R6TeamPanelProps) {
+function R6TeamPanel({ team, seriesFormat, mirror, textScale }: R6TeamPanelProps) {
   const sideMeta = resolveSideMeta(team.side)
   const sideStyle = sideMeta ? getSideBadgeStyle(sideMeta.kind) : null
+  const scoreValue = safeScore(team.score)
   const rowDirection = mirror ? 'flex-row-reverse' : 'flex-row'
   const sideStackAlign = mirror ? 'items-end' : 'items-start'
   const clipPath = mirror
@@ -253,10 +261,11 @@ function R6TeamPanel({ team, seriesFormat, mirror }: R6TeamPanelProps) {
           <TeamBadgeLogo team={team} sizeClass="h-[4.4cqw] w-[4.4cqw]" />
           <span
             className={cn(
-              'min-w-0 flex-1 truncate font-black uppercase leading-none tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]',
+              'hud-font-display min-w-0 flex-1 font-black uppercase text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]',
+              TEAM_NAME_CLASS,
               mirror ? 'text-right' : 'text-left'
             )}
-            style={{ fontSize: FONT.team }}
+            style={{ fontSize: scaledTeamFontSize(team.name, 4.2, textScale) }}
             title={team.name}
           >
             {team.name}
@@ -290,10 +299,10 @@ function R6TeamPanel({ team, seriesFormat, mirror }: R6TeamPanelProps) {
 
           <div className={cn('flex shrink-0 flex-col', mirror ? 'items-start' : 'items-end')}>
             <span
-              className="font-black leading-[0.88] tabular-nums tracking-tighter text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]"
-              style={{ fontSize: FONT.score }}
+              className="hud-font-display font-black leading-[0.88] tabular-nums tracking-tighter text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]"
+              style={{ fontSize: scaledScoreFontSize(scoreValue, 8.6, textScale) }}
             >
-              {safeScore(team.score)}
+              {scoreValue}
             </span>
             <span
               className="mt-[0.45cqw] h-[0.3cqw] w-full min-w-[4cqw] rounded-full"
@@ -340,7 +349,7 @@ function R6CenterBlock({ state }: { state: HudState }) {
       )}
 
       <span
-        className="font-black leading-none tabular-nums tracking-[0.06em] text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
+        className="hud-font-display font-black leading-none tabular-nums tracking-[0.06em] text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
         style={{ fontSize: FONT.clock }}
       >
         {formatClock(state.clockSeconds)}
@@ -601,10 +610,13 @@ export default function R6Hud({
 }: HudTemplateProps) {
   const teamASide = resolveSideMeta(state.teamA.side)
   const teamBSide = resolveSideMeta(state.teamB.side)
+  const textScale = getHudTextScale(state.extra)
 
   return (
     <StageFrame
       compact={compact}
+      templateId={state.templateId}
+      extra={state.extra}
       className="bg-[#090d14]"
       footerText="Rainbow Six Siege HUD • 100% Local"
       background={<R6Background teamASide={teamASide?.kind} teamBSide={teamBSide?.kind} />}
@@ -620,8 +632,12 @@ export default function R6Hud({
 
         <div className="min-w-0 flex-1">
           <p
-            className="truncate font-black uppercase leading-tight tracking-[0.06em] text-white"
-            style={{ fontSize: FONT.title }}
+            className={cn(
+              'hud-font-display font-black uppercase tracking-[0.06em] text-white',
+              TITLE_TEXT_CLASS
+            )}
+            style={{ fontSize: scaledTitleFontSize(state.tournamentName, 2.1, textScale) }}
+            title={state.tournamentName}
           >
             {state.tournamentName}
           </p>
@@ -668,9 +684,19 @@ export default function R6Hud({
           className="grid w-full items-center gap-[1.6cqw]"
           style={{ gridTemplateColumns: 'minmax(0,1fr) auto minmax(0,1fr)' }}
         >
-          <R6TeamPanel team={state.teamA} seriesFormat={state.seriesFormat} mirror={false} />
+          <R6TeamPanel
+            team={state.teamA}
+            seriesFormat={state.seriesFormat}
+            mirror={false}
+            textScale={textScale}
+          />
           <R6CenterBlock state={state} />
-          <R6TeamPanel team={state.teamB} seriesFormat={state.seriesFormat} mirror />
+          <R6TeamPanel
+            team={state.teamB}
+            seriesFormat={state.seriesFormat}
+            mirror
+            textScale={textScale}
+          />
         </div>
       </main>
 

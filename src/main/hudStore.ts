@@ -87,6 +87,42 @@ export const TEMPLATE_DEFAULTS: Record<GameTemplateId, TemplateDefaults> = {
     colorA: '#f59e0b',
     colorB: '#ef4444'
   },
+  ow2: {
+    map: "King's Row",
+    sideA: 'ATK',
+    sideB: 'DEF',
+    format: 'BO5',
+    clockSeconds: 240,
+    colorA: '#f99e1a',
+    colorB: '#38bdf8'
+  },
+  'marvel-rivals': {
+    map: 'Tokyo 2099: Shin-Shibuya',
+    sideA: 'ATK',
+    sideB: 'DEF',
+    format: 'BO3',
+    clockSeconds: 240,
+    colorA: '#facc15',
+    colorB: '#22d3ee'
+  },
+  fortnite: {
+    map: 'Ilha Battle Royale',
+    sideA: 'SQ1',
+    sideB: 'SQ2',
+    format: 'BO3',
+    clockSeconds: 0,
+    colorA: '#38bdf8',
+    colorB: '#a855f7'
+  },
+  brawlhalla: {
+    map: 'Small Brawlhaven',
+    sideA: 'P1',
+    sideB: 'P2',
+    format: 'BO5',
+    clockSeconds: 480,
+    colorA: '#facc15',
+    colorB: '#f43f5e'
+  },
   generic: {
     map: 'Arena GamerXP',
     sideA: 'A',
@@ -153,6 +189,27 @@ export function isRoundOvertime(
   return roundsCount > 24 || (scoreA === 12 && scoreB === 12)
 }
 
+function sanitizeNonNegativeInt(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return fallback
+  }
+  return Math.max(0, Math.floor(value))
+}
+
+function copyDefinedKeys(
+  source: Record<string, unknown>,
+  target: Record<string, unknown>,
+  keys: ReadonlyArray<string>
+): void {
+  for (const key of keys) {
+    if (Object.prototype.hasOwnProperty.call(source, key) && source[key] !== undefined) {
+      target[key] = source[key]
+    }
+  }
+}
+
+const TYPOGRAPHY_EXTRA_KEYS = ['hudFontPreset', 'hudCustomFont', 'hudTextScale'] as const
+
 const GENERIC_LAYOUT_EXTRA_KEYS = [
   'genericIcon',
   'genericUnit',
@@ -160,20 +217,81 @@ const GENERIC_LAYOUT_EXTRA_KEYS = [
   'genericShowClock'
 ] as const
 
+const FORTNITE_PRESERVED_EXTRA_KEYS = ['fnSquadMode', 'fnSquadSize', 'fnMatchNumber'] as const
+
+const BRAWLHALLA_PRESERVED_EXTRA_KEYS = [
+  'bhMode',
+  'bhBracket',
+  'bhMaxStocks',
+  'bhLegendA',
+  'bhLegendB'
+] as const
+
+function resetFortnitePlayers(
+  raw: unknown,
+  defaultPrefix: string
+): Array<{ name: string; kills: number; assists: number; alive: boolean }> | undefined {
+  if (!Array.isArray(raw)) {
+    return undefined
+  }
+  return raw.map((entry, index) => ({
+    name:
+      isRecord(entry) && typeof entry.name === 'string' && entry.name.trim().length > 0
+        ? entry.name
+        : `${defaultPrefix} ${index + 1}`,
+    kills: 0,
+    assists: 0,
+    alive: true
+  }))
+}
+
 function resetExtraForTemplate(
   templateId: GameTemplateId,
   extra: Record<string, unknown>
 ): Record<string, unknown> {
-  if (templateId !== 'generic') {
-    return {}
-  }
   const preserved: Record<string, unknown> = {}
-  for (const key of GENERIC_LAYOUT_EXTRA_KEYS) {
-    if (Object.prototype.hasOwnProperty.call(extra, key) && extra[key] !== undefined) {
-      preserved[key] = extra[key]
-    }
+  copyDefinedKeys(extra, preserved, TYPOGRAPHY_EXTRA_KEYS)
+
+  if (templateId === 'generic') {
+    copyDefinedKeys(extra, preserved, GENERIC_LAYOUT_EXTRA_KEYS)
+    preserved.genericCounterValue = 1
+    return preserved
   }
-  preserved.genericCounterValue = 1
+
+  if (templateId === 'fortnite') {
+    copyDefinedKeys(extra, preserved, FORTNITE_PRESERVED_EXTRA_KEYS)
+    const playersA = resetFortnitePlayers(extra.fnPlayersA, 'Player')
+    if (playersA !== undefined) {
+      preserved.fnPlayersA = playersA
+    }
+    const playersB = resetFortnitePlayers(extra.fnPlayersB, 'Rival')
+    if (playersB !== undefined) {
+      preserved.fnPlayersB = playersB
+    }
+    preserved.fnPlacementA = 0
+    preserved.fnPlacementB = 0
+    preserved.fnPointsA = 0
+    preserved.fnPointsB = 0
+    preserved.fnStormPhase = 1
+    preserved.fnAliveRemaining = 100
+    return preserved
+  }
+
+  if (templateId === 'brawlhalla') {
+    copyDefinedKeys(extra, preserved, BRAWLHALLA_PRESERVED_EXTRA_KEYS)
+    const rawMaxStocks = extra.bhMaxStocks
+    const maxStocks =
+      typeof rawMaxStocks === 'number' && Number.isFinite(rawMaxStocks)
+        ? Math.min(6, Math.max(1, Math.floor(rawMaxStocks)))
+        : 3
+    if (Object.prototype.hasOwnProperty.call(preserved, 'bhMaxStocks')) {
+      preserved.bhMaxStocks = maxStocks
+    }
+    preserved.bhStocksA = maxStocks
+    preserved.bhStocksB = maxStocks
+    return preserved
+  }
+
   return preserved
 }
 
@@ -240,12 +358,8 @@ function cloneExtra(extra: Record<string, unknown>): Record<string, unknown> {
 function mergeTeam(team: HudTeam, patch?: Partial<HudTeam>): HudTeam {
   if (!patch) return team
   const merged: HudTeam = { ...team, ...patch }
-  if (patch.score !== undefined) {
-    merged.score = Math.max(0, patch.score)
-  }
-  if (patch.seriesScore !== undefined) {
-    merged.seriesScore = Math.max(0, patch.seriesScore)
-  }
+  merged.score = sanitizeNonNegativeInt(patch.score, team.score)
+  merged.seriesScore = sanitizeNonNegativeInt(patch.seriesScore, team.seriesScore)
   return merged
 }
 
@@ -260,8 +374,8 @@ function normalizeTeam(
     tag: typeof raw.tag === 'string' ? raw.tag : fallback.tag,
     color: typeof raw.color === 'string' ? raw.color : color,
     logoUrl: typeof raw.logoUrl === 'string' ? raw.logoUrl : null,
-    score: typeof raw.score === 'number' ? Math.max(0, raw.score) : 0,
-    seriesScore: typeof raw.seriesScore === 'number' ? Math.max(0, raw.seriesScore) : 0,
+    score: sanitizeNonNegativeInt(raw.score, 0),
+    seriesScore: sanitizeNonNegativeInt(raw.seriesScore, 0),
     side: typeof raw.side === 'string' ? raw.side : side
   }
 }
@@ -279,6 +393,7 @@ function normalizeHudState(value: unknown, now: number): HudState | null {
     .filter(
       (entry) =>
         typeof entry.roundNumber === 'number' &&
+        Number.isFinite(entry.roundNumber) &&
         (entry.winner === 'A' || entry.winner === 'B') &&
         typeof entry.winType === 'string'
     )
@@ -300,15 +415,14 @@ function normalizeHudState(value: unknown, now: number): HudState | null {
     rounds,
     currentRound: isRoundBasedTemplate(templateId)
       ? Math.max(1, rounds.length + 1)
-      : typeof value.currentRound === 'number'
-        ? Math.max(1, value.currentRound)
+      : typeof value.currentRound === 'number' && Number.isFinite(value.currentRound)
+        ? Math.max(1, Math.floor(value.currentRound))
         : 1,
     isOvertime: value.isOvertime === true,
-    clockSeconds:
-      typeof value.clockSeconds === 'number' ? Math.max(0, value.clockSeconds) : def.clockSeconds,
+    clockSeconds: sanitizeNonNegativeInt(value.clockSeconds, def.clockSeconds),
     clockRunning: value.clockRunning === true,
     extra: isRecord(value.extra) ? cloneExtra(value.extra) : {},
-    updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : now
+    updatedAt: typeof value.updatedAt === 'number' && Number.isFinite(value.updatedAt) ? value.updatedAt : now
   }
 }
 
@@ -363,6 +477,13 @@ export function reduceHudState(
         return state
       }
       const def = TEMPLATE_DEFAULTS[action.templateId]
+      const preservedExtra: Record<string, unknown> = {}
+      if (
+        Object.prototype.hasOwnProperty.call(state.extra, 'hudTextScale') &&
+        state.extra.hudTextScale !== undefined
+      ) {
+        preservedExtra.hudTextScale = state.extra.hudTextScale
+      }
       return {
         ...state,
         templateId: action.templateId,
@@ -375,7 +496,7 @@ export function reduceHudState(
         isOvertime: false,
         clockSeconds: def.clockSeconds,
         clockRunning: false,
-        extra: {},
+        extra: preservedExtra,
         updatedAt: now
       }
     }
@@ -396,12 +517,9 @@ export function reduceHudState(
         seriesFormat: action.seriesFormat ?? state.seriesFormat,
         currentMap: action.currentMap ?? state.currentMap,
         isOvertime: action.isOvertime ?? state.isOvertime,
-        clockSeconds:
-          action.clockSeconds !== undefined
-            ? Math.max(0, action.clockSeconds)
-            : state.clockSeconds,
+        clockSeconds: sanitizeNonNegativeInt(action.clockSeconds, state.clockSeconds),
         clockRunning: action.clockRunning ?? state.clockRunning,
-        extra: action.extra ? { ...state.extra, ...action.extra } : state.extra,
+        extra: action.extra ? cloneExtra({ ...state.extra, ...action.extra }) : state.extra,
         updatedAt: now
       }
     }
@@ -505,12 +623,16 @@ export function reduceHudState(
     }
 
     case 'ADJUST_SCORE': {
+      if (typeof action.delta !== 'number' || !Number.isFinite(action.delta)) {
+        return state
+      }
+      const delta = Math.trunc(action.delta)
       const target = action.target ?? 'score'
       const team = action.team === 'A' ? state.teamA : state.teamB
       const adjusted: HudTeam =
         target === 'score'
-          ? { ...team, score: Math.max(0, team.score + action.delta) }
-          : { ...team, seriesScore: Math.max(0, team.seriesScore + action.delta) }
+          ? { ...team, score: Math.max(0, Math.floor(team.score + delta)) }
+          : { ...team, seriesScore: Math.max(0, Math.floor(team.seriesScore + delta)) }
       return {
         ...state,
         teamA: action.team === 'A' ? adjusted : state.teamA,
@@ -541,7 +663,7 @@ export function reduceHudState(
         currentRound: 1,
         isOvertime: false,
         clockRunning: false,
-        clockSeconds: state.templateId === 'rocket-league' ? 300 : 0,
+        clockSeconds: TEMPLATE_DEFAULTS[state.templateId].clockSeconds,
         extra: resetExtraForTemplate(state.templateId, state.extra),
         updatedAt: now
       }
@@ -651,11 +773,16 @@ export class HudStore {
 
     const current = this.state
     let next: HudState
+    const isCountdownTemplate =
+      current.templateId === 'rocket-league' ||
+      current.templateId === 'ow2' ||
+      current.templateId === 'marvel-rivals' ||
+      current.templateId === 'brawlhalla'
 
-    if (current.templateId === 'rocket-league' && !current.isOvertime) {
+    if (isCountdownTemplate && !current.isOvertime) {
       const remaining = Math.max(0, current.clockSeconds - 1)
       if (remaining === 0) {
-        if (current.teamA.score === current.teamB.score) {
+        if (current.templateId === 'rocket-league' && current.teamA.score === current.teamB.score) {
           next = { ...current, clockSeconds: 0, isOvertime: true, updatedAt: this.now() }
         } else {
           next = { ...current, clockSeconds: 0, clockRunning: false, updatedAt: this.now() }

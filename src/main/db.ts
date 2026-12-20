@@ -81,7 +81,8 @@ CREATE TABLE IF NOT EXISTS sessions (
   expected_end_at INTEGER NOT NULL,
   paused_remaining_ms INTEGER,
   status TEXT NOT NULL,
-  notes TEXT
+  notes TEXT,
+  group_id TEXT
 );
 
 CREATE TABLE IF NOT EXISTS incidents (
@@ -130,10 +131,22 @@ CREATE INDEX IF NOT EXISTS idx_hud_match_history_created ON hud_match_history(cr
 
 const STATION_COLUMNS = 'id, name, category, active, created_at, updated_at'
 const SESSION_COLUMNS =
-  'id, customer_name, station_id, original_started_at, started_at, initial_duration_ms, expected_end_at, paused_remaining_ms, status, notes'
+  'id, customer_name, station_id, original_started_at, started_at, initial_duration_ms, expected_end_at, paused_remaining_ms, status, notes, group_id'
 const INCIDENT_COLUMNS =
   'id, session_id, action, reason, previous_station_id, new_station_id, bonus_ms, created_at'
 const HUD_PRESET_COLUMNS = 'id, name, template_id, state_json, created_at, updated_at'
+
+function ensureSessionsGroupIdColumn(db: Database): boolean {
+  const result = db.exec('PRAGMA table_info(sessions)')
+  const columns = (result[0]?.values ?? []).map((row) => String(row[1]))
+  let migrated = false
+  if (!columns.includes('group_id')) {
+    db.run('ALTER TABLE sessions ADD COLUMN group_id TEXT')
+    migrated = true
+  }
+  db.run('CREATE INDEX IF NOT EXISTS idx_sessions_group ON sessions(group_id)')
+  return migrated
+}
 
 // ---------------------------------------------------------------------------
 // Mapeadores linha -> contrato
@@ -161,7 +174,8 @@ function mapSession(row: SqlValue[]): ClientSession {
     expectedEndAt: Number(row[6]),
     pausedRemainingMs: row[7] === null ? null : Number(row[7]),
     status: row[8] as SessionStatus,
-    notes: row[9] === null ? null : (row[9] as string)
+    notes: row[9] === null ? null : (row[9] as string),
+    groupId: row[10] === null || row[10] === undefined ? null : (row[10] as string)
   }
 }
 
@@ -228,6 +242,7 @@ export class GamerXpDatabase {
 
     let database: Database
     let recoveredFromCorruptFile = false
+    let migrated = false
 
     if (fs.existsSync(dbPath)) {
       let loaded: Database | null = null
@@ -235,6 +250,7 @@ export class GamerXpDatabase {
         loaded = new SQL.Database(new Uint8Array(fs.readFileSync(dbPath)))
         // Força a validação do arquivo SQLite: lixo binário falha aqui.
         loaded.exec(SCHEMA_SQL)
+        migrated = ensureSessionsGroupIdColumn(loaded)
         loaded.exec("SELECT name FROM sqlite_master WHERE type = 'table'")
         database = loaded
       } catch {
@@ -248,6 +264,7 @@ export class GamerXpDatabase {
         console.warn(`[db] Arquivo SQLite corrompido movido para: ${corruptPath}`)
         database = new SQL.Database()
         database.exec(SCHEMA_SQL)
+        ensureSessionsGroupIdColumn(database)
         recoveredFromCorruptFile = true
       }
     } else {
@@ -257,7 +274,8 @@ export class GamerXpDatabase {
     const instance = new GamerXpDatabase(database, dbPath, backupPath)
     try {
       if (!recoveredFromCorruptFile) {
-        instance.initSchema()
+        const schemaMigrated = instance.initSchema()
+        migrated = migrated || schemaMigrated
       }
       if (recoveredFromCorruptFile) {
         try {
@@ -268,8 +286,8 @@ export class GamerXpDatabase {
       }
       // Backup ausente/vazio ou banco novo: mantém o seed inicial.
       instance.seedIfEmpty()
-      if (recoveredFromCorruptFile) {
-        // Regrava o .sqlite íntegro após a recuperação.
+      if (recoveredFromCorruptFile || migrated) {
+        // Regrava o .sqlite íntegro após a recuperação ou migração.
         instance.save()
       }
     } catch (error) {
@@ -283,8 +301,9 @@ export class GamerXpDatabase {
   // Infra interna
   // -------------------------------------------------------------------------
 
-  private initSchema(): void {
+  private initSchema(): boolean {
     this.db.run(SCHEMA_SQL)
+    return ensureSessionsGroupIdColumn(this.db)
   }
 
   private seedIfEmpty(): void {
@@ -445,7 +464,7 @@ export class GamerXpDatabase {
       }
       for (const session of snapshot.sessions) {
         this.run(
-          `INSERT OR REPLACE INTO sessions (${SESSION_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT OR REPLACE INTO sessions (${SESSION_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             session.id,
             session.customerName,
@@ -456,7 +475,8 @@ export class GamerXpDatabase {
             session.expectedEndAt,
             session.pausedRemainingMs,
             session.status,
-            session.notes
+            session.notes,
+            session.groupId ?? null
           ]
         )
       }
@@ -585,6 +605,14 @@ export class GamerXpDatabase {
     return this.query(sql, null, mapSession)
   }
 
+  listSessionsByGroup(groupId: string): ClientSession[] {
+    return this.query(
+      `SELECT ${SESSION_COLUMNS} FROM sessions WHERE group_id = ? ORDER BY started_at ASC`,
+      [groupId],
+      mapSession
+    )
+  }
+
   getSession(id: string): ClientSession | null {
     const rows = this.query(
       `SELECT ${SESSION_COLUMNS} FROM sessions WHERE id = ? LIMIT 1`,
@@ -595,21 +623,27 @@ export class GamerXpDatabase {
   }
 
   createSession(input: CreateSessionInput): ClientSession {
-    const now = Date.now()
+    const startTs =
+      typeof input.startedAt === 'number' &&
+      Number.isFinite(input.startedAt) &&
+      input.startedAt > 0
+        ? input.startedAt
+        : Date.now()
     const session: ClientSession = {
       id: randomUUID(),
       customerName: input.customerName,
       stationId: input.stationId,
-      originalStartedAt: now,
-      startedAt: now,
+      originalStartedAt: startTs,
+      startedAt: startTs,
       initialDurationMs: input.durationMs,
-      expectedEndAt: now + input.durationMs,
+      expectedEndAt: startTs + input.durationMs,
       pausedRemainingMs: null,
       status: 'active',
-      notes: input.notes ?? null
+      notes: input.notes ?? null,
+      groupId: input.groupId ?? null
     }
 
-    this.run(`INSERT INTO sessions (${SESSION_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
+    this.run(`INSERT INTO sessions (${SESSION_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
       session.id,
       session.customerName,
       session.stationId,
@@ -619,7 +653,8 @@ export class GamerXpDatabase {
       session.expectedEndAt,
       session.pausedRemainingMs,
       session.status,
-      session.notes
+      session.notes,
+      session.groupId ?? null
     ])
     this.save()
     return session
@@ -628,7 +663,7 @@ export class GamerXpDatabase {
   updateSession(session: ClientSession): ClientSession {
     const changed = this.run(
       `UPDATE sessions SET customer_name = ?, station_id = ?, original_started_at = ?, started_at = ?,
-        initial_duration_ms = ?, expected_end_at = ?, paused_remaining_ms = ?, status = ?, notes = ?
+        initial_duration_ms = ?, expected_end_at = ?, paused_remaining_ms = ?, status = ?, notes = ?, group_id = ?
         WHERE id = ?`,
       [
         session.customerName,
@@ -640,6 +675,7 @@ export class GamerXpDatabase {
         session.pausedRemainingMs,
         session.status,
         session.notes,
+        session.groupId ?? null,
         session.id
       ]
     )

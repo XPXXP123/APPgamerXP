@@ -6,8 +6,14 @@ import {
   SERIES_TARGETS,
   SeriesPips,
   StageFrame,
+  TEAM_NAME_CLASS,
+  TITLE_TEXT_CLASS,
   TeamBadgeLogo,
-  formatClock
+  formatClock,
+  getHudTextScale,
+  scaledScoreFontSize,
+  scaledTeamFontSize,
+  scaledTitleFontSize
 } from './shared'
 import type { HudTemplateProps } from './types'
 
@@ -170,6 +176,7 @@ interface FighterPanelProps {
   defaultColor: string
   defaultSide: string
   mirror: boolean
+  textScale: number
 }
 
 function FighterPanel({
@@ -179,7 +186,8 @@ function FighterPanel({
   seriesFormat,
   defaultColor,
   defaultSide,
-  mirror
+  mirror,
+  textScale
 }: FighterPanelProps) {
   const accentColor = resolveTeamColor(team.color, defaultColor)
   const sideLabel = team.side?.trim() ? team.side.trim() : defaultSide
@@ -201,7 +209,7 @@ function FighterPanel({
   const metaAlign = mirror ? 'items-end' : 'items-start'
 
   return (
-    <div className="relative overflow-hidden rounded-[0.85cqw] border border-white/15 bg-[#180d14]/88 px-[1.55cqw] py-[1.25cqw] shadow-[0_14px_34px_rgba(0,0,0,0.62)] backdrop-blur-sm">
+    <div className="relative min-w-0 overflow-hidden rounded-[0.85cqw] border border-white/15 bg-[#180d14]/88 px-[1.55cqw] py-[1.25cqw] shadow-[0_14px_34px_rgba(0,0,0,0.62)] backdrop-blur-sm">
       {/* Lavagem direcional com a cor do jogador */}
       <span
         className="pointer-events-none absolute inset-0"
@@ -235,7 +243,7 @@ function FighterPanel({
         style={{ backgroundColor: accentColor, opacity: 0.92 }}
       />
 
-      <div className="relative flex flex-col gap-[1cqw]">
+      <div className="relative flex min-w-0 flex-col gap-[1cqw]">
         {/* Linha 1: Barra de acento + Logo + Nome / Tag */}
         <div className={cn('flex min-w-0 items-center gap-[1.05cqw]', rowDir)}>
           <span
@@ -252,10 +260,12 @@ function FighterPanel({
           <div className={cn('flex min-w-0 flex-1 flex-col gap-[0.22cqw]', metaAlign)}>
             <p
               className={cn(
-                'w-full truncate font-black uppercase leading-none tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.88)]',
+                'hud-font-display w-full font-black uppercase text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.88)]',
+                TEAM_NAME_CLASS,
                 textAlign
               )}
-              style={{ fontSize: FONT.team }}
+              style={{ fontSize: scaledTeamFontSize(team.name, 4.0, textScale) }}
+              title={team.name}
             >
               {team.name}
             </p>
@@ -304,9 +314,9 @@ function FighterPanel({
           </div>
 
           <span
-            className="shrink-0 font-black leading-[0.84] tabular-nums tracking-tighter drop-shadow-[0_4px_14px_rgba(0,0,0,0.9)]"
+            className="hud-font-display shrink-0 font-black leading-[0.84] tabular-nums tracking-tighter drop-shadow-[0_4px_14px_rgba(0,0,0,0.9)]"
             style={{
-              fontSize: FONT.score,
+              fontSize: scaledScoreFontSize(score, 8.6, textScale),
               color: accentColor
             }}
           >
@@ -393,7 +403,7 @@ function CenterMatchHub({ clockSeconds, clockRunning, isOvertime }: CenterMatchH
       <span className="pointer-events-none absolute inset-x-0 top-0 h-[0.3cqw] bg-gradient-to-r from-amber-400 via-yellow-200 to-red-500" />
 
       <span
-        className="relative bg-gradient-to-b from-amber-200 via-amber-400 to-red-500 bg-clip-text font-black italic leading-none tracking-[0.06em] text-transparent drop-shadow-[0_3px_12px_rgba(239,68,68,0.45)]"
+        className="hud-font-display relative bg-gradient-to-b from-amber-200 via-amber-400 to-red-500 bg-clip-text font-black italic leading-none tracking-[0.06em] text-transparent drop-shadow-[0_3px_12px_rgba(239,68,68,0.45)]"
         style={{ fontSize: FIGHTING_FONT.vs }}
       >
         VS
@@ -406,7 +416,7 @@ function CenterMatchHub({ clockSeconds, clockRunning, isOvertime }: CenterMatchH
       </div>
 
       <span
-        className="relative font-black leading-none tabular-nums tracking-wider text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.88)]"
+        className="hud-font-display relative font-black leading-none tabular-nums tracking-wider text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.88)]"
         style={{ fontSize: FIGHTING_FONT.clock }}
       >
         {formatClock(clockSeconds)}
@@ -538,7 +548,7 @@ function FinishSeal({ lastFinish, winnerName, winnerColor, currentRound }: Finis
 
           <span
             className={cn(
-              'shrink-0 font-black italic uppercase leading-none tracking-[0.12em] drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]',
+              'hud-font-display shrink-0 font-black italic uppercase leading-none tracking-[0.12em] drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]',
               isPerfect ? 'text-cyan-100' : 'text-amber-200'
             )}
             style={{ fontSize: FIGHTING_FONT.finishLabel }}
@@ -557,7 +567,7 @@ function FinishSeal({ lastFinish, winnerName, winnerColor, currentRound }: Finis
                   />
                 )}
                 <span
-                  className="max-w-[16cqw] truncate font-black uppercase leading-none tracking-wide text-white"
+                  className="hud-font-display max-w-[16cqw] truncate font-black uppercase leading-none tracking-wide text-white"
                   style={{ fontSize: FIGHTING_FONT.finishWinner }}
                 >
                   {winnerName}
@@ -591,6 +601,7 @@ function FinishSeal({ lastFinish, winnerName, winnerColor, currentRound }: Finis
 
 export default function FightingHud({ state, compact = false }: HudTemplateProps) {
   const extra = readFightingExtra(state.extra)
+  const textScale = getHudTextScale(state.extra)
   const bracketStyle = BRACKET_STYLES[extra.bracket]
 
   const teamAColor = resolveTeamColor(state.teamA.color, P1_ACCENT)
@@ -618,6 +629,8 @@ export default function FightingHud({ state, compact = false }: HudTemplateProps
   return (
     <StageFrame
       compact={compact}
+      templateId={state.templateId}
+      extra={state.extra}
       className="bg-[#10090d] ring-amber-500/20"
       background={<ArcadeBackground lastFinish={extra.lastFinish} />}
       footerText="Fighting Games • 100% Local"
@@ -641,8 +654,12 @@ export default function FightingHud({ state, compact = false }: HudTemplateProps
 
         <div className="min-w-0 flex-1">
           <p
-            className="truncate font-black uppercase leading-tight tracking-wide text-white"
-            style={{ fontSize: FONT.title }}
+            className={cn(
+              'hud-font-display font-black uppercase tracking-wide text-white',
+              TITLE_TEXT_CLASS
+            )}
+            style={{ fontSize: scaledTitleFontSize(state.tournamentName, 2.1, textScale) }}
+            title={state.tournamentName}
           >
             {state.tournamentName}
           </p>
@@ -707,6 +724,7 @@ export default function FightingHud({ state, compact = false }: HudTemplateProps
             defaultColor={P1_ACCENT}
             defaultSide="P1"
             mirror={false}
+            textScale={textScale}
           />
 
           <CenterMatchHub
@@ -723,6 +741,7 @@ export default function FightingHud({ state, compact = false }: HudTemplateProps
             defaultColor={P2_ACCENT}
             defaultSide="P2"
             mirror
+            textScale={textScale}
           />
         </div>
       </main>

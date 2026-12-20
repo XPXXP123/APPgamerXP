@@ -2,7 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import type { HudTeam, SeriesFormat } from '@shared/types'
 import { readRlExtra } from '@shared/hudPresets'
 import { cn } from '../../../lib/cn'
-import { FONT, SeriesPips, StageFrame, TeamBadgeLogo, formatClock } from './shared'
+import {
+  FONT,
+  SeriesPips,
+  StageFrame,
+  TEAM_NAME_CLASS,
+  TITLE_TEXT_CLASS,
+  TeamBadgeLogo,
+  formatClock,
+  getHudTextScale,
+  scaledScoreFontSize,
+  scaledTeamFontSize,
+  scaledTitleFontSize
+} from './shared'
 import type { HudTemplateProps } from './types'
 
 // ---------------------------------------------------------------------------
@@ -24,8 +36,7 @@ const GOAL_BANNER_MAX_AGE_MS = GOAL_BANNER_DURATION_MS
 
 const RL_FONT = {
   clock: 'clamp(16px, 5.1cqw, 82px)',
-  goalHeadline: 'clamp(28px, 8.2cqw, 132px)',
-  goalSub: 'clamp(10px, 2.3cqw, 34px)'
+  goalHeadline: 'clamp(28px, 8.2cqw, 132px)'
 } as const
 
 interface GoalBannerState {
@@ -153,6 +164,7 @@ interface TeamPanelProps {
   defaultColor: string
   defaultSide: string
   mirror: boolean
+  textScale: number
 }
 
 function TeamPanel({
@@ -160,8 +172,10 @@ function TeamPanel({
   seriesFormat,
   defaultColor,
   defaultSide,
-  mirror
+  mirror,
+  textScale
 }: TeamPanelProps) {
+  const scoreValue = safeScore(team.score)
   const accentColor = resolveTeamColor(team.color, defaultColor)
   const sideLabel = team.side?.trim() ? team.side : defaultSide
   const rowDir = mirror ? 'flex-row-reverse' : 'flex-row'
@@ -169,7 +183,7 @@ function TeamPanel({
   const metaAlign = mirror ? 'items-end' : 'items-start'
 
   return (
-    <div className="relative overflow-hidden rounded-[1cqw] border border-white/15 bg-[#0a162b]/85 px-[1.6cqw] py-[1.4cqw] shadow-[0_14px_34px_rgba(0,0,0,0.52)] backdrop-blur-sm">
+    <div className="relative min-w-0 overflow-hidden rounded-[1cqw] border border-white/15 bg-[#0a162b]/85 px-[1.6cqw] py-[1.4cqw] shadow-[0_14px_34px_rgba(0,0,0,0.52)] backdrop-blur-sm">
       {/* Lavagem diagonal com a cor do time */}
       <span
         className="pointer-events-none absolute inset-0"
@@ -191,7 +205,7 @@ function TeamPanel({
         style={{ backgroundColor: accentColor, opacity: 0.9 }}
       />
 
-      <div className="relative flex flex-col gap-[1.1cqw]">
+      <div className="relative flex min-w-0 flex-col gap-[1.1cqw]">
         {/* Linha 1: Barra de acento + Logo + Nome */}
         <div className={cn('flex min-w-0 items-center gap-[1.1cqw]', rowDir)}>
           <span
@@ -204,8 +218,12 @@ function TeamPanel({
           <TeamBadgeLogo team={{ ...team, color: accentColor }} sizeClass="h-[4.8cqw] w-[4.8cqw]" />
           <div className={cn('min-w-0 flex-1', textAlign)}>
             <p
-              className="truncate font-black uppercase leading-none tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
-              style={{ fontSize: FONT.team }}
+              className={cn(
+                'hud-font-display font-black uppercase text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]',
+                TEAM_NAME_CLASS
+              )}
+              style={{ fontSize: scaledTeamFontSize(team.name, 3.6, textScale) }}
+              title={team.name}
             >
               {team.name}
             </p>
@@ -246,13 +264,13 @@ function TeamPanel({
           </div>
 
           <span
-            className="shrink-0 font-black leading-[0.86] tabular-nums tracking-tighter drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]"
+            className="hud-font-display shrink-0 font-black leading-[0.86] tabular-nums tracking-tighter drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]"
             style={{
-              fontSize: FONT.score,
+              fontSize: scaledScoreFontSize(scoreValue, 8.4, textScale),
               color: accentColor
             }}
           >
-            {safeScore(team.score)}
+            {scoreValue}
           </span>
         </div>
       </div>
@@ -322,7 +340,7 @@ function CenterClock({ clockSeconds, clockRunning, isOvertime }: CenterClockProp
       {/* Leitura principal do cronometro */}
       <span
         className={cn(
-          'font-black leading-none tabular-nums tracking-wider',
+          'hud-font-display font-black leading-none tabular-nums tracking-wider',
           isOvertime
             ? 'bg-gradient-to-b from-amber-200 via-amber-400 to-red-500 bg-clip-text text-transparent drop-shadow-[0_2px_14px_rgba(239,68,68,0.55)]'
             : 'text-white drop-shadow-[0_3px_12px_rgba(0,0,0,0.85)]'
@@ -362,13 +380,15 @@ interface GoalBannerOverlayProps {
   team: HudTeam | null
   accentColor: string
   sideLabel: string
+  textScale: number
 }
 
 function GoalBannerOverlay({
   visible,
   team,
   accentColor,
-  sideLabel
+  sideLabel,
+  textScale
 }: GoalBannerOverlayProps) {
   return (
     <div
@@ -424,7 +444,7 @@ function GoalBannerOverlay({
             {/* Texto GOL! + identificacao da equipe */}
             <div className="relative flex min-w-0 flex-col gap-[0.65cqw]">
               <span
-                className="font-black italic uppercase leading-[0.88] tracking-[0.06em] drop-shadow-[0_4px_18px_rgba(0,0,0,0.9)]"
+                className="hud-font-display font-black italic uppercase leading-[0.88] tracking-[0.06em] drop-shadow-[0_4px_18px_rgba(0,0,0,0.9)]"
                 style={{
                   fontSize: RL_FONT.goalHeadline,
                   color: accentColor
@@ -439,8 +459,9 @@ function GoalBannerOverlay({
                   sizeClass="h-[3.2cqw] w-[3.2cqw]"
                 />
                 <span
-                  className="truncate font-black uppercase leading-tight tracking-wide text-white"
-                  style={{ fontSize: RL_FONT.goalSub }}
+                  className={cn('hud-font-display min-w-0 font-black uppercase text-white', TEAM_NAME_CLASS)}
+                  style={{ fontSize: scaledTeamFontSize(team.name, 2.3, textScale) }}
+                  title={team.name}
                 >
                   {team.name}
                 </span>
@@ -477,6 +498,7 @@ function GoalBannerOverlay({
 // ---------------------------------------------------------------------------
 
 export default function RocketLeagueHud({ state, compact = false }: HudTemplateProps) {
+  const textScale = getHudTextScale(state.extra)
   const scoreA = safeScore(state.teamA.score)
   const scoreB = safeScore(state.teamB.score)
   const rlExtra = readRlExtra(state.extra)
@@ -565,6 +587,8 @@ export default function RocketLeagueHud({ state, compact = false }: HudTemplateP
   return (
     <StageFrame
       compact={compact}
+      templateId={state.templateId}
+      extra={state.extra}
       className="bg-[#07101f]"
       background={<ArenaBackground isOvertime={state.isOvertime} />}
       footerText="Rocket League • 100% Local"
@@ -590,8 +614,12 @@ export default function RocketLeagueHud({ state, compact = false }: HudTemplateP
 
         <div className="min-w-0 flex-1">
           <p
-            className="truncate font-black uppercase leading-tight tracking-wide text-white"
-            style={{ fontSize: FONT.title }}
+            className={cn(
+              'hud-font-display font-black uppercase tracking-wide text-white',
+              TITLE_TEXT_CLASS
+            )}
+            style={{ fontSize: scaledTitleFontSize(state.tournamentName, 2.0, textScale) }}
+            title={state.tournamentName}
           >
             {state.tournamentName}
           </p>
@@ -642,6 +670,7 @@ export default function RocketLeagueHud({ state, compact = false }: HudTemplateP
             defaultColor={BLUE_ACCENT}
             defaultSide="AZUL"
             mirror={false}
+            textScale={textScale}
           />
 
           <CenterClock
@@ -656,6 +685,7 @@ export default function RocketLeagueHud({ state, compact = false }: HudTemplateP
             defaultColor={ORANGE_ACCENT}
             defaultSide="LARANJA"
             mirror
+            textScale={textScale}
           />
         </div>
       </main>
@@ -719,6 +749,7 @@ export default function RocketLeagueHud({ state, compact = false }: HudTemplateP
         team={bannerTeam}
         accentColor={bannerColor}
         sideLabel={bannerSide}
+        textScale={textScale}
       />
     </StageFrame>
   )

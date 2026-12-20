@@ -11,7 +11,7 @@ const KEEPALIVE_INTERVAL_MS = 25_000
 const STOP_FORCE_CLOSE_MS = 250
 const MAX_SSE_BACKPRESSURE_BYTES = 2 * 1024 * 1024
 const HUD_CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'"
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self'"
 
 const MIME_BY_EXT: Record<string, string> = {
   '.js': 'text/javascript; charset=utf-8',
@@ -22,6 +22,9 @@ const MIME_BY_EXT: Record<string, string> = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf',
   '.wav': 'audio/wav',
   '.json': 'application/json; charset=utf-8',
   '.html': 'text/html; charset=utf-8',

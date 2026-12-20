@@ -442,4 +442,35 @@ describe('ObsHudServer', () => {
     const stateRes = await httpRequest(restarted.port, '/api/hud/state')
     expect(stateRes.statusCode).toBe(200)
   })
+
+  it('serve asset .woff2 com Content-Type font/woff2 em GET e HEAD', async () => {
+    const woff2Content = 'wOF2-test-font-payload'
+    fs.writeFileSync(path.join(rendererDir, 'assets', 'test-font.woff2'), woff2Content, 'utf8')
+
+    const server = createServer(() => createDefaultHudState(1_700_000_000_000))
+    const status = await server.start()
+    const expectedLength = String(Buffer.byteLength(woff2Content, 'utf8'))
+
+    const getRes = await httpRequest(status.port, '/assets/test-font.woff2', 'GET')
+    expect(getRes.statusCode).toBe(200)
+    expect(getRes.headers['content-type']).toBe('font/woff2')
+    expect(getRes.headers['content-length']).toBe(expectedLength)
+    expect(getRes.headers['x-content-type-options']).toBe('nosniff')
+    expect(getRes.body).toBe(woff2Content)
+
+    const headRes = await httpRequest(status.port, '/assets/test-font.woff2', 'HEAD')
+    expect(headRes.statusCode).toBe(200)
+    expect(headRes.headers['content-type']).toBe('font/woff2')
+    expect(headRes.headers['content-length']).toBe(expectedLength)
+    expect(headRes.body).toBe('')
+  })
+
+  it("inclui font-src 'self' data: no cabeçalho CSP de GET /hud", async () => {
+    const server = createServer(() => createDefaultHudState(1_700_000_000_000))
+    const status = await server.start()
+
+    const hudRes = await httpRequest(status.port, '/hud')
+    expect(hudRes.statusCode).toBe(200)
+    expect(hudRes.headers['content-security-policy']).toContain("font-src 'self' data:")
+  })
 })

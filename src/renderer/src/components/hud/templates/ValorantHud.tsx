@@ -13,8 +13,14 @@ import {
   RoundSlotButton,
   SeriesPips,
   StageFrame,
+  TEAM_NAME_CLASS,
+  TITLE_TEXT_CLASS,
   TeamBadgeLogo,
-  formatClock
+  formatClock,
+  getHudTextScale,
+  scaledScoreFontSize,
+  scaledTeamFontSize,
+  scaledTitleFontSize
 } from './shared'
 
 // ---------------------------------------------------------------------------
@@ -194,9 +200,11 @@ interface ValorantTeamPanelProps {
   team: HudTeam
   seriesFormat: SeriesFormat
   mirror: boolean
+  textScale: number
 }
 
-function ValorantTeamPanel({ team, seriesFormat, mirror }: ValorantTeamPanelProps) {
+function ValorantTeamPanel({ team, seriesFormat, mirror, textScale }: ValorantTeamPanelProps) {
+  const scoreValue = safeScore(team.score)
   const side = team.side?.trim() ?? ''
   const sideStyle = side ? getSideBadgeStyle(side) : null
   const rowDirection = mirror ? 'flex-row-reverse' : 'flex-row'
@@ -232,10 +240,11 @@ function ValorantTeamPanel({ team, seriesFormat, mirror }: ValorantTeamPanelProp
           <TeamBadgeLogo team={team} sizeClass="h-[4.4cqw] w-[4.4cqw]" />
           <span
             className={cn(
-              'min-w-0 flex-1 truncate font-black uppercase leading-none tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]',
+              'hud-font-display min-w-0 flex-1 font-black uppercase text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]',
+              TEAM_NAME_CLASS,
               mirror ? 'text-right' : 'text-left'
             )}
-            style={{ fontSize: FONT.team }}
+            style={{ fontSize: scaledTeamFontSize(team.name, 4.0, textScale) }}
             title={team.name}
           >
             {team.name}
@@ -272,10 +281,10 @@ function ValorantTeamPanel({ team, seriesFormat, mirror }: ValorantTeamPanelProp
             )}
           >
             <span
-              className="font-black leading-[0.88] tabular-nums tracking-tighter text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]"
-              style={{ fontSize: FONT.score }}
+              className="hud-font-display font-black leading-[0.88] tabular-nums tracking-tighter text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]"
+              style={{ fontSize: scaledScoreFontSize(scoreValue, 8.4, textScale) }}
             >
-              {safeScore(team.score)}
+              {scoreValue}
             </span>
             <span
               className="mt-[0.45cqw] h-[0.3cqw] w-full min-w-[4cqw] rounded-full"
@@ -322,7 +331,7 @@ function ValorantCenterBlock({ state }: { state: HudTemplateProps['state'] }) {
       )}
 
       <span
-        className="font-black leading-none tabular-nums tracking-[0.06em] text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
+        className="hud-font-display font-black leading-none tabular-nums tracking-[0.06em] text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]"
         style={{ fontSize: FONT.clock }}
       >
         {formatClock(state.clockSeconds)}
@@ -586,6 +595,7 @@ export default function ValorantHud({
   onRoundClick,
   selectedRoundNumber = null
 }: HudTemplateProps) {
+  const textScale = getHudTextScale(state.extra)
   const mapImage = findValorantMapImage(state.currentMap)
   const [mapImageFailed, setMapImageFailed] = useState(false)
 
@@ -596,6 +606,8 @@ export default function ValorantHud({
   return (
     <StageFrame
       compact={compact}
+      templateId={state.templateId}
+      extra={state.extra}
       className="bg-[#0a1019]"
       background={
         <ValorantBackground
@@ -616,8 +628,12 @@ export default function ValorantHud({
 
         <div className="min-w-0 flex-1">
           <p
-            className="truncate font-black uppercase leading-tight tracking-[0.06em] text-white"
-            style={{ fontSize: FONT.title }}
+            className={cn(
+              'hud-font-display font-black uppercase tracking-[0.06em] text-white',
+              TITLE_TEXT_CLASS
+            )}
+            style={{ fontSize: scaledTitleFontSize(state.tournamentName, 2.1, textScale) }}
+            title={state.tournamentName}
           >
             {state.tournamentName}
           </p>
@@ -655,9 +671,19 @@ export default function ValorantHud({
           className="grid w-full items-center gap-[1.6cqw]"
           style={{ gridTemplateColumns: 'minmax(0,1fr) auto minmax(0,1fr)' }}
         >
-          <ValorantTeamPanel team={state.teamA} seriesFormat={state.seriesFormat} mirror={false} />
+          <ValorantTeamPanel
+            team={state.teamA}
+            seriesFormat={state.seriesFormat}
+            mirror={false}
+            textScale={textScale}
+          />
           <ValorantCenterBlock state={state} />
-          <ValorantTeamPanel team={state.teamB} seriesFormat={state.seriesFormat} mirror />
+          <ValorantTeamPanel
+            team={state.teamB}
+            seriesFormat={state.seriesFormat}
+            mirror
+            textScale={textScale}
+          />
         </div>
       </main>
 

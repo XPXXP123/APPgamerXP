@@ -51,10 +51,17 @@ afterEach(() => {
 })
 
 describe('reduceHudState', () => {
-  it('SET_TEMPLATE aplica os defaults dos 8 templates', () => {
+  it('SET_TEMPLATE aplica os defaults dos 12 templates', () => {
     const base = createDefaultHudState(BASE_NOW)
     const templates = Object.keys(TEMPLATE_DEFAULTS) as GameTemplateId[]
-    expect(templates).toHaveLength(8)
+    expect(templates).toHaveLength(12)
+    expect(templates).toEqual(
+      expect.arrayContaining(['ow2', 'marvel-rivals', 'fortnite', 'brawlhalla'])
+    )
+    expect(TEMPLATE_DEFAULTS.ow2.clockSeconds).toBe(240)
+    expect(TEMPLATE_DEFAULTS['marvel-rivals'].clockSeconds).toBe(240)
+    expect(TEMPLATE_DEFAULTS.fortnite.clockSeconds).toBe(0)
+    expect(TEMPLATE_DEFAULTS.brawlhalla.clockSeconds).toBe(480)
 
     for (const templateId of templates) {
       const def = TEMPLATE_DEFAULTS[templateId]
@@ -877,5 +884,272 @@ describe('HudStore', () => {
 
     expect(loaded.extra).toEqual({ lolDragonsA: ['infernal', 'ocean'], lolBaronTeam: 'A' })
     expect(store.getState().extra).toEqual({ lolDragonsA: ['infernal', 'ocean'], lolBaronTeam: 'A' })
+  })
+
+  it('SET_TEMPLATE limpa extra preservando hudTextScale e removendo hudFontPreset/hudCustomFont', async () => {
+    const database = await openDb()
+    const store = makeStore(database)
+
+    // Sem hudTextScale: extra zera completamente, removendo fonte preset e customizada.
+    store.dispatch({ type: 'SET_TEMPLATE', templateId: 'lol' })
+    store.dispatch({
+      type: 'UPDATE_MATCH',
+      extra: { hudFontPreset: 'orbitron', hudCustomFont: 'Impact', lolBaronTeam: 'A' }
+    })
+    const clearedAll = store.dispatch({ type: 'SET_TEMPLATE', templateId: 'ow2' })
+    expect(clearedAll.extra).toEqual({})
+
+    // Com hudTextScale: preserva apenas hudTextScale e limpa fontes/telemetria do jogo anterior.
+    store.dispatch({
+      type: 'UPDATE_MATCH',
+      extra: {
+        hudTextScale: 120,
+        hudFontPreset: 'orbitron',
+        hudCustomFont: 'Impact',
+        ow2ProgressA: '75m'
+      }
+    })
+    const keptScale = store.dispatch({ type: 'SET_TEMPLATE', templateId: 'marvel-rivals' })
+    expect(keptScale.extra).toEqual({ hudTextScale: 120 })
+  })
+
+  it('RESET_MATCH preserva tipografia e reseta corretamente Fortnite e Brawlhalla', async () => {
+    const database = await openDb()
+    const store = makeStore(database)
+
+    // Template geral (OW2): preserva tipografia e remove estado da partida.
+    store.dispatch({ type: 'SET_TEMPLATE', templateId: 'ow2' })
+    store.dispatch({
+      type: 'UPDATE_MATCH',
+      extra: {
+        hudFontPreset: 'orbitron',
+        hudCustomFont: 'Rajdhani',
+        hudTextScale: 115,
+        ow2ProgressA: '88m'
+      }
+    })
+    expect(store.dispatch({ type: 'RESET_MATCH' }).extra).toEqual({
+      hudFontPreset: 'orbitron',
+      hudCustomFont: 'Rajdhani',
+      hudTextScale: 115
+    })
+
+    // Fortnite: preserva tipografia, modo/tamanho/partida e nomes; reseta stats de players e counters.
+    store.dispatch({ type: 'SET_TEMPLATE', templateId: 'fortnite' })
+    store.dispatch({
+      type: 'UPDATE_MATCH',
+      extra: {
+        hudFontPreset: 'lilita-one',
+        hudCustomFont: 'Burbank',
+        hudTextScale: 110,
+        fnSquadMode: 'versus',
+        fnSquadSize: 2,
+        fnMatchNumber: 3,
+        fnPlayersA: [
+          { name: 'Ninja', kills: 7, assists: 2, alive: false },
+          { name: 'Bugha', kills: 5, assists: 4, alive: true }
+        ],
+        fnPlayersB: [{ name: 'RivalX', kills: 3, assists: 1, alive: false }],
+        fnPlacementA: 2,
+        fnPlacementB: 4,
+        fnPointsA: 45,
+        fnPointsB: 30,
+        fnStormPhase: 5,
+        fnAliveRemaining: 12,
+        transientKey: 'drop'
+      }
+    })
+    const resetFortnite = store.dispatch({ type: 'RESET_MATCH' })
+    expect(resetFortnite.extra).toEqual({
+      hudFontPreset: 'lilita-one',
+      hudCustomFont: 'Burbank',
+      hudTextScale: 110,
+      fnSquadMode: 'versus',
+      fnSquadSize: 2,
+      fnMatchNumber: 3,
+      fnPlayersA: [
+        { name: 'Ninja', kills: 0, assists: 0, alive: true },
+        { name: 'Bugha', kills: 0, assists: 0, alive: true }
+      ],
+      fnPlayersB: [{ name: 'RivalX', kills: 0, assists: 0, alive: true }],
+      fnPlacementA: 0,
+      fnPlacementB: 0,
+      fnPointsA: 0,
+      fnPointsB: 0,
+      fnStormPhase: 1,
+      fnAliveRemaining: 100
+    })
+
+    // Brawlhalla: preserva tipografia e metadados, reseta stocks para bhMaxStocks com clamp [1, 6].
+    store.dispatch({ type: 'SET_TEMPLATE', templateId: 'brawlhalla' })
+    store.dispatch({
+      type: 'UPDATE_MATCH',
+      extra: {
+        hudFontPreset: 'bungee',
+        hudCustomFont: 'Chakra Petch',
+        hudTextScale: 95,
+        bhMode: '1v1',
+        bhBracket: 'GRAND FINALS',
+        bhLegendA: 'Mordex',
+        bhLegendB: 'Bodvar',
+        bhMaxStocks: 4,
+        bhStocksA: 1,
+        bhStocksB: 2,
+        bhDamageA: 140
+      }
+    })
+    expect(store.dispatch({ type: 'RESET_MATCH' }).extra).toEqual({
+      hudFontPreset: 'bungee',
+      hudCustomFont: 'Chakra Petch',
+      hudTextScale: 95,
+      bhMode: '1v1',
+      bhBracket: 'GRAND FINALS',
+      bhLegendA: 'Mordex',
+      bhLegendB: 'Bodvar',
+      bhMaxStocks: 4,
+      bhStocksA: 4,
+      bhStocksB: 4
+    })
+
+    store.dispatch({ type: 'UPDATE_MATCH', extra: { bhMaxStocks: 99, bhStocksA: 1, bhStocksB: 1 } })
+    const clampedHigh = store.dispatch({ type: 'RESET_MATCH' })
+    expect(clampedHigh.extra.bhMaxStocks).toBe(6)
+    expect(clampedHigh.extra.bhStocksA).toBe(6)
+    expect(clampedHigh.extra.bhStocksB).toBe(6)
+
+    store.dispatch({ type: 'UPDATE_MATCH', extra: { bhMaxStocks: 0, bhStocksA: 3, bhStocksB: 3 } })
+    const clampedLow = store.dispatch({ type: 'RESET_MATCH' })
+    expect(clampedLow.extra.bhMaxStocks).toBe(1)
+    expect(clampedLow.extra.bhStocksA).toBe(1)
+    expect(clampedLow.extra.bhStocksB).toBe(1)
+  })
+
+  it('RESET_MATCH restaura clockSeconds a partir de TEMPLATE_DEFAULTS', async () => {
+    const database = await openDb()
+    const store = makeStore(database)
+    const expectations: Array<[GameTemplateId, number]> = [
+      ['ow2', 240],
+      ['marvel-rivals', 240],
+      ['brawlhalla', 480],
+      ['rocket-league', 300],
+      ['fortnite', 0]
+    ]
+
+    for (const [templateId, expectedClock] of expectations) {
+      store.dispatch({ type: 'SET_TEMPLATE', templateId })
+      store.dispatch({ type: 'UPDATE_MATCH', clockSeconds: 77, clockRunning: true })
+      const reset = store.dispatch({ type: 'RESET_MATCH' })
+      expect(reset.clockSeconds).toBe(expectedClock)
+      expect(reset.clockRunning).toBe(false)
+    }
+  })
+
+  it('sanitiza valores numéricos em UPDATE_TEAMS, UPDATE_MATCH e ADJUST_SCORE', async () => {
+    const database = await openDb()
+    const store = makeStore(database)
+
+    store.dispatch({
+      type: 'UPDATE_TEAMS',
+      teamA: { score: 5, seriesScore: 2 },
+      teamB: { score: 3, seriesScore: 1 }
+    })
+    store.dispatch({ type: 'UPDATE_MATCH', clockSeconds: 120 })
+
+    // NaN e Infinity mantêm o valor inteiro anterior.
+    store.dispatch({
+      type: 'UPDATE_TEAMS',
+      teamA: { score: Number.NaN, seriesScore: Number.POSITIVE_INFINITY }
+    })
+    expect(store.getState().teamA.score).toBe(5)
+    expect(store.getState().teamA.seriesScore).toBe(2)
+
+    // Negativos são travados em zero.
+    store.dispatch({
+      type: 'UPDATE_TEAMS',
+      teamA: { score: -7, seriesScore: -3 }
+    })
+    expect(store.getState().teamA.score).toBe(0)
+    expect(store.getState().teamA.seriesScore).toBe(0)
+
+    // Floats são arredondados para baixo.
+    store.dispatch({
+      type: 'UPDATE_TEAMS',
+      teamA: { score: 3.9, seriesScore: 2.7 }
+    })
+    expect(store.getState().teamA.score).toBe(3)
+    expect(store.getState().teamA.seriesScore).toBe(2)
+
+    // UPDATE_MATCH clockSeconds.
+    store.dispatch({ type: 'UPDATE_MATCH', clockSeconds: Number.NaN })
+    expect(store.getState().clockSeconds).toBe(120)
+    store.dispatch({ type: 'UPDATE_MATCH', clockSeconds: Number.POSITIVE_INFINITY })
+    expect(store.getState().clockSeconds).toBe(120)
+    store.dispatch({ type: 'UPDATE_MATCH', clockSeconds: -42 })
+    expect(store.getState().clockSeconds).toBe(0)
+    store.dispatch({ type: 'UPDATE_MATCH', clockSeconds: 89.8 })
+    expect(store.getState().clockSeconds).toBe(89)
+
+    // ADJUST_SCORE com delta NaN ou Infinity é no-op para score e seriesScore.
+    const beforeAdjust = store.getState()
+    expect(store.dispatch({ type: 'ADJUST_SCORE', team: 'A', delta: Number.NaN })).toBe(beforeAdjust)
+    expect(
+      store.dispatch({
+        type: 'ADJUST_SCORE',
+        team: 'A',
+        delta: Number.POSITIVE_INFINITY,
+        target: 'seriesScore'
+      })
+    ).toBe(beforeAdjust)
+    expect(Number.isNaN(store.getState().teamA.score)).toBe(false)
+    expect(Number.isNaN(store.getState().teamA.seriesScore)).toBe(false)
+    expect(store.getState().teamA.score).toBe(3)
+    expect(store.getState().teamA.seriesScore).toBe(2)
+  })
+
+  it('LOAD_STATE clona profundamente objetos de jogadores do Fortnite dentro de extra', async () => {
+    const database = await openDb()
+    const store = makeStore(database)
+    const playersA = [{ name: 'Alpha', kills: 4, assists: 1, alive: true }]
+    const playersB = [{ name: 'Beta', kills: 2, assists: 3, alive: false }]
+    const snapshot = createDefaultHudState(BASE_NOW)
+    snapshot.templateId = 'fortnite'
+    snapshot.extra = { fnPlayersA: playersA, fnPlayersB: playersB }
+
+    const loaded = store.dispatch({ type: 'LOAD_STATE', state: snapshot })
+
+    playersA[0].name = 'Mutated Alpha'
+    playersA[0].kills = 99
+    playersA[0].alive = false
+    playersA.push({ name: 'Extra', kills: 1, assists: 0, alive: true })
+    playersB[0].name = 'Mutated Beta'
+    playersB[0].kills = 50
+    playersB[0].alive = true
+
+    const expectedExtra = {
+      fnPlayersA: [{ name: 'Alpha', kills: 4, assists: 1, alive: true }],
+      fnPlayersB: [{ name: 'Beta', kills: 2, assists: 3, alive: false }]
+    }
+    expect(loaded.extra).toEqual(expectedExtra)
+    expect(store.getState().extra).toEqual(expectedExtra)
+  })
+
+  it('tickClock faz contagem regressiva e para em 0 para ow2, marvel-rivals e brawlhalla', async () => {
+    const database = await openDb()
+    const store = makeStore(database)
+
+    for (const templateId of ['ow2', 'marvel-rivals', 'brawlhalla'] as const) {
+      store.dispatch({ type: 'SET_TEMPLATE', templateId })
+      store.dispatch({ type: 'UPDATE_MATCH', clockSeconds: 2, clockRunning: true })
+
+      const t1 = store.tickClock()
+      expect(t1?.clockSeconds).toBe(1)
+      expect(t1?.clockRunning).toBe(true)
+      expect(t1?.isOvertime).toBe(false)
+
+      const t2 = store.tickClock()
+      expect(t2?.clockSeconds).toBe(0)
+      expect(t2?.clockRunning).toBe(false)
+      expect(t2?.isOvertime).toBe(false)
+    }
   })
 })

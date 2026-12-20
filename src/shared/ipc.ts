@@ -3,11 +3,14 @@ import type {
   AckAlertInput,
   AlertQueueItem,
   AppHealthInfo,
+  ChangeStationInput,
   ClientSession,
+  CreateBatchSessionInput,
   CreateIncidentInput,
   CreateSessionInput,
   CreateStationInput,
   DisplayInfo,
+  ExtendGroupInput,
   ExtendSessionInput,
   HudAction,
   HudPreset,
@@ -31,8 +34,12 @@ export const IPC_CHANNELS = {
   STATIONS_DELETE: 'stations:delete',
   SESSIONS_LIST: 'sessions:list',
   SESSIONS_CREATE: 'sessions:create',
+  SESSIONS_CREATE_BATCH: 'sessions:createBatch',
   SESSIONS_EXTEND: 'sessions:extend',
+  SESSIONS_EXTEND_GROUP: 'sessions:extendGroup',
   SESSIONS_FINISH: 'sessions:finish',
+  SESSIONS_FINISH_GROUP: 'sessions:finishGroup',
+  SESSIONS_CHANGE_STATION: 'sessions:changeStation',
   SESSIONS_INCIDENT: 'sessions:incident',
   ALERTS_LIST: 'alerts:list',
   ALERTS_ACK: 'alerts:ack',
@@ -78,8 +85,12 @@ export interface GamerXpApi {
   // Sessões
   listSessions(includeFinished?: boolean): Promise<ClientSession[]>
   createSession(input: CreateSessionInput): Promise<ClientSession>
+  createBatchSession(input: CreateBatchSessionInput): Promise<ClientSession[]>
   extendSession(input: ExtendSessionInput): Promise<ClientSession>
+  extendSessionGroup(input: ExtendGroupInput): Promise<ClientSession[]>
   finishSession(sessionId: string): Promise<ClientSession>
+  finishSessionGroup(groupId: string): Promise<ClientSession[]>
+  changeSessionStation(input: ChangeStationInput): Promise<ClientSession>
   applyIncident(input: CreateIncidentInput): Promise<{ session: ClientSession; incident: IncidentLog }>
 
   // Alertas

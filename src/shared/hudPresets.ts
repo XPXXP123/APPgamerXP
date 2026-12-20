@@ -62,6 +62,62 @@ export const R6_MAPS: ReadonlyArray<string> = [
   'Lair'
 ]
 
+export const OW2_MAPS: ReadonlyArray<string> = [
+  "King's Row",
+  'Lijiang Tower',
+  'Ilios',
+  'Nepal',
+  'Oasis',
+  'Busan',
+  'Dorado',
+  'Route 66',
+  'Watchpoint: Gibraltar',
+  'Hollywood',
+  'Eichenwalde',
+  'Numbani',
+  'Midtown',
+  'Colosseo',
+  'Esperança',
+  'Samoa'
+]
+
+export const MARVEL_RIVALS_MAPS: ReadonlyArray<string> = [
+  'Tokyo 2099: Shin-Shibuya',
+  'Tokyo 2099: Spider-Islands',
+  'Yggsgard: Yggdrasill Path',
+  'Yggsgard: Royal Palace',
+  'Klyntar: Symbiotic Surface',
+  "Wakanda: Birnin T'Challa",
+  'Wakanda: Hall of Djalia',
+  'Midtown',
+  'Hydra Charteris Base',
+  'Krakoa',
+  'Central Park'
+]
+
+export const FORTNITE_MAPS: ReadonlyArray<string> = [
+  'Ilha Battle Royale',
+  'Zero Build',
+  'Reload Oasis',
+  'Reload Venture',
+  'OG Chapter 1',
+  'Creative Box Fight',
+  'Creative Zone Wars'
+]
+
+export const BRAWLHALLA_MAPS: ReadonlyArray<string> = [
+  'Small Brawlhaven',
+  'Small Mammoth Fortress',
+  'Shipwreck Falls',
+  "Demon Island",
+  'Crystal Temple',
+  'Miami Dome',
+  'Small Enigma',
+  'Small Fangwild',
+  'Fortress of Lions',
+  'Small Great Hall'
+]
+
 // ---------------------------------------------------------------------------
 // Helpers defensivos internos
 // ---------------------------------------------------------------------------
@@ -272,6 +328,213 @@ export function readGenericExtra(
     counterLabel: typeof src.genericCounterLabel === 'string' ? src.genericCounterLabel : 'RODADA',
     counterValue: readNonNegativeInt(src.genericCounterValue, 1),
     showClock: typeof src.genericShowClock === 'boolean' ? src.genericShowClock : true
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Overwatch 2 (OWCS)
+// ---------------------------------------------------------------------------
+
+export const OW2_MODES = ['CONTROL', 'ESCORT', 'HYBRID', 'PUSH', 'FLASHPOINT', 'CLASH'] as const
+export type Ow2Mode = (typeof OW2_MODES)[number]
+const OW2_MODE_SET: ReadonlySet<string> = new Set(OW2_MODES)
+
+export interface Ow2Extra {
+  mode: Ow2Mode
+  progressA: string
+  progressB: string
+  checkpointsA: number
+  checkpointsB: number
+}
+
+export function readOw2Extra(
+  extra: Record<string, unknown> | null | undefined = {}
+): Ow2Extra {
+  const src = safeRecord(extra)
+  const rawMode = src.ow2Mode
+  return {
+    mode:
+      typeof rawMode === 'string' && OW2_MODE_SET.has(rawMode)
+        ? (rawMode as Ow2Mode)
+        : 'HYBRID',
+    progressA: typeof src.ow2ProgressA === 'string' ? src.ow2ProgressA : '0m',
+    progressB: typeof src.ow2ProgressB === 'string' ? src.ow2ProgressB : '0m',
+    checkpointsA: readNonNegativeInt(src.ow2CheckpointsA, 0),
+    checkpointsB: readNonNegativeInt(src.ow2CheckpointsB, 0)
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Marvel Rivals (MRC)
+// ---------------------------------------------------------------------------
+
+export const MR_MODES = ['CONVOY', 'DOMINATION', 'CONVERGENCE'] as const
+export type MarvelRivalsMode = (typeof MR_MODES)[number]
+const MR_MODE_SET: ReadonlySet<string> = new Set(MR_MODES)
+
+export interface MarvelRivalsExtra {
+  mode: MarvelRivalsMode
+  progressA: string
+  progressB: string
+  checkpointsA: number
+  checkpointsB: number
+  bansA: string[]
+  bansB: string[]
+}
+
+function readBanList(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .filter((entry): entry is string => typeof entry === 'string')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+    .slice(0, 4)
+}
+
+export function readMarvelRivalsExtra(
+  extra: Record<string, unknown> | null | undefined = {}
+): MarvelRivalsExtra {
+  const src = safeRecord(extra)
+  const rawMode = src.mrMode
+  return {
+    mode:
+      typeof rawMode === 'string' && MR_MODE_SET.has(rawMode)
+        ? (rawMode as MarvelRivalsMode)
+        : 'CONVOY',
+    progressA: typeof src.mrProgressA === 'string' ? src.mrProgressA : '0%',
+    progressB: typeof src.mrProgressB === 'string' ? src.mrProgressB : '0%',
+    checkpointsA: readNonNegativeInt(src.mrCheckpointsA, 0),
+    checkpointsB: readNonNegativeInt(src.mrCheckpointsB, 0),
+    bansA: readBanList(src.mrBansA),
+    bansB: readBanList(src.mrBansB)
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Fortnite (FNCS — 1 ou 2 esquadrões com kills & assistências individuais)
+// ---------------------------------------------------------------------------
+
+export type FortniteSquadMode = 'single' | 'versus'
+
+export interface FortnitePlayer {
+  name: string
+  kills: number
+  assists: number
+  alive: boolean
+}
+
+export const DEFAULT_FORTNITE_PLAYERS_A: ReadonlyArray<FortnitePlayer> = [
+  { name: 'Player 1', kills: 0, assists: 0, alive: true },
+  { name: 'Player 2', kills: 0, assists: 0, alive: true },
+  { name: 'Player 3', kills: 0, assists: 0, alive: true },
+  { name: 'Player 4', kills: 0, assists: 0, alive: true }
+]
+
+export const DEFAULT_FORTNITE_PLAYERS_B: ReadonlyArray<FortnitePlayer> = [
+  { name: 'Rival 1', kills: 0, assists: 0, alive: true },
+  { name: 'Rival 2', kills: 0, assists: 0, alive: true },
+  { name: 'Rival 3', kills: 0, assists: 0, alive: true },
+  { name: 'Rival 4', kills: 0, assists: 0, alive: true }
+]
+
+export interface FortniteExtra {
+  squadMode: FortniteSquadMode
+  squadSize: 1 | 2 | 3 | 4
+  matchNumber: number
+  stormPhase: number
+  aliveRemaining: number
+  placementA: number
+  placementB: number
+  pointsA: number
+  pointsB: number
+  playersA: FortnitePlayer[]
+  playersB: FortnitePlayer[]
+}
+
+function readFortnitePlayers(
+  raw: unknown,
+  fallback: ReadonlyArray<FortnitePlayer>,
+  targetSize: number
+): FortnitePlayer[] {
+  const source = Array.isArray(raw) ? raw : []
+  const result: FortnitePlayer[] = []
+  for (let i = 0; i < targetSize; i++) {
+    const entry = source[i]
+    const def = fallback[i] ?? { name: `Player ${i + 1}`, kills: 0, assists: 0, alive: true }
+    if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+      const rec = entry as Record<string, unknown>
+      result.push({
+        name: typeof rec.name === 'string' && rec.name.trim().length > 0 ? rec.name : def.name,
+        kills: readNonNegativeInt(rec.kills, 0),
+        assists: readNonNegativeInt(rec.assists, 0),
+        alive: typeof rec.alive === 'boolean' ? rec.alive : true
+      })
+    } else {
+      result.push({ ...def })
+    }
+  }
+  return result
+}
+
+export function readFortniteExtra(
+  extra: Record<string, unknown> | null | undefined = {}
+): FortniteExtra {
+  const src = safeRecord(extra)
+  const squadMode: FortniteSquadMode = src.fnSquadMode === 'versus' ? 'versus' : 'single'
+  const rawSize = readNonNegativeInt(src.fnSquadSize, 4)
+  const squadSize = (rawSize >= 1 && rawSize <= 4 ? rawSize : 4) as 1 | 2 | 3 | 4
+  return {
+    squadMode,
+    squadSize,
+    matchNumber: Math.max(1, readNonNegativeInt(src.fnMatchNumber, 1)),
+    stormPhase: readNonNegativeInt(src.fnStormPhase, 1),
+    aliveRemaining: Math.min(100, readNonNegativeInt(src.fnAliveRemaining, 100)),
+    placementA: Math.min(100, Math.max(0, readNonNegativeInt(src.fnPlacementA, 0))),
+    placementB: Math.min(100, Math.max(0, readNonNegativeInt(src.fnPlacementB, 0))),
+    pointsA: readNonNegativeInt(src.fnPointsA, 0),
+    pointsB: readNonNegativeInt(src.fnPointsB, 0),
+    playersA: readFortnitePlayers(src.fnPlayersA, DEFAULT_FORTNITE_PLAYERS_A, squadSize),
+    playersB: readFortnitePlayers(src.fnPlayersB, DEFAULT_FORTNITE_PLAYERS_B, squadSize)
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Brawlhalla (BCX)
+// ---------------------------------------------------------------------------
+
+export const BRAWLHALLA_BRACKETS = ['WINNERS', 'LOSERS', 'GRAND FINALS', 'POOLS'] as const
+export type BrawlhallaBracket = (typeof BRAWLHALLA_BRACKETS)[number]
+const BRAWLHALLA_BRACKET_SET: ReadonlySet<string> = new Set(BRAWLHALLA_BRACKETS)
+
+export type BrawlhallaMode = '1v1' | '2v2'
+
+export interface BrawlhallaExtra {
+  mode: BrawlhallaMode
+  bracket: BrawlhallaBracket
+  maxStocks: number
+  stocksA: number
+  stocksB: number
+  legendA: string
+  legendB: string
+}
+
+export function readBrawlhallaExtra(
+  extra: Record<string, unknown> | null | undefined = {}
+): BrawlhallaExtra {
+  const src = safeRecord(extra)
+  const rawBracket = src.bhBracket
+  const maxStocks = Math.min(6, Math.max(1, readNonNegativeInt(src.bhMaxStocks, 3)))
+  return {
+    mode: src.bhMode === '2v2' ? '2v2' : '1v1',
+    bracket:
+      typeof rawBracket === 'string' && BRAWLHALLA_BRACKET_SET.has(rawBracket)
+        ? (rawBracket as BrawlhallaBracket)
+        : 'WINNERS',
+    maxStocks,
+    stocksA: Math.min(6, readNonNegativeInt(src.bhStocksA, maxStocks)),
+    stocksB: Math.min(6, readNonNegativeInt(src.bhStocksB, maxStocks)),
+    legendA: typeof src.bhLegendA === 'string' ? src.bhLegendA : 'Bodvar',
+    legendB: typeof src.bhLegendB === 'string' ? src.bhLegendB : 'Val'
   }
 }
 
@@ -572,6 +835,188 @@ export const BUILT_IN_PRESETS: ReadonlyArray<BuiltInHudPreset> = [
         fightingRoundsB: 0,
         fightingLastFinish: null,
         fightingLastWinner: null
+      },
+      updatedAt: 0
+    }
+  },
+  {
+    id: 'builtin-ow2',
+    name: 'Overwatch 2 — OWCS',
+    description: 'Layout OWCS com modos Control/Escort/Hybrid/Push, progresso e checkpoints.',
+    templateId: 'ow2',
+    state: {
+      templateId: 'ow2',
+      tournamentName: 'Corujão GamerXP',
+      seriesFormat: 'BO5',
+      currentMap: "King's Row",
+      teamA: {
+        name: 'Team A',
+        tag: 'TMA',
+        color: '#f99e1a',
+        logoUrl: null,
+        score: 0,
+        seriesScore: 0,
+        side: 'ATK'
+      },
+      teamB: {
+        name: 'Team B',
+        tag: 'TMB',
+        color: '#38bdf8',
+        logoUrl: null,
+        score: 0,
+        seriesScore: 0,
+        side: 'DEF'
+      },
+      rounds: [],
+      currentRound: 1,
+      isOvertime: false,
+      clockSeconds: 240,
+      clockRunning: false,
+      extra: {
+        ow2Mode: 'HYBRID',
+        ow2ProgressA: '0m',
+        ow2ProgressB: '0m',
+        ow2CheckpointsA: 0,
+        ow2CheckpointsB: 0
+      },
+      updatedAt: 0
+    }
+  },
+  {
+    id: 'builtin-marvel-rivals',
+    name: 'Marvel Rivals — MRC',
+    description: 'Layout MRC comic-cyber com Convoy/Domination/Convergence e hero bans.',
+    templateId: 'marvel-rivals',
+    state: {
+      templateId: 'marvel-rivals',
+      tournamentName: 'Corujão GamerXP',
+      seriesFormat: 'BO3',
+      currentMap: 'Tokyo 2099: Shin-Shibuya',
+      teamA: {
+        name: 'Vanguard Squad',
+        tag: 'VGD',
+        color: '#facc15',
+        logoUrl: null,
+        score: 0,
+        seriesScore: 0,
+        side: 'ATK'
+      },
+      teamB: {
+        name: 'Sentinel Force',
+        tag: 'SNT',
+        color: '#22d3ee',
+        logoUrl: null,
+        score: 0,
+        seriesScore: 0,
+        side: 'DEF'
+      },
+      rounds: [],
+      currentRound: 1,
+      isOvertime: false,
+      clockSeconds: 240,
+      clockRunning: false,
+      extra: {
+        mrMode: 'CONVOY',
+        mrProgressA: '0%',
+        mrProgressB: '0%',
+        mrCheckpointsA: 0,
+        mrCheckpointsB: 0,
+        mrBansA: [],
+        mrBansB: []
+      },
+      updatedAt: 0
+    }
+  },
+  {
+    id: 'builtin-fortnite',
+    name: 'Fortnite — FNCS (2 Esquadrões)',
+    description: 'Placar exclusivo para 1 ou 2 esquadrões com kills, assistências e status vivo/elim.',
+    templateId: 'fortnite',
+    state: {
+      templateId: 'fortnite',
+      tournamentName: 'Corujão FNCS GamerXP',
+      seriesFormat: 'BO3',
+      currentMap: 'Ilha Battle Royale',
+      teamA: {
+        name: 'Esquadrão Alpha',
+        tag: 'ALP',
+        color: '#38bdf8',
+        logoUrl: null,
+        score: 0,
+        seriesScore: 0,
+        side: 'SQ1'
+      },
+      teamB: {
+        name: 'Esquadrão Omega',
+        tag: 'OMG',
+        color: '#a855f7',
+        logoUrl: null,
+        score: 0,
+        seriesScore: 0,
+        side: 'SQ2'
+      },
+      rounds: [],
+      currentRound: 1,
+      isOvertime: false,
+      clockSeconds: 0,
+      clockRunning: false,
+      extra: {
+        fnSquadMode: 'versus',
+        fnSquadSize: 4,
+        fnMatchNumber: 1,
+        fnStormPhase: 1,
+        fnAliveRemaining: 100,
+        fnPlacementA: 0,
+        fnPlacementB: 0,
+        fnPointsA: 0,
+        fnPointsB: 0,
+        fnPlayersA: DEFAULT_FORTNITE_PLAYERS_A.map((p) => ({ ...p })),
+        fnPlayersB: DEFAULT_FORTNITE_PLAYERS_B.map((p) => ({ ...p }))
+      },
+      updatedAt: 0
+    }
+  },
+  {
+    id: 'builtin-brawlhalla',
+    name: 'Brawlhalla — BCX',
+    description: 'Layout BCX 1v1/2v2 com stocks visuais, Legends, mapa e chaveamento.',
+    templateId: 'brawlhalla',
+    state: {
+      templateId: 'brawlhalla',
+      tournamentName: 'Corujão GamerXP',
+      seriesFormat: 'BO5',
+      currentMap: 'Small Brawlhaven',
+      teamA: {
+        name: 'Player 1',
+        tag: 'P1',
+        color: '#facc15',
+        logoUrl: null,
+        score: 0,
+        seriesScore: 0,
+        side: 'P1'
+      },
+      teamB: {
+        name: 'Player 2',
+        tag: 'P2',
+        color: '#f43f5e',
+        logoUrl: null,
+        score: 0,
+        seriesScore: 0,
+        side: 'P2'
+      },
+      rounds: [],
+      currentRound: 1,
+      isOvertime: false,
+      clockSeconds: 480,
+      clockRunning: false,
+      extra: {
+        bhMode: '1v1',
+        bhBracket: 'WINNERS',
+        bhMaxStocks: 3,
+        bhStocksA: 3,
+        bhStocksB: 3,
+        bhLegendA: 'Bodvar',
+        bhLegendB: 'Val'
       },
       updatedAt: 0
     }

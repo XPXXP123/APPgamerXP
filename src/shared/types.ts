@@ -45,13 +45,34 @@ export interface ClientSession {
   pausedRemainingMs: number | null
   status: SessionStatus
   notes: string | null
+  groupId?: string | null
 }
 
 export interface CreateSessionInput {
   customerName: string
   stationId: string
   durationMs: number
+  startedAt?: number
+  groupId?: string | null
   notes?: string | null
+}
+
+export interface CreateBatchSessionInput {
+  customerName: string
+  stationIds: string[]
+  durationMs: number
+  startedAt?: number
+  notes?: string | null
+}
+
+export interface ChangeStationInput {
+  sessionId: string
+  newStationId: string
+}
+
+export interface ExtendGroupInput {
+  groupId: string
+  addMs: number
 }
 
 export interface ExtendSessionInput {
@@ -121,6 +142,10 @@ export type GameTemplateId =
   | 'r6'
   | 'eafc'
   | 'fighting'
+  | 'ow2'
+  | 'marvel-rivals'
+  | 'fortnite'
+  | 'brawlhalla'
   | 'generic'
 
 export type ValorantRoundWinType =

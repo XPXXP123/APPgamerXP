@@ -470,4 +470,108 @@ describe('Integração GamerXP (DB + TimerEngine + HudStore + TeamLogoStore)', (
     expect(logoStore.listLogos()).toEqual([])
     expect(fs.existsSync(path.join(logosDir, imported.fileName))).toBe(false)
   })
+
+  it('executa fluxo ponta a ponta de Corujão multi-PC (criar, estender, trocar estação sem incidente e finalizar)', async () => {
+    const dbPath = path.join(tmpDir, 'gamerxp.sqlite')
+    db = await GamerXpDatabase.open({ dbPath })
+    const timer = createEngine(db)
+
+    const stations = db.listStations()
+    const pc1 = stations.find((station) => station.name === 'PC-01')!
+    const pc2 = stations.find((station) => station.name === 'PC-02')!
+    const pc3 = stations.find((station) => station.name === 'PC-03')!
+    const pc4 = stations.find((station) => station.name === 'PC-04')!
+
+    const HOUR = 60 * MINUTE
+    const retroactiveStart = BASE_NOW - 30 * MINUTE
+    const durationMs = 8 * HOUR
+    const groupId = 'corujao-multi-pc-1'
+
+    const createdSessions = db.transaction(() =>
+      [pc1, pc2, pc3].map((station) =>
+        db!.createSession({
+          customerName: 'Squad Corujão',
+          stationId: station.id,
+          durationMs,
+          startedAt: retroactiveStart,
+          groupId
+        })
+      )
+    )
+    timer.sync()
+
+    const initialGroup = db.listSessionsByGroup(groupId)
+    expect(initialGroup).toHaveLength(3)
+    for (const session of initialGroup) {
+      expect(session.originalStartedAt).toBe(retroactiveStart)
+      expect(session.startedAt).toBe(retroactiveStart)
+      expect(session.expectedEndAt).toBe(retroactiveStart + durationMs)
+      expect(session.status).toBe('active')
+      expect(session.groupId).toBe(groupId)
+    }
+    expect(timer.getAlerts()).toEqual([])
+
+    // Estende todo o grupo em +30 min dentro de uma transação atômica.
+    const extendedEndAt = retroactiveStart + durationMs + 30 * MINUTE
+    db.transaction(() => {
+      for (const session of db!.listSessionsByGroup(groupId)) {
+        db!.updateSession({
+          ...session,
+          expectedEndAt: session.expectedEndAt + 30 * MINUTE
+        })
+      }
+    })
+    timer.sync()
+
+    const extendedGroup = db.listSessionsByGroup(groupId)
+    expect(extendedGroup).toHaveLength(3)
+    for (const session of extendedGroup) {
+      expect(session.expectedEndAt).toBe(extendedEndAt)
+      expect(session.startedAt).toBe(retroactiveStart)
+      expect(session.status).toBe('active')
+      expect(session.groupId).toBe(groupId)
+    }
+
+    // Troca direta de estação (PC-01 -> PC-04) sem gerar incidente.
+    const targetBeforeChange = db.getSession(createdSessions[0].id)!
+    const targetAfterChange = db.updateSession({
+      ...targetBeforeChange,
+      stationId: pc4.id
+    })
+    timer.sync()
+
+    expect(targetAfterChange.stationId).toBe(pc4.id)
+    expect(targetAfterChange.originalStartedAt).toBe(targetBeforeChange.originalStartedAt)
+    expect(targetAfterChange.startedAt).toBe(targetBeforeChange.startedAt)
+    expect(targetAfterChange.expectedEndAt).toBe(targetBeforeChange.expectedEndAt)
+    expect(targetAfterChange.status).toBe(targetBeforeChange.status)
+    expect(targetAfterChange.groupId).toBe(targetBeforeChange.groupId)
+
+    const openAfterSwap = db.listSessions(false)
+    expect(openAfterSwap.some((session) => session.stationId === pc1.id)).toBe(false)
+    expect(openAfterSwap.some((session) => session.stationId === pc4.id)).toBe(true)
+    expect(db.listIncidents()).toEqual([])
+
+    // Finaliza todas as 3 sessões do grupo e valida liberação de todas as estações.
+    db.transaction(() => {
+      for (const session of db!.listSessionsByGroup(groupId)) {
+        db!.updateSession({
+          ...session,
+          status: 'finished',
+          pausedRemainingMs: null
+        })
+      }
+    })
+    timer.sync()
+
+    expect(db.listSessions(false)).toEqual([])
+    const allSessions = db.listSessions(true)
+    expect(allSessions).toHaveLength(3)
+    expect(allSessions.every((session) => session.status === 'finished')).toBe(true)
+    expect(timer.getAlerts()).toEqual([])
+    expect(sessionsTicks[sessionsTicks.length - 1]?.sessions).toEqual([])
+    const occupiedIds = new Set(db.listSessions(false).map((session) => session.stationId))
+    expect(stations.every((station) => !occupiedIds.has(station.id))).toBe(true)
+    expect(db.listIncidents()).toEqual([])
+  })
 })

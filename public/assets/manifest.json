@@ -1,8 +1,28 @@
 {
-  "generatedAt": "2026-12-19T22:42:43.578Z",
-  "totalFiles": 66,
-  "totalBytes": 991591,
+  "generatedAt": "2026-12-20T03:53:21.301Z",
+  "totalFiles": 85,
+  "totalBytes": 999153,
   "files": [
+    {
+      "path": "/assets/games/brawlhalla/ko.svg",
+      "category": "game:brawlhalla",
+      "bytes": 323
+    },
+    {
+      "path": "/assets/games/brawlhalla/logo.svg",
+      "category": "game:brawlhalla",
+      "bytes": 443
+    },
+    {
+      "path": "/assets/games/brawlhalla/stock.svg",
+      "category": "game:brawlhalla",
+      "bytes": 348
+    },
+    {
+      "path": "/assets/games/brawlhalla/swords.svg",
+      "category": "game:brawlhalla",
+      "bytes": 358
+    },
     {
       "path": "/assets/games/cs2/logo.svg",
       "category": "game:cs2",
@@ -87,6 +107,31 @@
       "path": "/assets/games/fighting/round-win.svg",
       "category": "game:fighting",
       "bytes": 250
+    },
+    {
+      "path": "/assets/games/fortnite/assist.svg",
+      "category": "game:fortnite",
+      "bytes": 548
+    },
+    {
+      "path": "/assets/games/fortnite/crown.svg",
+      "category": "game:fortnite",
+      "bytes": 318
+    },
+    {
+      "path": "/assets/games/fortnite/elim.svg",
+      "category": "game:fortnite",
+      "bytes": 347
+    },
+    {
+      "path": "/assets/games/fortnite/logo.svg",
+      "category": "game:fortnite",
+      "bytes": 350
+    },
+    {
+      "path": "/assets/games/fortnite/storm.svg",
+      "category": "game:fortnite",
+      "bytes": 346
     },
     {
       "path": "/assets/games/generic/gamepad.svg",
@@ -182,6 +227,56 @@
       "path": "/assets/games/lol/voidgrubs.svg",
       "category": "game:lol",
       "bytes": 352
+    },
+    {
+      "path": "/assets/games/marvel-rivals/ban.svg",
+      "category": "game:marvel-rivals",
+      "bytes": 307
+    },
+    {
+      "path": "/assets/games/marvel-rivals/convoy.svg",
+      "category": "game:marvel-rivals",
+      "bytes": 477
+    },
+    {
+      "path": "/assets/games/marvel-rivals/domination.svg",
+      "category": "game:marvel-rivals",
+      "bytes": 312
+    },
+    {
+      "path": "/assets/games/marvel-rivals/logo.svg",
+      "category": "game:marvel-rivals",
+      "bytes": 440
+    },
+    {
+      "path": "/assets/games/ow2/attack.svg",
+      "category": "game:ow2",
+      "bytes": 332
+    },
+    {
+      "path": "/assets/games/ow2/control.svg",
+      "category": "game:ow2",
+      "bytes": 371
+    },
+    {
+      "path": "/assets/games/ow2/defense.svg",
+      "category": "game:ow2",
+      "bytes": 373
+    },
+    {
+      "path": "/assets/games/ow2/logo.svg",
+      "category": "game:ow2",
+      "bytes": 526
+    },
+    {
+      "path": "/assets/games/ow2/payload.svg",
+      "category": "game:ow2",
+      "bytes": 565
+    },
+    {
+      "path": "/assets/games/ow2/push.svg",
+      "category": "game:ow2",
+      "bytes": 478
     },
     {
       "path": "/assets/games/r6/logo.svg",

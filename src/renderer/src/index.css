@@ -1,6 +1,36 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
+   Fontes oficiais dos campeonatos (100% offline — subset latin PT-BR)
+   --------------------------------------------------------------------------- */
+@font-face { font-family: 'Teko'; font-style: normal; font-weight: 700; font-display: swap; src: url('./assets/fonts/teko-700.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url('./assets/fonts/barlow-condensed-600.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url('./assets/fonts/barlow-condensed-700.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 800; font-display: swap; src: url('./assets/fonts/barlow-condensed-800.woff2') format('woff2'); }
+@font-face { font-family: 'Rajdhani'; font-style: normal; font-weight: 600; font-display: swap; src: url('./assets/fonts/rajdhani-600.woff2') format('woff2'); }
+@font-face { font-family: 'Rajdhani'; font-style: normal; font-weight: 700; font-display: swap; src: url('./assets/fonts/rajdhani-700.woff2') format('woff2'); }
+@font-face { font-family: 'Chakra Petch'; font-style: normal; font-weight: 600; font-display: swap; src: url('./assets/fonts/chakra-petch-600.woff2') format('woff2'); }
+@font-face { font-family: 'Chakra Petch'; font-style: normal; font-weight: 700; font-display: swap; src: url('./assets/fonts/chakra-petch-700.woff2') format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-style: normal; font-weight: 700; font-display: swap; src: url('./assets/fonts/cinzel-700.woff2') format('woff2'); }
+@font-face { font-family: 'Cinzel'; font-style: normal; font-weight: 900; font-display: swap; src: url('./assets/fonts/cinzel-900.woff2') format('woff2'); }
+@font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 800; font-display: swap; src: url('./assets/fonts/montserrat-800.woff2') format('woff2'); }
+@font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 900; font-display: swap; src: url('./assets/fonts/montserrat-900.woff2') format('woff2'); }
+@font-face { font-family: 'Exo 2'; font-style: normal; font-weight: 700; font-display: swap; src: url('./assets/fonts/exo2-700.woff2') format('woff2'); }
+@font-face { font-family: 'Exo 2'; font-style: normal; font-weight: 800; font-display: swap; src: url('./assets/fonts/exo2-800.woff2') format('woff2'); }
+@font-face { font-family: 'Exo 2'; font-style: italic; font-weight: 800; font-display: swap; src: url('./assets/fonts/exo2-800-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Oswald'; font-style: normal; font-weight: 600; font-display: swap; src: url('./assets/fonts/oswald-600.woff2') format('woff2'); }
+@font-face { font-family: 'Oswald'; font-style: normal; font-weight: 700; font-display: swap; src: url('./assets/fonts/oswald-700.woff2') format('woff2'); }
+@font-face { font-family: 'Kanit'; font-style: normal; font-weight: 700; font-display: swap; src: url('./assets/fonts/kanit-700.woff2') format('woff2'); }
+@font-face { font-family: 'Kanit'; font-style: italic; font-weight: 800; font-display: swap; src: url('./assets/fonts/kanit-800-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Russo One'; font-style: normal; font-weight: 400; font-display: swap; src: url('./assets/fonts/russo-one-400.woff2') format('woff2'); }
+@font-face { font-family: 'Bebas Neue'; font-style: normal; font-weight: 400; font-display: swap; src: url('./assets/fonts/bebas-neue-400.woff2') format('woff2'); }
+@font-face { font-family: 'Anton'; font-style: normal; font-weight: 400; font-display: swap; src: url('./assets/fonts/anton-400.woff2') format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-style: normal; font-weight: 700; font-display: swap; src: url('./assets/fonts/orbitron-700.woff2') format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-style: normal; font-weight: 800; font-display: swap; src: url('./assets/fonts/orbitron-800.woff2') format('woff2'); }
+@font-face { font-family: 'Lilita One'; font-style: normal; font-weight: 400; font-display: swap; src: url('./assets/fonts/lilita-one-400.woff2') format('woff2'); }
+@font-face { font-family: 'Bungee'; font-style: normal; font-weight: 400; font-display: swap; src: url('./assets/fonts/bungee-400.woff2') format('woff2'); }
+
+/* ---------------------------------------------------------------------------
    Base — tema escuro esports (100% offline)
    --------------------------------------------------------------------------- */
 @layer base {
@@ -71,5 +101,13 @@
 
   .gx-divider {
     @apply border-t border-slate-800;
+  }
+
+  .hud-font-display {
+    font-family: var(--hud-font-display, "Barlow Condensed", sans-serif);
+  }
+
+  .hud-font-ui {
+    font-family: var(--hud-font-ui, "Barlow Condensed", system-ui, sans-serif);
   }
 }

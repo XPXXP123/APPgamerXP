@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import type { HudTeam, RoundHistoryEntry, SeriesFormat } from '@shared/types'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { readHudTypographyExtra, resolveHudTypography } from '@shared/hudFonts'
+import type { GameTemplateId, HudTeam, RoundHistoryEntry, SeriesFormat } from '@shared/types'
 import { cn } from '../../../lib/cn'
 
 // ---------------------------------------------------------------------------
@@ -17,6 +18,59 @@ export const FONT = {
   roundLabel: 'clamp(7px, 1.25cqw, 16px)',
   tag: 'clamp(9px, 2cqw, 28px)'
 } as const
+
+export const TEAM_NAME_CLASS = 'line-clamp-2 break-words leading-[1.06] tracking-tight'
+export const TITLE_TEXT_CLASS = 'line-clamp-1 break-words leading-tight'
+
+function clampTextScale(textScale: number): number {
+  if (typeof textScale !== 'number' || !Number.isFinite(textScale)) return 1
+  return Math.min(1.4, Math.max(0.65, textScale))
+}
+
+export function getHudTextScale(extra?: Record<string, unknown> | null): number {
+  return readHudTypographyExtra(extra).textScale / 100
+}
+
+export function scaledTeamFontSize(text: string, baseCqw = 4.2, textScale = 1): string {
+  const len = (text || '').trim().length
+  const factor =
+    len <= 8
+      ? 1.0
+      : len <= 14
+        ? 0.86
+        : len <= 20
+          ? 0.72
+          : len <= 28
+            ? 0.6
+            : len <= 38
+              ? 0.5
+              : 0.42
+  const safeScale = clampTextScale(textScale)
+  const cqw = Number((baseCqw * factor * safeScale).toFixed(2))
+  const minPx = Math.max(8, Math.round(baseCqw * 2.6 * factor * Math.min(safeScale, 1.15)))
+  const maxPx = Math.max(minPx, Math.round(baseCqw * 16.5 * factor * safeScale))
+  return `clamp(${minPx}px, ${cqw}cqw, ${maxPx}px)`
+}
+
+export function scaledTitleFontSize(text: string, baseCqw = 2.0, textScale = 1): string {
+  const len = (text || '').trim().length
+  const factor = len <= 18 ? 1.0 : len <= 30 ? 0.86 : len <= 44 ? 0.74 : 0.64
+  const safeScale = clampTextScale(textScale)
+  const cqw = Number((baseCqw * factor * safeScale).toFixed(2))
+  const minPx = Math.max(7, Math.round(baseCqw * 4 * factor * Math.min(safeScale, 1.15)))
+  const maxPx = Math.max(minPx, Math.round(baseCqw * 15 * factor * safeScale))
+  return `clamp(${minPx}px, ${cqw}cqw, ${maxPx}px)`
+}
+
+export function scaledScoreFontSize(score: number | string, baseCqw = 8.4, textScale = 1): string {
+  const len = String(score ?? '0').length
+  const factor = len <= 2 ? 1.0 : len === 3 ? 0.78 : len === 4 ? 0.62 : 0.48
+  const safeScale = clampTextScale(textScale)
+  const cqw = Number((baseCqw * factor * safeScale).toFixed(2))
+  const minPx = Math.max(14, Math.round(baseCqw * 2.8 * factor * Math.min(safeScale, 1.15)))
+  const maxPx = Math.max(minPx, Math.round(baseCqw * 16.5 * factor * safeScale))
+  return `clamp(${minPx}px, ${cqw}cqw, ${maxPx}px)`
+}
 
 export const SERIES_TARGETS: Record<SeriesFormat, number> = {
   BO1: 1,
@@ -45,6 +99,8 @@ export interface StageFrameProps {
   background?: ReactNode
   children: ReactNode
   footerText?: string
+  templateId?: GameTemplateId
+  extra?: Record<string, unknown>
 }
 
 export function StageFrame({
@@ -52,15 +108,26 @@ export function StageFrame({
   className,
   background,
   children,
-  footerText = '100% Local'
+  footerText = '100% Local',
+  templateId,
+  extra
 }: StageFrameProps) {
+  const typo = resolveHudTypography(templateId ?? 'generic', extra)
+
   return (
     <div
       className={cn(
         'relative aspect-video w-full overflow-hidden bg-slate-950 text-white shadow-2xl shadow-black ring-1 ring-white/10',
         className
       )}
-      style={{ containerType: 'inline-size' }}
+      style={
+        {
+          containerType: 'inline-size',
+          '--hud-font-display': typo.displayFamily,
+          '--hud-font-ui': typo.uiFamily,
+          fontFamily: typo.uiFamily
+        } as CSSProperties
+      }
     >
       {background}
 

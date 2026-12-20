@@ -5,8 +5,14 @@ import {
   RoundSlotButton,
   SeriesPips,
   StageFrame,
+  TEAM_NAME_CLASS,
+  TITLE_TEXT_CLASS,
   TeamBadgeLogo,
-  formatClock
+  formatClock,
+  getHudTextScale,
+  scaledScoreFontSize,
+  scaledTeamFontSize,
+  scaledTitleFontSize
 } from './shared'
 import type { HudTemplateProps } from './types'
 
@@ -141,9 +147,10 @@ interface Cs2TeamPanelProps {
   team: HudTeam
   seriesFormat: SeriesFormat
   mirror: boolean
+  textScale: number
 }
 
-function Cs2TeamPanel({ team, seriesFormat, mirror }: Cs2TeamPanelProps) {
+function Cs2TeamPanel({ team, seriesFormat, mirror, textScale }: Cs2TeamPanelProps) {
   const sideMeta = resolveSideMeta(team.side)
 
   const sideBadgeClass =
@@ -177,10 +184,12 @@ function Cs2TeamPanel({ team, seriesFormat, mirror }: Cs2TeamPanelProps) {
           <TeamBadgeLogo team={team} sizeClass="h-[4.4cqw] w-[4.4cqw]" />
           <span
             className={cn(
-              'min-w-0 flex-1 truncate font-black uppercase leading-none tracking-tight text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]',
+              'hud-font-display min-w-0 flex-1 font-black uppercase text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]',
+              TEAM_NAME_CLASS,
               mirror ? 'text-right' : 'text-left'
             )}
-            style={{ fontSize: FONT.team }}
+            style={{ fontSize: scaledTeamFontSize(team.name, 3.8, textScale) }}
+            title={team.name}
           >
             {team.name}
           </span>
@@ -236,8 +245,8 @@ function Cs2TeamPanel({ team, seriesFormat, mirror }: Cs2TeamPanelProps) {
           </div>
 
           <span
-            className="shrink-0 font-black leading-none tabular-nums tracking-tighter drop-shadow-[0_3px_10px_rgba(0,0,0,0.85)]"
-            style={{ fontSize: FONT.score, color: team.color }}
+            className="hud-font-display shrink-0 font-black leading-none tabular-nums tracking-tighter drop-shadow-[0_3px_10px_rgba(0,0,0,0.85)]"
+            style={{ fontSize: scaledScoreFontSize(team.score, 8.2, textScale), color: team.color }}
           >
             {team.score}
           </span>
@@ -267,7 +276,7 @@ function Cs2CenterPanel({ state }: { state: HudState }) {
       )}
 
       <span
-        className="font-black leading-none tabular-nums tracking-wider text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
+        className="hud-font-display font-black leading-none tabular-nums tracking-wider text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
         style={{ fontSize: FONT.clock }}
       >
         {formatClock(state.clockSeconds)}
@@ -446,12 +455,15 @@ export default function Cs2Hud({
   onRoundClick,
   selectedRoundNumber = null
 }: HudTemplateProps) {
+  const textScale = getHudTextScale(state.extra)
   const teamASide = resolveSideMeta(state.teamA.side)
   const teamBSide = resolveSideMeta(state.teamB.side)
 
   return (
     <StageFrame
       compact={compact}
+      templateId={state.templateId}
+      extra={state.extra}
       className="bg-[#0b0f17]"
       footerText="CS2 Major HUD • 100% Local"
       background={<Cs2Background teamASide={teamASide?.kind} teamBSide={teamBSide?.kind} />}
@@ -466,8 +478,12 @@ export default function Cs2Hud({
 
         <div className="min-w-0 flex-1">
           <p
-            className="truncate font-black uppercase leading-tight tracking-wide text-slate-50"
-            style={{ fontSize: FONT.title }}
+            className={cn(
+              'hud-font-display font-black uppercase tracking-wide text-slate-50',
+              TITLE_TEXT_CLASS
+            )}
+            style={{ fontSize: scaledTitleFontSize(state.tournamentName, 2.0, textScale) }}
+            title={state.tournamentName}
           >
             {state.tournamentName}
           </p>
@@ -513,9 +529,19 @@ export default function Cs2Hud({
           className="grid w-full items-center gap-[1.8cqw]"
           style={{ gridTemplateColumns: 'minmax(0,1fr) auto minmax(0,1fr)' }}
         >
-          <Cs2TeamPanel team={state.teamA} seriesFormat={state.seriesFormat} mirror={false} />
+          <Cs2TeamPanel
+            team={state.teamA}
+            seriesFormat={state.seriesFormat}
+            mirror={false}
+            textScale={textScale}
+          />
           <Cs2CenterPanel state={state} />
-          <Cs2TeamPanel team={state.teamB} seriesFormat={state.seriesFormat} mirror />
+          <Cs2TeamPanel
+            team={state.teamB}
+            seriesFormat={state.seriesFormat}
+            mirror
+            textScale={textScale}
+          />
         </div>
       </main>
 

@@ -32,8 +32,12 @@ const api: GamerXpApi = {
   listSessions: (includeFinished) =>
     ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_LIST, includeFinished),
   createSession: (input) => ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_CREATE, input),
+  createBatchSession: (input) => ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_CREATE_BATCH, input),
   extendSession: (input) => ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_EXTEND, input),
+  extendSessionGroup: (input) => ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_EXTEND_GROUP, input),
   finishSession: (sessionId) => ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_FINISH, sessionId),
+  finishSessionGroup: (groupId) => ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_FINISH_GROUP, groupId),
+  changeSessionStation: (input) => ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_CHANGE_STATION, input),
   applyIncident: (input) => ipcRenderer.invoke(IPC_CHANNELS.SESSIONS_INCIDENT, input),
 
   // Alertas

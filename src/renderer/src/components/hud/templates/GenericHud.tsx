@@ -1,7 +1,19 @@
 import type { HudTeam, SeriesFormat } from '@shared/types'
 import { GENERIC_ICON_PATHS, readGenericExtra, type GenericIconId } from '@shared/hudPresets'
 import { cn } from '../../../lib/cn'
-import { FONT, SeriesPips, StageFrame, TeamBadgeLogo, formatClock } from './shared'
+import {
+  FONT,
+  SeriesPips,
+  StageFrame,
+  TEAM_NAME_CLASS,
+  TITLE_TEXT_CLASS,
+  TeamBadgeLogo,
+  formatClock,
+  getHudTextScale,
+  scaledScoreFontSize,
+  scaledTeamFontSize,
+  scaledTitleFontSize
+} from './shared'
 import type { HudTemplateProps } from './types'
 
 // ---------------------------------------------------------------------------
@@ -13,7 +25,6 @@ const DEFAULT_TEAM_B_COLOR = '#38bdf8'
 
 const GENERIC_FONT = {
   clock: 'clamp(16px, 4.9cqw, 78px)',
-  heroCounterValue: 'clamp(22px, 5.8cqw, 92px)',
   unit: 'clamp(7px, 1.25cqw, 16px)',
   counterBadge: 'clamp(8px, 1.45cqw, 20px)'
 } as const
@@ -138,11 +149,20 @@ interface TeamPanelProps {
   defaultColor: string
   unitLabel: string
   mirror: boolean
+  textScale: number
 }
 
-function TeamPanel({ team, seriesFormat, defaultColor, unitLabel, mirror }: TeamPanelProps) {
+function TeamPanel({
+  team,
+  seriesFormat,
+  defaultColor,
+  unitLabel,
+  mirror,
+  textScale
+}: TeamPanelProps) {
   const accentColor = resolveTeamColor(team.color, defaultColor)
   const sideLabel = team.side?.trim() ?? ''
+  const scoreValue = safeScore(team.score)
   const seriesWins = safeSeriesScore(team.seriesScore)
   const showSeriesPips = seriesFormat !== 'BO1' || seriesWins > 0
 
@@ -152,7 +172,7 @@ function TeamPanel({ team, seriesFormat, defaultColor, unitLabel, mirror }: Team
   const scoreAlign = mirror ? 'items-start' : 'items-end'
 
   return (
-    <div className="relative overflow-hidden rounded-[1cqw] border border-white/15 bg-[#0b1322]/85 px-[1.6cqw] py-[1.4cqw] shadow-[0_14px_34px_rgba(0,0,0,0.52)] backdrop-blur-sm">
+    <div className="relative min-w-0 overflow-hidden rounded-[1cqw] border border-white/15 bg-[#0b1322]/85 px-[1.6cqw] py-[1.4cqw] shadow-[0_14px_34px_rgba(0,0,0,0.52)] backdrop-blur-sm">
       {/* Lavagem direcional com a cor customizada da equipe */}
       <span
         className="pointer-events-none absolute inset-0"
@@ -174,7 +194,7 @@ function TeamPanel({ team, seriesFormat, defaultColor, unitLabel, mirror }: Team
         style={{ backgroundColor: accentColor, opacity: 0.9 }}
       />
 
-      <div className="relative flex flex-col gap-[1.1cqw]">
+      <div className="relative flex min-w-0 flex-col gap-[1.1cqw]">
         {/* Linha 1: Barra de acento + Logo + Nome */}
         <div className={cn('flex min-w-0 items-center gap-[1.1cqw]', rowDir)}>
           <span
@@ -190,8 +210,12 @@ function TeamPanel({ team, seriesFormat, defaultColor, unitLabel, mirror }: Team
           />
           <div className={cn('min-w-0 flex-1', textAlign)}>
             <p
-              className="truncate font-black uppercase leading-none tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]"
-              style={{ fontSize: FONT.team }}
+              className={cn(
+                'hud-font-display font-black uppercase text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]',
+                TEAM_NAME_CLASS
+              )}
+              style={{ fontSize: scaledTeamFontSize(team.name, 4.2, textScale) }}
+              title={team.name}
             >
               {team.name}
             </p>
@@ -227,13 +251,13 @@ function TeamPanel({ team, seriesFormat, defaultColor, unitLabel, mirror }: Team
 
           <div className={cn('flex shrink-0 flex-col', scoreAlign)}>
             <span
-              className="font-black leading-[0.86] tabular-nums tracking-tighter drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]"
+              className="hud-font-display font-black leading-[0.86] tabular-nums tracking-tighter drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]"
               style={{
-                fontSize: FONT.score,
+                fontSize: scaledScoreFontSize(scoreValue, 8.6, textScale),
                 color: accentColor
               }}
             >
-              {safeScore(team.score)}
+              {scoreValue}
             </span>
             <span
               className="mt-[0.35cqw] max-w-[14cqw] truncate font-extrabold uppercase tracking-[0.22em] text-slate-300/90"
@@ -262,6 +286,7 @@ interface CenterHubProps {
   iconSrc: string
   teamAColor: string
   teamBColor: string
+  textScale: number
 }
 
 function CenterHub({
@@ -273,7 +298,8 @@ function CenterHub({
   counterValue,
   iconSrc,
   teamAColor,
-  teamBColor
+  teamBColor,
+  textScale
 }: CenterHubProps) {
   const counterBadgeText = `${counterLabel} ${counterValue}`
 
@@ -301,7 +327,7 @@ function CenterHub({
           {/* Leitura principal do cronômetro */}
           <span
             className={cn(
-              'font-black leading-none tabular-nums tracking-wider',
+              'hud-font-display font-black leading-none tabular-nums tracking-wider',
               isOvertime
                 ? 'bg-gradient-to-b from-amber-200 via-amber-400 to-rose-500 bg-clip-text text-transparent drop-shadow-[0_2px_14px_rgba(244,63,94,0.5)]'
                 : 'text-white drop-shadow-[0_3px_12px_rgba(0,0,0,0.85)]'
@@ -362,12 +388,12 @@ function CenterHub({
 
           <span
             className={cn(
-              'font-black leading-[0.88] tabular-nums tracking-tight',
+              'hud-font-display font-black leading-[0.88] tabular-nums tracking-tight',
               isOvertime
                 ? 'bg-gradient-to-b from-amber-200 via-amber-400 to-rose-500 bg-clip-text text-transparent'
                 : 'text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]'
             )}
-            style={{ fontSize: GENERIC_FONT.heroCounterValue }}
+            style={{ fontSize: scaledScoreFontSize(counterValue, 5.8, textScale) }}
           >
             {counterValue}
           </span>
@@ -395,6 +421,7 @@ function CenterHub({
 
 export default function GenericHud({ state, compact = false }: HudTemplateProps) {
   const extra = readGenericExtra(state.extra)
+  const textScale = getHudTextScale(state.extra)
 
   const iconSrc = GENERIC_ICON_PATHS[extra.icon]
   const iconLabel = ICON_LABELS[extra.icon]
@@ -409,6 +436,8 @@ export default function GenericHud({ state, compact = false }: HudTemplateProps)
   return (
     <StageFrame
       compact={compact}
+      templateId={state.templateId}
+      extra={state.extra}
       className="bg-[#070c14]"
       background={
         <GenericBackground
@@ -443,8 +472,12 @@ export default function GenericHud({ state, compact = false }: HudTemplateProps)
 
         <div className="min-w-0 flex-1">
           <p
-            className="truncate font-black uppercase leading-tight tracking-wide text-white"
-            style={{ fontSize: FONT.title }}
+            className={cn(
+              'hud-font-display font-black uppercase tracking-wide text-white',
+              TITLE_TEXT_CLASS
+            )}
+            style={{ fontSize: scaledTitleFontSize(tournamentTitle, 2.1, textScale) }}
+            title={tournamentTitle}
           >
             {tournamentTitle}
           </p>
@@ -486,6 +519,7 @@ export default function GenericHud({ state, compact = false }: HudTemplateProps)
             defaultColor={DEFAULT_TEAM_A_COLOR}
             unitLabel={unitLabel}
             mirror={false}
+            textScale={textScale}
           />
 
           <CenterHub
@@ -498,6 +532,7 @@ export default function GenericHud({ state, compact = false }: HudTemplateProps)
             iconSrc={iconSrc}
             teamAColor={teamAColor}
             teamBColor={teamBColor}
+            textScale={textScale}
           />
 
           <TeamPanel
@@ -506,6 +541,7 @@ export default function GenericHud({ state, compact = false }: HudTemplateProps)
             defaultColor={DEFAULT_TEAM_B_COLOR}
             unitLabel={unitLabel}
             mirror
+            textScale={textScale}
           />
         </div>
       </main>

@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
+  ArrowRightLeft,
   CircleAlert,
   Clock,
   Flag,
@@ -7,6 +8,7 @@ import {
   Glasses,
   Headset,
   Monitor,
+  Moon,
   TriangleAlert,
   Wrench,
   type LucideIcon
@@ -32,6 +34,15 @@ const STATUS_META: Record<SessionStatus, { label: string; className: string }> =
 const MINUTE_MS = 60_000
 const WARN_MS = 5 * MINUTE_MS
 const CAUTION_MS = 10 * MINUTE_MS
+const CORUJAO_DURATION_MS = 8 * 60 * MINUTE_MS
+
+const CATEGORY_GROUPS: ReadonlyArray<{ key: StationCategory; label: string }> = [
+  { key: 'pc', label: 'PCs' },
+  { key: 'console', label: 'Consoles' },
+  { key: 'vr', label: 'VRs' },
+  { key: 'vr_console', label: 'VR/Console' },
+  { key: 'kart_kard', label: 'Kart / Kard' }
+]
 
 function formatTime(ts: number): string {
   return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(ts))
@@ -62,6 +73,8 @@ function clamp(value: number, min: number, max: number): number {
 export interface SessionCardProps {
   session: ClientSession
   station?: Station
+  stations?: Station[]
+  occupiedStationIds?: ReadonlySet<string>
   serverTime: number
   onOpenIncident: (session: ClientSession) => void
   onDataChanged: () => void
@@ -70,6 +83,8 @@ export interface SessionCardProps {
 export default function SessionCard({
   session,
   station,
+  stations,
+  occupiedStationIds,
   serverTime,
   onOpenIncident,
   onDataChanged
@@ -77,6 +92,27 @@ export default function SessionCard({
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirmFinish, setConfirmFinish] = useState(false)
+  const [showSwap, setShowSwap] = useState(false)
+  const [targetStationId, setTargetStationId] = useState('')
+
+  const isCorujao = session.initialDurationMs >= CORUJAO_DURATION_MS
+
+  const availableStations = useMemo(
+    () =>
+      (stations ?? []).filter(
+        (candidate) =>
+          candidate.active &&
+          candidate.id !== session.stationId &&
+          !(occupiedStationIds?.has(candidate.id))
+      ),
+    [stations, session.stationId, occupiedStationIds]
+  )
+
+  const effectiveTargetStationId = availableStations.some(
+    (candidate) => candidate.id === targetStationId
+  )
+    ? targetStationId
+    : ''
 
   const isPaused = session.status === 'paused_incident'
   const rawRemainingMs = isPaused
@@ -148,6 +184,12 @@ export default function SessionCard({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="truncate text-sm font-semibold text-slate-100">{session.customerName}</p>
+                {isCorujao && (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-violet-500/35 bg-violet-500/10 px-2 py-0.5 text-[10px] font-medium text-violet-300">
+                    <Moon size={10} />
+                    Corujão
+                  </span>
+                )}
                 <span
                   className={cn(
                     'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium',
@@ -244,6 +286,31 @@ export default function SessionCard({
           <button
             type="button"
             disabled={busy !== null}
+            onClick={() => {
+              setShowSwap((open) => {
+                const next = !open
+                if (next) {
+                  setConfirmFinish(false)
+                  setTargetStationId('')
+                  setError(null)
+                }
+                return next
+              })
+            }}
+            aria-expanded={showSwap}
+            className={cn(
+              'flex w-full items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50',
+              showSwap
+                ? 'border-sky-400/60 bg-sky-500/20 text-sky-200'
+                : 'border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20'
+            )}
+          >
+            <ArrowRightLeft size={14} /> Trocar máquina
+          </button>
+
+          <button
+            type="button"
+            disabled={busy !== null}
             onClick={() => onOpenIncident(session)}
             className="flex w-full items-center justify-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -254,7 +321,10 @@ export default function SessionCard({
             <button
               type="button"
               disabled={busy !== null}
-              onClick={() => setConfirmFinish(true)}
+              onClick={() => {
+                setShowSwap(false)
+                setConfirmFinish(true)
+              }}
               className="flex w-full items-center justify-center gap-1.5 rounded-md border border-rose-500/30 bg-rose-500/5 px-3 py-2 text-xs font-medium text-rose-300/80 transition hover:bg-rose-500/10 hover:text-rose-200 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <TriangleAlert size={13} /> Encerrar
@@ -292,6 +362,101 @@ export default function SessionCard({
           )}
         </div>
       </div>
+
+      {showSwap && (
+        <div className="mt-3 rounded-lg border border-sky-500/25 bg-slate-950/60 p-3">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-sky-200">
+            <ArrowRightLeft size={13} className="shrink-0 text-sky-300" />
+            <span>Trocar máquina</span>
+            <span className="text-[11px] font-normal text-slate-500">
+              (mantém tempo restante e status, sem incidente)
+            </span>
+          </div>
+
+          {availableStations.length === 0 ? (
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-amber-300/90">
+                Nenhuma estação livre disponível para troca no momento.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSwap(false)
+                  setTargetStationId('')
+                  setError(null)
+                }}
+                className="rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-slate-600"
+              >
+                Cancelar
+              </button>
+            </div>
+          ) : (
+            <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+              <select
+                value={effectiveTargetStationId}
+                onChange={(event) => {
+                  setTargetStationId(event.target.value)
+                  setError(null)
+                }}
+                aria-label="Selecionar nova estação"
+                className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-sky-500/50"
+              >
+                <option value="">Selecione a nova estação...</option>
+                {CATEGORY_GROUPS.map((group) => {
+                  const groupStations = availableStations.filter(
+                    (candidate) => candidate.category === group.key
+                  )
+                  if (groupStations.length === 0) return null
+                  return (
+                    <optgroup key={group.key} label={group.label}>
+                      {groupStations.map((candidate) => (
+                        <option key={candidate.id} value={candidate.id}>
+                          {candidate.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )
+                })}
+              </select>
+              <div className="flex shrink-0 gap-1.5">
+                <button
+                  type="button"
+                  disabled={!effectiveTargetStationId || busy !== null}
+                  onClick={() =>
+                    void runAction(
+                      'swap',
+                      () =>
+                        window.gamerxp.changeSessionStation({
+                          sessionId: session.id,
+                          newStationId: effectiveTargetStationId
+                        }),
+                      () => {
+                        setShowSwap(false)
+                        setTargetStationId('')
+                      }
+                    )
+                  }
+                  className="rounded-md bg-sky-500 px-3 py-1.5 text-[11px] font-semibold text-slate-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {busy === 'swap' ? '...' : 'Confirmar'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => {
+                    setShowSwap(false)
+                    setTargetStationId('')
+                    setError(null)
+                  }}
+                  className="rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-slate-600 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {error && (
         <p className="mt-2 flex items-center gap-1.5 border-t border-rose-500/10 pt-2 text-[11px] text-rose-300">
