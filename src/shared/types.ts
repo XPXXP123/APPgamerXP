@@ -224,6 +224,14 @@ export interface HudWindowStatus {
   isFullscreen: boolean
 }
 
+export interface ObsServerStatus {
+  running: boolean
+  port: number
+  url: string
+  clientsCount: number
+  error?: string
+}
+
 export interface TeamLogoAsset {
   id: string
   name: string

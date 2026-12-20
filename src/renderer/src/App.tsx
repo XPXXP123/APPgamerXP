@@ -5,18 +5,23 @@ import HudOutput from './routes/HudOutput'
 
 type HashRoute = 'dashboard' | 'alert' | 'hud'
 
-function parseRoute(hash: string): HashRoute {
-  const path = hash.replace(/^#/, '').split('?')[0].replace(/\/+$/, '')
-  if (path === '/alert') return 'alert'
-  if (path === '/hud') return 'hud'
+function parseRoute(hash: string, pathname: string): HashRoute {
+  const hashPath = hash.replace(/^#/, '').split('?')[0].replace(/\/+$/, '')
+  if (hashPath === '/alert') return 'alert'
+  if (hashPath === '/hud') return 'hud'
+  const cleanPathname = pathname.split('?')[0].replace(/\/+$/, '')
+  if (cleanPathname === '/hud') return 'hud'
   return 'dashboard'
 }
 
 function useHashRoute(): HashRoute {
-  const [route, setRoute] = useState<HashRoute>(() => parseRoute(window.location.hash))
+  const [route, setRoute] = useState<HashRoute>(() =>
+    parseRoute(window.location.hash, window.location.pathname)
+  )
 
   useEffect(() => {
-    const handleHashChange = () => setRoute(parseRoute(window.location.hash))
+    const handleHashChange = () =>
+      setRoute(parseRoute(window.location.hash, window.location.pathname))
     window.addEventListener('hashchange', handleHashChange)
     return () => window.removeEventListener('hashchange', handleHashChange)
   }, [])

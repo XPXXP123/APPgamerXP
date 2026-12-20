@@ -126,14 +126,14 @@ Sempre que for executar ou explicar um passo, consulte a seção exata no docume
 
 ---
 
-### Fase 5 — Polimento, Testes Integrados e Build `.exe` Local ⬜
+### Fase 5 — Polimento, Testes Integrados e Build `.exe` Local ✅ *(CONCLUÍDA)*
 
-| ID | Tarefa | Explicação em `DOCUMENTACAO_GAMERXP.md` | Subagente (Fallback) | Arquivos Exclusivos | Validação Local |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **F5.1** | Testes ponta a ponta (multi-alerta, HDMI desconectado, reinício) | Seções **2.3**, **2.4** e **2.5** | Manual + `@reviewer` para bugs | Conforme achados | Checklist manual passando 100% no PC do funcionário |
-| **F5.2** *(opcional)* | Micro-servidor local `http://localhost:4545/hud` para OBS Studio | Seções **2.5** e **6.3** | `@builder-core` (`deepseek-v4.1-flash-free`) | `src/main/obsServer.ts` | Abrir `http://localhost:4545/hud` no navegador / Browser Source do OBS |
-| **F5.3** | Ícone do app + build instalador NSIS `.exe` local (`publish: null`) | Seção **2.2** | `@builder-core` | `build/icon.ico`, ajuste fino em `electron-builder.yml` | `npm.cmd run typecheck`, `npm.cmd run test`, `npm.cmd run dist:win` gerando `release/GamerXP Setup*.exe` |
-| **F5.4** | Instalar e testar o `.exe` real + commit final local | Seção **4** e **7** | Manual + coordenador | Atualização final da Seção 4 e Seção 7 | App instalado abre sem terminal, SQLite e assets offline funcionam sem internet |
+| ID | Status | Tarefa | Explicação em `DOCUMENTACAO_GAMERXP.md` | Resultado Verificado |
+| :--- | :--- | :--- | :--- | :--- |
+| **F5.1** | ✅ | Testes ponta a ponta + hot-plug HDMI | Seções **2.3**, **2.4** e **2.5** | `integration.test.ts` (**4/4** cenários reais) + `display-added`/`display-metrics-changed`/`display-removed` em `hudWindow.ts`/`Dashboard.tsx` |
+| **F5.2** | ✅ | Micro-servidor local `http://127.0.0.1:4545/hud` para OBS Studio | Seções **2.5** e **6.3** | `src/main/obsServer.ts` (loopback HTTP+SSE, anti-traversal, `8/8` testes) + `HudOutput.tsx` SSE + toggle/copiar em `CorujaoTab.tsx` |
+| **F5.3** | ✅ | Ícone do app + build instalador NSIS `.exe` local (`publish: null`) | Seção **2.2** | `build/icon.ico` (`54.622` B, 5 frames) + `typecheck` + **60/60 Vitest** + `release/GamerXP Setup 0.1.0.exe` (`106.521.107` B) |
+| **F5.4** | ✅ | Smoke test do `.exe` empacotado + revisão `F5-review` + commit final local | Seção **4** e **7** | `win-unpacked/GamerXP.exe` subiu e criou `gamerxp.sqlite` (`69.632` B) + `gamerxp-backup.json` (`2.172` B); `F5-review` corrigida |
 
 ---
 

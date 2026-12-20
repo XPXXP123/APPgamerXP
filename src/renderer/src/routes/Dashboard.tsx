@@ -116,8 +116,9 @@ function useDashboardData(): DashboardData {
 
   useEffect(() => {
     if (!window.gamerxp) return
+    const api = window.gamerxp
 
-    const unsubscribeSessions = window.gamerxp.onSessionsTick((payload) => {
+    const unsubscribeSessions = api.onSessionsTick((payload) => {
       setServerTime(payload.serverTime)
 
       const previous = sessionsRef.current
@@ -144,11 +145,19 @@ function useDashboardData(): DashboardData {
       }
     })
 
-    const unsubscribeAlerts = window.gamerxp.onAlertsUpdate((nextAlerts) => setAlerts(nextAlerts))
+    const unsubscribeAlerts = api.onAlertsUpdate((nextAlerts) => setAlerts(nextAlerts))
+
+    const unsubDisplays =
+      typeof api.onDisplaysUpdate === 'function'
+        ? api.onDisplaysUpdate((nextDisplays) => {
+            setDisplays(nextDisplays)
+          })
+        : undefined
 
     return () => {
       unsubscribeSessions()
       unsubscribeAlerts()
+      unsubDisplays?.()
     }
   }, [reload])
 

@@ -21,6 +21,7 @@ import type {
 import type { GamerXpDatabase } from './db'
 import type { HudStore } from './hudStore'
 import type { HudWindowManager } from './hudWindow'
+import type { ObsHudServer } from './obsServer'
 import type { TeamLogoStore } from './teamLogos'
 import type { TimerEngine } from './timerEngine'
 
@@ -176,6 +177,7 @@ export interface IpcHandlerDeps {
   hudStore: HudStore
   hudWindowManager: HudWindowManager
   teamLogoStore: TeamLogoStore
+  obsServer: ObsHudServer
   getMainWindow: () => BrowserWindow | null
 }
 
@@ -399,4 +401,16 @@ export function registerIpcHandlers(db: GamerXpDatabase, deps: IpcHandlerDeps): 
     IPC_CHANNELS.HISTORY_LIST_INCIDENTS,
     (_event: IpcMainInvokeEvent, sessionId?: string) => db.listIncidents(sessionId)
   )
+
+  // OBS ----------------------------------------------------------------------
+  ipcMain.handle(IPC_CHANNELS.OBS_GET_STATUS, () => deps.obsServer.getStatus())
+
+  ipcMain.handle(IPC_CHANNELS.OBS_START, (_event: IpcMainInvokeEvent, port?: number) => {
+    if (port !== undefined && (!Number.isInteger(port) || port < 1024 || port > 65535)) {
+      throw new Error('Porta inválida (use entre 1024 e 65535).')
+    }
+    return deps.obsServer.start(port)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.OBS_STOP, () => deps.obsServer.stop())
 }

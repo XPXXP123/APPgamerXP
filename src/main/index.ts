@@ -1,5 +1,6 @@
 // Entrypoint do Electron Main Process: abre o banco local, registra o IPC e cria a janela.
 import { app, BrowserWindow, session } from 'electron'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { GamerXpDatabase } from './db'
 import { registerIpcHandlers } from './ipc'
@@ -7,6 +8,7 @@ import { TimerEngine } from './timerEngine'
 import { AlertWindowManager } from './alertWindow'
 import { HudStore } from './hudStore'
 import { HudWindowManager } from './hudWindow'
+import { ObsHudServer } from './obsServer'
 import { TeamLogoStore } from './teamLogos'
 import { IPC_CHANNELS } from '../shared/ipc'
 import type { AlertQueueItem, SessionsTickPayload } from '../shared/types'
@@ -16,6 +18,7 @@ let database: GamerXpDatabase | null = null
 let timerEngine: TimerEngine | null = null
 let hudStore: HudStore | null = null
 let hudWindowManager: HudWindowManager | null = null
+let obsServer: ObsHudServer | null = null
 const alertWindowManager = new AlertWindowManager()
 let dbClosed = false
 
@@ -50,6 +53,16 @@ function resolveWasmPath(): string {
     )
   }
   return join(process.cwd(), 'node_modules', 'sql.js', 'dist', 'sql-wasm.wasm')
+}
+
+function resolveWindowIcon(): string | undefined {
+  // Em produção empacotada no Windows, win.icon: build/icon.ico já embute o ícone no .exe.
+  if (app.isPackaged) return undefined
+  const candidates = [
+    join(process.cwd(), 'build', 'icon.png'),
+    join(process.cwd(), 'build', 'icon.ico')
+  ]
+  return candidates.find((candidate) => existsSync(candidate))
 }
 
 function closeDatabase(): void {
@@ -93,16 +106,27 @@ function shutdown(): void {
   }
   hudWindowManager = null
 
+  try {
+    void obsServer?.stop().catch((error) => {
+      console.error('[main] Falha ao parar o servidor OBS:', error)
+    })
+  } catch (error) {
+    console.error('[main] Falha ao parar o servidor OBS:', error)
+  }
+  obsServer = null
+
   closeDatabase()
 }
 
 function createMainWindow(): BrowserWindow {
+  const iconPath = resolveWindowIcon()
   const win = new BrowserWindow({
     width: 1360,
     height: 840,
     minWidth: 1100,
     minHeight: 700,
     title: 'GamerXP — Gestão de LAN House & Corujão',
+    ...(iconPath ? { icon: iconPath } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -133,6 +157,10 @@ function createMainWindow(): BrowserWindow {
     }
     if (hudWindowManager) {
       sendToMain(IPC_CHANNELS.EVENTS_HUD_WINDOW_STATUS, hudWindowManager.getStatus())
+      sendToMain(IPC_CHANNELS.EVENTS_DISPLAYS_UPDATE, hudWindowManager.listDisplays())
+    }
+    if (obsServer) {
+      sendToMain(IPC_CHANNELS.EVENTS_OBS_STATUS, obsServer.getStatus())
     }
   })
 
@@ -177,6 +205,7 @@ if (gotSingleInstanceLock) {
         db,
         onStateChange: (state) => {
           hudWindowManager?.pushState(state)
+          obsServer?.pushState(state)
           sendToMain(IPC_CHANNELS.EVENTS_HUD_STATE_UPDATE, state)
         }
       })
@@ -185,6 +214,17 @@ if (gotSingleInstanceLock) {
         getCurrentState: () => hudStore!.getState(),
         onStatusChange: (status) => {
           sendToMain(IPC_CHANNELS.EVENTS_HUD_WINDOW_STATUS, status)
+        },
+        onDisplaysChange: (displays) => {
+          sendToMain(IPC_CHANNELS.EVENTS_DISPLAYS_UPDATE, displays)
+        }
+      })
+
+      obsServer = new ObsHudServer({
+        rendererDir: join(__dirname, '../renderer'),
+        getCurrentState: () => hudStore!.getState(),
+        onStatusChange: (status) => {
+          sendToMain(IPC_CHANNELS.EVENTS_OBS_STATUS, status)
         }
       })
 
@@ -206,6 +246,7 @@ if (gotSingleInstanceLock) {
         hudStore,
         hudWindowManager,
         teamLogoStore,
+        obsServer,
         getMainWindow: () => mainWindow
       })
       createMainWindow()

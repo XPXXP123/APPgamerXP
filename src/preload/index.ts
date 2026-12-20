@@ -62,11 +62,18 @@ const api: GamerXpApi = {
   // Histórico
   listIncidents: (sessionId) => ipcRenderer.invoke(IPC_CHANNELS.HISTORY_LIST_INCIDENTS, sessionId),
 
+  // OBS
+  getObsStatus: () => ipcRenderer.invoke(IPC_CHANNELS.OBS_GET_STATUS),
+  startObsServer: (port) => ipcRenderer.invoke(IPC_CHANNELS.OBS_START, port),
+  stopObsServer: () => ipcRenderer.invoke(IPC_CHANNELS.OBS_STOP),
+
   // Eventos push (retornam função de unsubscribe)
   onSessionsTick: (listener) => subscribe(IPC_CHANNELS.EVENTS_SESSIONS_TICK, listener),
   onAlertsUpdate: (listener) => subscribe(IPC_CHANNELS.EVENTS_ALERTS_UPDATE, listener),
   onHudStateUpdate: (listener) => subscribe(IPC_CHANNELS.EVENTS_HUD_STATE_UPDATE, listener),
-  onHudWindowStatus: (listener) => subscribe(IPC_CHANNELS.EVENTS_HUD_WINDOW_STATUS, listener)
+  onHudWindowStatus: (listener) => subscribe(IPC_CHANNELS.EVENTS_HUD_WINDOW_STATUS, listener),
+  onObsStatus: (listener) => subscribe(IPC_CHANNELS.EVENTS_OBS_STATUS, listener),
+  onDisplaysUpdate: (listener) => subscribe(IPC_CHANNELS.EVENTS_DISPLAYS_UPDATE, listener)
 }
 
 contextBridge.exposeInMainWorld('gamerxp', api)

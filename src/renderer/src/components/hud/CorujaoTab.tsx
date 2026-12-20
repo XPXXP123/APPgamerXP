@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeftRight,
   Check,
+  Copy,
   Eye,
   EyeOff,
   FolderOpen,
+  Globe,
   MonitorPlay,
   Pause,
   Play,
@@ -25,6 +27,7 @@ import type {
   HudState,
   HudTeam,
   HudWindowStatus,
+  ObsServerStatus,
   SeriesFormat,
   TeamLogoAsset
 } from '@shared/types'
@@ -172,8 +175,24 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
   const [resetArmed, setResetArmed] = useState(false)
   const [resetSeries, setResetSeries] = useState(false)
   const [selectedRoundNumber, setSelectedRoundNumber] = useState<number | null>(null)
+  const [obsStatus, setObsStatus] = useState<ObsServerStatus | null>(null)
+  const [obsBusy, setObsBusy] = useState(false)
+  const [copiedObsUrl, setCopiedObsUrl] = useState(false)
+  const mountedRef = useRef(true)
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingMutationsRef = useRef(0)
   const mutationSeqRef = useRef(0)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current)
+        copyTimerRef.current = null
+      }
+    }
+  }, [])
 
   const fail = useCallback((err: unknown, fallback: string) => {
     setError(err instanceof Error && err.message ? err.message : fallback)
@@ -200,6 +219,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
     let cancelled = false
     let receivedHudPush = false
     let receivedStatusPush = false
+    let receivedObsPush = false
 
     api
       .getHudState()
@@ -217,6 +237,15 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
       })
       .catch((err) => {
         if (!cancelled) fail(err, 'Falha ao carregar o status da janela HUD.')
+      })
+
+    api
+      .getObsStatus()
+      .then((next) => {
+        if (!cancelled && !receivedObsPush) setObsStatus(next)
+      })
+      .catch((err) => {
+        if (!cancelled) fail(err, 'Falha ao carregar o status do servidor OBS.')
       })
 
     api
@@ -250,10 +279,17 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
       setStatus(next)
     })
 
+    const unsubscribeObs = api.onObsStatus((next) => {
+      if (cancelled) return
+      receivedObsPush = true
+      setObsStatus(next)
+    })
+
     return () => {
       cancelled = true
       unsubscribeState()
       unsubscribeStatus()
+      unsubscribeObs()
     }
   }, [fail])
 
@@ -468,6 +504,43 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
       .then(() => api.getHudWindowStatus().then(setStatus))
       .catch((err) => fail(err, 'Falha ao fechar o HUD.'))
   }, [fail])
+
+  const toggleObsServer = useCallback(() => {
+    if (!window.gamerxp || obsBusy) return
+    const api = window.gamerxp
+    const isRunning = obsStatus?.running ?? false
+    setObsBusy(true)
+    const request = isRunning ? api.stopObsServer() : api.startObsServer()
+    request
+      .then((next) => {
+        setObsStatus(next)
+      })
+      .catch((err) => {
+        fail(err, isRunning ? 'Falha ao parar o servidor OBS.' : 'Falha ao iniciar o servidor OBS.')
+      })
+      .finally(() => {
+        setObsBusy(false)
+      })
+  }, [obsBusy, obsStatus?.running, fail])
+
+  const copyObsUrl = useCallback(async () => {
+    if (!obsStatus?.url) return
+    try {
+      if (!navigator.clipboard?.writeText) return
+      await navigator.clipboard.writeText(obsStatus.url)
+      if (!mountedRef.current) return
+      setCopiedObsUrl(true)
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current)
+      }
+      copyTimerRef.current = setTimeout(() => {
+        if (mountedRef.current) setCopiedObsUrl(false)
+        copyTimerRef.current = null
+      }, 2000)
+    } catch (err) {
+      fail(err, 'Não foi possível copiar a URL do OBS.')
+    }
+  }, [obsStatus?.url, fail])
 
   const pickLogo = useCallback(
     (team: 'A' | 'B') => {
@@ -776,6 +849,62 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
             Modo teste 1280×720 — o preview usa um monitor único/principal; conecte uma segunda tela para o HUD cheio.
           </p>
         )}
+
+        <div className="mt-4 rounded-lg border border-slate-800 bg-slate-950/50 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Globe size={14} className="shrink-0 text-slate-400" />
+              <span className="text-xs font-semibold text-slate-200">
+                OBS Studio — Browser Source (100% local)
+              </span>
+              <span
+                className={cn(
+                  'gx-badge',
+                  obsStatus?.running
+                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                    : 'border-slate-700 bg-slate-800/70 text-slate-400'
+                )}
+              >
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full',
+                    obsStatus?.running ? 'animate-pulse bg-emerald-400' : 'bg-slate-500'
+                  )}
+                />
+                {obsStatus?.running
+                  ? `ATIVO · ${obsStatus.clientsCount} conectado(s)`
+                  : 'PARADO'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className={BTN}
+              disabled={obsBusy}
+              onClick={toggleObsServer}
+            >
+              {obsStatus?.running
+                ? 'Parar OBS'
+                : `Ativar OBS (127.0.0.1:${obsStatus?.port ?? 4545})`}
+            </button>
+          </div>
+
+          {obsStatus?.running && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-800 bg-slate-900/60 px-3 py-2">
+              <code className="truncate font-mono text-xs text-emerald-300">{obsStatus.url}</code>
+              <button type="button" className={BTN_SOFT} onClick={() => void copyObsUrl()}>
+                {copiedObsUrl ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                {copiedObsUrl ? 'Copiado!' : 'Copiar URL'}
+              </button>
+            </div>
+          )}
+
+          {obsStatus?.error && (
+            <p className="mt-2 rounded-md border border-amber-500/20 bg-amber-500/5 px-2.5 py-1.5 text-[11px] text-amber-200/80">
+              {obsStatus.error}
+            </p>
+          )}
+        </div>
       </Section>
 
       {/* A.3 + A.4 — Preview ao vivo e templates */}

@@ -13,6 +13,7 @@ import type {
   HudPreset,
   HudState,
   IncidentLog,
+  ObsServerStatus,
   SaveHudPresetInput,
   SessionsTickPayload,
   Station,
@@ -51,10 +52,15 @@ export const IPC_CHANNELS = {
   PRESETS_SAVE: 'presets:save',
   PRESETS_DELETE: 'presets:delete',
   HISTORY_LIST_INCIDENTS: 'history:listIncidents',
+  OBS_GET_STATUS: 'obs:getStatus',
+  OBS_START: 'obs:start',
+  OBS_STOP: 'obs:stop',
   EVENTS_SESSIONS_TICK: 'events:sessionsTick',
   EVENTS_ALERTS_UPDATE: 'events:alertsUpdate',
   EVENTS_HUD_STATE_UPDATE: 'events:hudStateUpdate',
-  EVENTS_HUD_WINDOW_STATUS: 'events:hudWindowStatus'
+  EVENTS_HUD_WINDOW_STATUS: 'events:hudWindowStatus',
+  EVENTS_OBS_STATUS: 'events:obsStatus',
+  EVENTS_DISPLAYS_UPDATE: 'events:displaysUpdate'
 } as const
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS]
@@ -102,9 +108,16 @@ export interface GamerXpApi {
   // Histórico
   listIncidents(sessionId?: string): Promise<IncidentLog[]>
 
+  // OBS
+  getObsStatus(): Promise<ObsServerStatus>
+  startObsServer(port?: number): Promise<ObsServerStatus>
+  stopObsServer(): Promise<ObsServerStatus>
+
   // Eventos push (retornam função de unsubscribe)
   onSessionsTick(listener: (payload: SessionsTickPayload) => void): () => void
   onAlertsUpdate(listener: (alerts: AlertQueueItem[]) => void): () => void
   onHudStateUpdate(listener: (state: HudState) => void): () => void
   onHudWindowStatus(listener: (status: HudWindowStatus) => void): () => void
+  onObsStatus(listener: (status: ObsServerStatus) => void): () => void
+  onDisplaysUpdate(listener: (displays: DisplayInfo[]) => void): () => void
 }

@@ -15,6 +15,7 @@ const TEST_WINDOW_HEIGHT = 720
 export interface HudWindowManagerOptions {
   getCurrentState: () => HudState
   onStatusChange: (status: HudWindowStatus) => void
+  onDisplaysChange?: (displays: DisplayInfo[]) => void
 }
 
 export class HudWindowManager {
@@ -28,6 +29,8 @@ export class HudWindowManager {
   constructor(options: HudWindowManagerOptions) {
     this.options = options
     screen.on('display-removed', this.handleDisplayRemoved)
+    screen.on('display-added', this.handleDisplaysChanged)
+    screen.on('display-metrics-changed', this.handleDisplaysChanged)
   }
 
   listDisplays(): DisplayInfo[] {
@@ -252,6 +255,8 @@ export class HudWindowManager {
 
   forceClose(): void {
     screen.removeListener('display-removed', this.handleDisplayRemoved)
+    screen.removeListener('display-added', this.handleDisplaysChanged)
+    screen.removeListener('display-metrics-changed', this.handleDisplaysChanged)
 
     if (this.identifyTimer) {
       clearTimeout(this.identifyTimer)
@@ -262,14 +267,20 @@ export class HudWindowManager {
   }
 
   private handleDisplayRemoved = (_event: ElectronEvent, _display: Display): void => {
-    if (!this.win || this.win.isDestroyed()) return
-    const stillConnected = screen
-      .getAllDisplays()
-      .some((display) => display.id === this.currentDisplayId)
-    if (stillConnected) return
+    if (this.win && !this.win.isDestroyed()) {
+      const stillConnected = screen
+        .getAllDisplays()
+        .some((display) => display.id === this.currentDisplayId)
+      if (!stillConnected) {
+        this.destroyCurrentWindow()
+        this.options.onStatusChange(this.getStatus())
+      }
+    }
+    this.options.onDisplaysChange?.(this.listDisplays())
+  }
 
-    this.destroyCurrentWindow()
-    this.options.onStatusChange(this.getStatus())
+  private handleDisplaysChanged = (): void => {
+    this.options.onDisplaysChange?.(this.listDisplays())
   }
 
   private destroyCurrentWindow(): void {

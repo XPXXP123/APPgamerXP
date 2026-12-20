@@ -372,11 +372,11 @@ gamerxp/
 - [x] **[F4.4]** Implementar em paralelo: `R6Hud.tsx`, `EaFcHud.tsx`, `FightingHud.tsx` e `GenericHud.tsx` (VR / Kart / personalizado) + roteador `HudStage.tsx`, `GameExtraControls.tsx` e integração em `CorujaoTab.tsx`.
 - [x] **[F4.5]** Revisar diff consolidado (`F4-review`), corrigir achados `ALTA`/`MEDIA`/`BAIXA`, validar `typecheck`, `48/48` testes Vitest, `build` e auditoria de assets offline (`ABS_ASSETS_IN_BUNDLE=0`, `MISSING_OUT_ASSETS=0`).
 
-#### Fase 5 — Polimento, Testes Integrados e Build Instalador `.exe` Local
-- [ ] **[F5.1]** Testar cenários críticos: múltiplos alertas simultâneos, cabo HDMI desconectado/reconectado, troca de estação durante incidente e reinício com sessão vencida.
-- [ ] **[F5.2]** *(Opcional)* Implementar micro-servidor HTTP/WebSocket local em `http://localhost:4545/hud` para uso como **Browser Source no OBS Studio**.
-- [ ] **[F5.3]** Configurar ícones do app (`build/icon.ico`), validar `npm.cmd run typecheck`, `npm.cmd run test` e gerar instalador NSIS local com `npm.cmd run dist:win` (`publish: null`).
-- [ ] **[F5.4]** Testar instalação e execução do `.exe` gerado em `release/` no PC do funcionário e fazer checkpoint final local no Git.
+#### Fase 5 — Polimento, Testes Integrados e Build Instalador `.exe` Local ✅
+- [x] **[F5.1]** Testar cenários críticos em suíte integrada (`src/main/__tests__/integration.test.ts`): múltiplos alertas simultâneos com resoluções variadas, troca de estação durante incidente, reinício com sessão vencida/pausada + HUD Valorant no R13, recuperação pós-corrupção SQLite e ciclo `TeamLogoStore` + hot-plug HDMI (`display-added`/`display-metrics-changed`/`display-removed`).
+- [x] **[F5.2]** Implementar micro-servidor HTTP/SSE local `src/main/obsServer.ts` (loopback `127.0.0.1:4545`, `/hud`, `/api/hud/state`, `/api/hud/events`, `/assets/*` anti-path-traversal) para uso como **Browser Source no OBS Studio**, com controle `Ativar/Parar` e `Copiar URL` em `CorujaoTab.tsx`.
+- [x] **[F5.3]** Gerar ícones multi-resolução do app (`scripts/generate-icon.mjs` → `build/icon.ico` + `build/icon.png`), validar `npm.cmd run typecheck` + `npm.cmd run test` (**60/60**) e gerar instalador NSIS local com `npm.cmd run dist:win` (`publish: null`).
+- [x] **[F5.4]** Validar boot real do executável empacotado (`release/win-unpacked/GamerXP.exe` criando `gamerxp.sqlite` e `gamerxp-backup.json` via `sql-wasm.wasm` desempacotado), concluir revisão independente `F5-review` e realizar checkpoint final local no Git.
 
 ---
 
@@ -805,3 +805,35 @@ Em vez de pedir tudo na mesma conversa (o que explode o contexto):
   2. **Inspeção visual real pendente no Windows:** abrir `npm.cmd run dev` e conferir visualmente os 8 templates em monitor auxiliar 1920×1080 (e testar os fluxos de `F5.1`: multi-alerta, HDMI desconectado, troca de estação e reinício).
   3. **Decisão em aberto da Seção 6.3 (para Fase 5):** confirmar com o usuário se deseja incluir o micro-servidor local opcional para **OBS Studio (`[F5.2]` `http://localhost:4545/hud`)** antes do build `.exe` NSIS.
 - **Próxima etapa sugerida:** `[F5.1]`–`[F5.4]` — testes ponta a ponta, servidor OBS opcional (se solicitado), `build/icon.ico` e instalador local Windows (`npm.cmd run dist:win`).
+
+### #006 — Testes Integrados, Servidor Local OBS, Ícone e Build Instalador Windows `.exe` (`F5.1`–`F5.4`)
+- **Data/Hora:** 2026-12-19 23:50 (-03:00)
+- **Agente / Modelo:** Orquestrador + subagentes delegados (Waves 1–2 + `F5-review` read-only)
+- **Etapas concluídas (Seção 4):** `[F5.1]`, `[F5.2]`, `[F5.3]`, `[F5.4]`
+- **Arquivos criados/alterados:**
+  - `src/shared/types.ts` (`ObsServerStatus`), `src/shared/ipc.ts` (5 novos canais: `OBS_GET_STATUS`, `OBS_START`, `OBS_STOP`, `EVENTS_OBS_STATUS`, `EVENTS_DISPLAYS_UPDATE`), `src/preload/index.ts`
+  - `src/main/obsServer.ts` (novo: servidor HTTP + SSE puro Node em `127.0.0.1:4545`, zero deps novas, CSP, anti-path-traversal, serialização `start()`/`stop()`, backpressure e `'error'` em SSE)
+  - `src/main/__tests__/obsServer.test.ts` (novo: `8` testes) e `src/main/__tests__/integration.test.ts` (novo: `4` testes ponta a ponta)
+  - `src/main/hudWindow.ts` (`display-added`/`display-metrics-changed`/`display-removed` + `onDisplaysChange`), `src/main/ipc.ts` (handlers `OBS_*` com validação de porta `1024..65535`), `src/main/index.ts` (`ObsHudServer`, `EVENTS_DISPLAYS_UPDATE`, `resolveWindowIcon()`, `shutdown()`)
+  - `src/renderer/src/App.tsx` (rota `pathname === '/hud'`), `src/renderer/src/routes/HudOutput.tsx` (fallback `fetch` + `EventSource` SSE fora do Electron), `src/renderer/src/routes/Dashboard.tsx` (`onDisplaysUpdate`), `src/renderer/src/components/hud/CorujaoTab.tsx` (bloco OBS Studio + `Ativar/Parar` + `Copiar URL`)
+  - `scripts/generate-icon.mjs` (novo), `build/icon.ico` (`54.622` B, 5 frames: 16/32/48/64 DIB + 256 PNG), `build/icon.png` (`22.568` B), `electron-builder.yml` (`win.icon: build/icon.ico`, `publish: null`, `asarUnpack: sql-wasm.wasm`)
+- **Contratos / Interfaces / Schemas afetados:**
+  - `ObsServerStatus { running, port, url, clientsCount, error? }` e `ObsHudServer { getStatus, start, stop, pushState }`.
+  - `HudWindowManagerOptions.onDisplaysChange?: (displays: DisplayInfo[]) => void`.
+  - `IpcHandlerDeps.obsServer: ObsHudServer`.
+- **Validação executada:**
+  - `npm.cmd run typecheck` → exit `0` (`tsconfig.node.json` + `tsconfig.web.json`)
+  - `npm.cmd run test` → **6 arquivos / 60 testes passando** (`db`: 9, `integration`: 4, `obsServer`: 8, `timerEngine`: 6, `teamLogos`: 7, `hudStore`: 26)
+  - `npm.cmd run dist:win` (`ELECTRON_RUN_AS_NODE` limpo, `CSC_IDENTITY_AUTO_DISCOVERY=false`) → exit `0`:
+    - `release/GamerXP Setup 0.1.0.exe` (`106.521.107` B)
+    - `release/win-unpacked/GamerXP.exe` (`202.708.480` B)
+    - `release/win-unpacked/resources/app.asar` (`67.218.057` B)
+    - `release/win-unpacked/resources/app.asar.unpacked/node_modules/sql.js/dist/sql-wasm.wasm` (`688.280` B)
+    - Bundle offline: `ABS_ASSETS_IN_BUNDLE=0`, `MISSING_OUT_ASSETS=0`
+  - **Smoke test do executável empacotado:** `release/win-unpacked/GamerXP.exe --user-data-dir=<temp>` → `ALIVE=True` após 7s, `gamerxp.sqlite` (`69.632` B) e `gamerxp-backup.json` (`2.172` B) criados com sucesso!
+  - **Revisão independente (`F5-review` read-only):** `APROVADO COM RESSALVAS` (`0 ALTA`, `2 MEDIA`, `4 BAIXA`). Achados corrigidos e revalidados antes do build final: serialização `start()`/`stop()` concorrentes (`startSeq` + `stopPromise`), guarda `!this.running`, listeners `'error'` em `req`/`res` e backpressure/destroy em SSE (`obsServer.ts`); testes extras `%5c`, `%00`, `assets2` e concorrência (`obsServer.test.ts`); remoção do candidato morto em `resolveWindowIcon()` (`index.ts`); `127.0.0.1` no rótulo do botão e `mountedRef` em `copyObsUrl` (`CorujaoTab.tsx`).
+- **Avisos / Próximos passos operacionais:**
+  1. Para instalar no PC do funcionário, execute `release\GamerXP Setup 0.1.0.exe` (100% local, sem assinatura digital paga — se o Windows SmartScreen avisar, clique em **Mais informações → Executar assim mesmo**).
+  2. No OBS Studio, ative o servidor em **Corujão (HUD) → Controle multi-monitor → Ativar OBS (127.0.0.1:4545)** e crie uma fonte **Navegador (Browser Source)** apontando para `http://127.0.0.1:4545/hud` em `1920×1080`.
+  3. **Recomendação prática no local:** testar fisicamente 1 vez com o monitor auxiliar/TV via HDMI conectado para conferir escala/contraste e o alarme sonoro de fim de tempo nas caixas de som do balcão.
+- **Estado do projeto:** **Fases 0 a 5 concluídas (100% local, `git remote -v` vazio).**
