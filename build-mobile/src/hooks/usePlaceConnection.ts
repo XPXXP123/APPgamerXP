@@ -2,13 +2,16 @@
 // cache local por placeId para exibição imediata offline e detecção de 401.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  checkHealth,
   connectPlaceEvents,
   getSnapshot,
   isUnauthorizedError,
   PlaceApiError,
-  type PlaceConnectionStatus
+  type PlaceConnectionStatus,
+  type PlaceEventConnection
 } from '../lib/placeClient'
-import { getDefaultStorage, touchPlace, type KeyValueStorage } from '../lib/storage'
+import { createConnectionLogger, type ConnectionLogState } from './connectionLog'
+import { getDefaultStorage, snapshotStorageKey, touchPlace, type KeyValueStorage } from '../lib/storage'
 import type {
   AlertQueueItem,
   Booking,
@@ -37,25 +40,25 @@ export interface UsePlaceConnectionResult {
   // true quando há cache local e o stream não está online.
   showingCachedData: boolean
   unauthorized: boolean
+  // true quando quem responde no endereço salvo é outro PC: não enviar o token.
+  wrongPc: boolean
   error: string | null
   // Relógio estimado do servidor (ms), atualizado a cada segundo para contadores.
   nowMs: number
   refresh: () => Promise<void>
 }
 
-const CACHE_PREFIX = 'gamerxp:snapshot:'
+const IDENTITY_RETRY_MS = 5_000
+const WRONG_PC_MESSAGE =
+  'Este endereço agora é de outro PC. Nada foi enviado a ele. Pareie de novo com o PC certo.'
 const CLOCK_TICK_MS = 1_000
-
-function cacheKey(placeId: string): string {
-  return `${CACHE_PREFIX}${placeId}`
-}
 
 function readCachedSnapshot(
   placeId: string,
   storage: KeyValueStorage = getDefaultStorage()
 ): CachedSnapshot | null {
   try {
-    const raw = storage.getItem(cacheKey(placeId))
+    const raw = storage.getItem(snapshotStorageKey(placeId))
     if (!raw) return null
     const parsed: unknown = JSON.parse(raw)
     if (typeof parsed !== 'object' || parsed === null) return null
@@ -85,7 +88,7 @@ function writeCachedSnapshot(
   storage: KeyValueStorage = getDefaultStorage()
 ): void {
   try {
-    storage.setItem(cacheKey(placeId), JSON.stringify({ snapshot, savedAt } satisfies CachedSnapshot))
+    storage.setItem(snapshotStorageKey(placeId), JSON.stringify({ snapshot, savedAt } satisfies CachedSnapshot))
   } catch {
     // Cota do localStorage ou storage indisponível: segue sem cache.
   }
@@ -160,12 +163,18 @@ export function usePlaceConnection(
   const [status, setStatus] = useState<MobileConnectionStatus>('offline')
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null)
   const [unauthorized, setUnauthorized] = useState(false)
+  const [wrongPc, setWrongPc] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [clockOffsetMs, setClockOffsetMs] = useState(0)
   const [tick, setTick] = useState(() => Date.now())
 
   const onUnauthorizedRef = useRef(onUnauthorized)
   onUnauthorizedRef.current = onUnauthorized
+  const logRef = useRef<((state: ConnectionLogState) => void) | null>(null)
+  // Conexão atual: abortada ao trocar de PC, para descartar respostas atrasadas.
+  const sessionRef = useRef<{ signal: AbortSignal; verified: boolean } | null>(null)
+  const placeId = place?.id ?? null
 
   // Relógio local + offset do servidor para contadores regressivos/cronometrados.
   useEffect(() => {
@@ -179,11 +188,11 @@ export function usePlaceConnection(
     setLastSyncedAt(savedAt)
     setClockOffsetMs(next.serverTime - savedAt)
     setError(null)
-    if (place) {
-      writeCachedSnapshot(place.id, next, savedAt)
-      touchPlace(place.id, savedAt)
+    if (placeId) {
+      writeCachedSnapshot(placeId, next, savedAt)
+      touchPlace(placeId, savedAt)
     }
-  }, [place])
+  }, [placeId])
 
   useEffect(() => {
     if (!place) {
@@ -191,6 +200,7 @@ export function usePlaceConnection(
       setStatus('offline')
       setLastSyncedAt(null)
       setUnauthorized(false)
+      setWrongPc(false)
       setError(null)
       return
     }
@@ -203,91 +213,139 @@ export function usePlaceConnection(
       cached ? cached.snapshot.serverTime - cached.savedAt : 0
     )
     setUnauthorized(false)
+    setWrongPc(false)
     setError(null)
     setStatus('connecting')
+    const logState = createConnectionLogger(place.name)
+    logRef.current = logState
+    logState('connecting')
 
     const fetchController = new AbortController()
+    const session = { signal: fetchController.signal, verified: false }
+    sessionRef.current = session
+    let connection: PlaceEventConnection | null = null
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
 
     const handleUnauthorized = (): void => {
       if (disposed) return
+      logState('revoked')
       setUnauthorized(true)
       setStatus('offline')
       setError('Token revogado ou expirado. Re-pareie este dispositivo na Place.')
       onUnauthorizedRef.current?.(place)
     }
 
-    // Primeira carga REST (garante dados mesmo se o SSE estiver indisponível).
-    void getSnapshot(place, { signal: fetchController.signal })
-      .then((next) => {
-        if (disposed) return
-        commitSnapshot(next)
-      })
-      .catch((cause: unknown) => {
-        if (disposed || fetchController.signal.aborted) return
-        if (is401(cause)) {
-          handleUnauthorized()
-          return
-        }
-        setError(cause instanceof Error ? cause.message : 'Falha ao carregar snapshot.')
-        setStatus('offline')
-      })
-
-    // Stream SSE com reconexão exponencial e cleanup ao trocar de Place.
-    const connection = connectPlaceEvents(
-      place,
-      {
-        onStatus: (nextStatus) => {
-          if (disposed) return
-          setStatus(mapConnectionStatus(nextStatus))
-          if (nextStatus === 'open') setError(null)
-        },
-        onSnapshot: (next) => {
+    const connect = (): void => {
+      // Primeira carga REST (garante dados mesmo se o SSE estiver indisponível).
+      void getSnapshot(place, { signal: fetchController.signal })
+        .then((next) => {
           if (disposed) return
           commitSnapshot(next)
-        },
-        onEvent: (name, data) => {
-          if (disposed) return
-          setSnapshot((prev) => {
-            if (!prev) return prev
-            const merged = applyPlaceEvent(prev, name, data)
-            if (merged !== prev) {
-              const savedAt = Date.now()
-              setLastSyncedAt(savedAt)
-              writeCachedSnapshot(place.id, merged, savedAt)
-              if (name === 'tick' && typeof (data as SessionsTickPayload)?.serverTime === 'number') {
-                setClockOffsetMs((data as SessionsTickPayload).serverTime - savedAt)
-              }
-            }
-            return merged
-          })
-        },
-        onError: (cause: unknown) => {
-          if (disposed) return
+        })
+        .catch((cause: unknown) => {
+          if (disposed || fetchController.signal.aborted) return
           if (is401(cause)) {
             handleUnauthorized()
-            connection.close()
             return
           }
-          setStatus('reconnecting')
+          setError(cause instanceof Error ? cause.message : 'Falha ao carregar snapshot.')
+          setStatus('offline')
+          logState('offline')
+        })
+
+      // Stream SSE com reconexão exponencial e cleanup ao trocar de Place.
+      connection = connectPlaceEvents(
+        place,
+        {
+          onStatus: (nextStatus) => {
+            if (disposed) return
+            setStatus(mapConnectionStatus(nextStatus))
+            // 'connecting' do stream já foi registrado no início do efeito.
+            if (nextStatus !== 'connecting') logState(mapConnectionStatus(nextStatus))
+            if (nextStatus === 'open') setError(null)
+          },
+          onSnapshot: (next) => {
+            if (disposed) return
+            commitSnapshot(next)
+          },
+          onEvent: (name, data) => {
+            if (disposed) return
+            setSnapshot((prev) => {
+              if (!prev) return prev
+              const merged = applyPlaceEvent(prev, name, data)
+              if (merged !== prev) {
+                const savedAt = Date.now()
+                setLastSyncedAt(savedAt)
+                writeCachedSnapshot(place.id, merged, savedAt)
+                if (name === 'tick' && typeof (data as SessionsTickPayload)?.serverTime === 'number') {
+                  setClockOffsetMs((data as SessionsTickPayload).serverTime - savedAt)
+                }
+              }
+              return merged
+            })
+          },
+          onError: (cause: unknown) => {
+            if (disposed) return
+            if (is401(cause)) {
+              handleUnauthorized()
+              connection?.close()
+              return
+            }
+            setStatus('reconnecting')
+            logState('reconnecting')
+          }
+        },
+        { signal: fetchController.signal }
+      )
+    }
+
+    // Só usa o token depois de confirmar que o endereço ainda é deste PC.
+    const verify = async (): Promise<void> => {
+      try {
+        const health = await checkHealth(place.baseUrl, { signal: fetchController.signal })
+        if (disposed) return
+        if (health?.placeId !== place.placeId) {
+          setWrongPc(true)
+          setError(WRONG_PC_MESSAGE)
+          setStatus('offline')
+          logState('offline')
+          return
         }
-      },
-      { signal: fetchController.signal }
-    )
+        session.verified = true
+        connect()
+      } catch (cause: unknown) {
+        if (disposed) return
+        setError(cause instanceof Error ? cause.message : 'Falha ao conectar.')
+        setStatus('offline')
+        logState('offline')
+        retryTimer = setTimeout(() => void verify(), IDENTITY_RETRY_MS)
+      }
+    }
+    void verify()
 
     return () => {
       disposed = true
+      clearTimeout(retryTimer)
       fetchController.abort()
-      connection.close()
+      connection?.close()
     }
-  }, [place?.id, place?.baseUrl, place?.token, commitSnapshot])
+  }, [place?.id, place?.placeId, place?.baseUrl, place?.token, commitSnapshot, attempt])
 
   const refresh = useCallback(async (): Promise<void> => {
-    if (!place) return
+    const session = sessionRef.current
+    if (!place || !session || session.signal.aborted) return
+    if (!session.verified) {
+      setAttempt((value) => value + 1)
+      return
+    }
     try {
-      const next = await getSnapshot(place)
+      const next = await getSnapshot(place, { signal: session.signal })
+      if (session.signal.aborted) return
       commitSnapshot(next)
     } catch (cause: unknown) {
+      if (session.signal.aborted) return
       if (is401(cause)) {
+        logRef.current?.('revoked')
         setUnauthorized(true)
         setStatus('offline')
         onUnauthorizedRef.current?.(place)
@@ -303,6 +361,7 @@ export function usePlaceConnection(
     lastSyncedAt,
     showingCachedData: status !== 'online' && snapshot !== null,
     unauthorized,
+    wrongPc,
     error,
     nowMs: tick + clockOffsetMs,
     refresh

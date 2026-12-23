@@ -22,10 +22,14 @@ import type {
   PlaceAvailability,
   PlaceEventName,
   PlaceHealthResponse,
+  PlaceLogLevel,
+  PlaceLogsResponse,
   PlaceSnapshotResponse,
+  PlaceTelemetry,
   SavedPlace,
   SubscriberWithTodayUsage
 } from '../types/place'
+import { appLog } from './appLog'
 
 export const PLACE_API_PREFIX = '/api/v1'
 export const DEFAULT_REQUEST_TIMEOUT_MS = 10_000
@@ -350,11 +354,23 @@ export function pairWithPlace(
   deviceName: string,
   options: RequestConfig = {}
 ): Promise<PairingResponse> {
+  appLog.info('pairing', 'Pareamento iniciado')
   return requestJson<PairingResponse>(baseUrl, '/pair', {
     ...options,
     method: 'POST',
     body: { code: pairingCode.trim(), deviceName: deviceName.trim() }
-  })
+  }).then(
+    (response) => {
+      appLog.info('pairing', 'Pareamento concluído', { placeId: response.placeId })
+      return response
+    },
+    (error: unknown) => {
+      appLog.error('pairing', 'Pareamento falhou', {
+        motivo: error instanceof PlaceApiError ? error.code : 'unknown'
+      })
+      throw error
+    }
+  )
 }
 
 // Monta o SavedPlace após o pareamento (token só existe em memória até aqui).
@@ -405,6 +421,29 @@ export function getSnapshot(
           to: availability.to
         }
       : undefined
+  })
+}
+
+// GET /api/v1/telemetry
+export function getTelemetry(
+  baseUrl: string,
+  token: string,
+  signal?: AbortSignal
+): Promise<PlaceTelemetry> {
+  return requestJson<PlaceTelemetry>(baseUrl, '/telemetry', { token, signal })
+}
+
+// GET /api/v1/logs
+export function getPlaceLogs(
+  baseUrl: string,
+  token: string,
+  query: { level?: PlaceLogLevel; limit?: number; since?: number } = {},
+  signal?: AbortSignal
+): Promise<PlaceLogsResponse> {
+  return requestJson<PlaceLogsResponse>(baseUrl, '/logs', {
+    token,
+    signal,
+    query: { level: query.level, limit: query.limit, since: query.since }
   })
 }
 

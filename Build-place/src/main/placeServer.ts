@@ -15,13 +15,19 @@ import type {
   ListBookingsFilter,
   PlaceAvailability,
   PlaceHealth,
+  PlaceLogLevel,
+  PlaceLogScope,
+  PlaceLogsResponse,
   PlaceServerStatus,
-  PlaceSnapshot
+  PlaceSnapshot,
+  PlaceTelemetry
 } from '../shared/place'
 import type { StationCategory } from '../shared/types'
 import { isValidDateKey, type DailyHistoryManager } from './dailyHistory'
 import { DomainError, type DomainEvent, type PlaceDomainService } from './domainService'
+import type { LogData, Logger } from './logger'
 import { PlaceAuthError, type PlaceAuthService } from './placeAuth'
+import type { TelemetrySampler } from './telemetry'
 
 export const PLACE_API_PREFIX = '/api/v1'
 // Limite do corpo JSON aceito (anti-DoS): 256 KB.
@@ -40,6 +46,15 @@ const VALID_STATION_CATEGORIES: ReadonlySet<string> = new Set([
   'vr',
   'vr_console',
   'kart_kard'
+])
+
+const VALID_LOG_LEVELS: ReadonlySet<string> = new Set(['debug', 'info', 'warn', 'error'])
+export const LOGS_DEFAULT_LIMIT = 200
+export const LOGS_MAX_LIMIT = 500
+// Acessos a estas rotas não entram no log (o polling do app o encheria).
+const UNLOGGED_PATHS: ReadonlySet<string> = new Set([
+  `${PLACE_API_PREFIX}/logs`,
+  `${PLACE_API_PREFIX}/telemetry`
 ])
 
 const STATUS_BY_API_ERROR_CODE: Record<ApiErrorCode, number> = {
@@ -77,6 +92,9 @@ export interface PlaceServerOptions {
   domain: PlaceDomainService
   auth: PlaceAuthService
   dailyHistory?: DailyHistoryManager | null
+  // Sem eles, /logs e /telemetry respondem 404.
+  logger?: Logger | null
+  telemetry?: TelemetrySampler | null
   // Defaults de bind; start(port, host) sobrescreve.
   host?: string
   port?: number
@@ -106,6 +124,38 @@ class HttpError extends Error {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function parseIntParam(
+  raw: string | null,
+  field: string,
+  min: number,
+  max: number
+): number | undefined {
+  if (raw === null || raw.trim() === '') return undefined
+  const value = Number(raw)
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new HttpError(400, 'invalid_payload', `Parâmetro inválido: ${field}.`)
+  }
+  return value
+}
+
+// Caminho seguro para o log: ids viram ":id" e rotas desconhecidas não são copiadas.
+function describeRoute(pathname: string): string {
+  const relative = pathname.startsWith(PLACE_API_PREFIX)
+    ? pathname.slice(PLACE_API_PREFIX.length)
+    : null
+  if (relative === null) return 'desconhecida'
+  if (
+    /^\/(health|pair|events|snapshot|availability|bookings|subscribers|history\/daily)$/.test(relative)
+  ) {
+    return relative
+  }
+  const booking = /^\/bookings\/[^/]+\/(checkin|cancel|no-show)$/.exec(relative)
+  if (booking) return `/bookings/:id/${booking[1]}`
+  if (/^\/subscribers\/[^/]+\/enable$/.test(relative)) return '/subscribers/:id/enable'
+  if (/^\/history\/daily\/[^/]+$/.test(relative)) return '/history/daily/:date'
+  return 'desconhecida'
 }
 
 function parseMsParam(raw: string | null, field: string): number | undefined {
@@ -149,6 +199,12 @@ export class PlaceServer {
   private readonly domain: PlaceDomainService
   private readonly auth: PlaceAuthService
   private readonly dailyHistory: DailyHistoryManager | null
+  private readonly logger: Logger | null
+  private readonly telemetry: TelemetrySampler | null
+  private requestsTotal = 0
+  private errorsTotal = 0
+  // Motivo do erro por resposta, para o log de acesso (nunca a mensagem).
+  private readonly errorReasons = new WeakMap<http.ServerResponse, string>()
   private readonly now: () => number
   private readonly heartbeatIntervalMs: number
   private readonly defaultHost: string | undefined
@@ -174,6 +230,8 @@ export class PlaceServer {
     this.domain = options.domain
     this.auth = options.auth
     this.dailyHistory = options.dailyHistory ?? null
+    this.logger = options.logger ?? null
+    this.telemetry = options.telemetry ?? null
     this.now = options.now ?? (() => Date.now())
     this.heartbeatIntervalMs = options.heartbeatIntervalMs ?? SSE_HEARTBEAT_INTERVAL_MS
     this.defaultHost = options.host
@@ -216,7 +274,7 @@ export class PlaceServer {
           } else if (!res.writableEnded && !res.destroyed) {
             res.end()
           }
-          console.error('[placeServer] erro não tratado:', error)
+          this.logError('api', 'Erro não tratado na requisição', error)
         })
       })
 
@@ -230,6 +288,13 @@ export class PlaceServer {
           this.server = null
           this.running = false
           this.lastError = formatServerError(error, targetPort)
+          const errno = (error as NodeJS.ErrnoException | null)?.code
+          this.logger?.error(
+            'server',
+            errno === 'EADDRINUSE' ? 'Porta já está em uso' : 'Falha ao iniciar o servidor Place',
+            { port: targetPort, errno: errno ?? null },
+            error
+          )
           this.unsubscribeDomainEvents()
           this.clearHeartbeat()
         }
@@ -260,6 +325,7 @@ export class PlaceServer {
 
         server.on('error', (error: unknown) => {
           this.lastError = formatServerError(error, this.activePort)
+          this.logError('server', 'Erro no servidor Place', error)
         })
 
         const address = server.address()
@@ -274,6 +340,11 @@ export class PlaceServer {
         this.startedAtMs = this.now()
         this.subscribeDomainEvents()
         this.startHeartbeat()
+        this.telemetry?.start()
+        this.logger?.info('server', 'Servidor Place iniciado', {
+          host: this.activeHost,
+          port: this.activePort
+        })
         resolve(this.getStatus())
       }
 
@@ -308,6 +379,8 @@ export class PlaceServer {
 
       this.unsubscribeDomainEvents()
       this.clearHeartbeat()
+      this.telemetry?.stop()
+      const wasRunning = this.running
       this.running = false
       this.startedAtMs = null
 
@@ -319,6 +392,7 @@ export class PlaceServer {
       this.server = null
 
       if (serverToClose) await this.closeHttpServer(serverToClose)
+      if (wasRunning) this.logger?.info('server', 'Servidor Place parado', { port: this.activePort })
     })().finally(() => {
       this.stopPromise = null
     })
@@ -356,6 +430,10 @@ export class PlaceServer {
       responses.push(res)
     }
     this.endSseResponses(responses)
+    this.logger?.info('pairing', 'Dispositivo desconectado após revogação', {
+      deviceId,
+      streams: responses.length
+    })
     return responses.length
   }
 
@@ -471,12 +549,17 @@ export class PlaceServer {
     }
 
     this.sseClients.set(res, deviceId)
+    this.logger?.info('stream', 'Stream conectado', { deviceId, clients: this.sseClients.size })
 
     let cleaned = false
     const cleanup = (): void => {
       if (cleaned) return
       cleaned = true
       this.sseClients.delete(res)
+      this.logger?.info('stream', 'Stream desconectado', {
+        deviceId,
+        clients: this.sseClients.size
+      })
     }
     req.on('close', cleanup)
     req.on('error', cleanup)
@@ -499,9 +582,89 @@ export class PlaceServer {
     const config = this.auth.getConfig()
     return {
       appVersion: config.appVersion,
-      dbOk: true,
+      dbOk: this.checkDb(),
       uptimeMs: this.uptimeMs()
     }
+  }
+
+  // Leitura real e barata do banco.
+  private checkDb(): boolean {
+    try {
+      this.domain.listStations()
+      return true
+    } catch (error) {
+      this.logError('db', 'Falha ao consultar o banco', error)
+      return false
+    }
+  }
+
+  private async buildTelemetry(sampler: TelemetrySampler): Promise<PlaceTelemetry> {
+    const { process: proc, history, ...reading } = await sampler.read()
+    return {
+      ...reading,
+      app: {
+        version: this.auth.getConfig().appVersion,
+        uptimeMs: proc.uptimeMs,
+        memoryBytes: proc.memoryBytes,
+        dbOk: this.checkDb()
+      },
+      server: {
+        connectedClients: this.sseClients.size,
+        requestsTotal: this.requestsTotal,
+        errorsTotal: this.errorsTotal
+      },
+      history
+    }
+  }
+
+  private buildLogs(logger: Logger, url: URL): PlaceLogsResponse {
+    const rawLevel = url.searchParams.get('level')
+    const level = rawLevel === null || rawLevel.trim() === '' ? undefined : rawLevel
+    if (level !== undefined && !VALID_LOG_LEVELS.has(level)) {
+      throw new HttpError(400, 'invalid_payload', 'Parâmetro inválido: level.')
+    }
+    const limit =
+      parseIntParam(url.searchParams.get('limit'), 'limit', 1, LOGS_MAX_LIMIT) ??
+      LOGS_DEFAULT_LIMIT
+    const since =
+      parseIntParam(url.searchParams.get('since'), 'since', 0, Number.MAX_SAFE_INTEGER) ?? 0
+    return {
+      entries: logger.entries({ level: level as PlaceLogLevel | undefined, limit, since }),
+      lastId: logger.lastId
+    }
+  }
+
+  // Usa o logger quando injetado; senão mantém o console.
+  private logError(scope: PlaceLogScope, message: string, error: unknown, data?: LogData): void {
+    if (this.logger) this.logger.error(scope, message, data, error)
+    else console.error(`[placeServer] ${message}:`, error)
+  }
+
+  // Só respostas com erro são registradas; GET bem-sucedido não entra no log.
+  private trackResponse(
+    method: string,
+    pathname: string,
+    res: http.ServerResponse,
+    requestId: string
+  ): void {
+    this.requestsTotal += 1
+    res.once('finish', () => {
+      const status = res.statusCode
+      if (status >= 500) this.errorsTotal += 1
+      if (status < 400 || !this.logger || UNLOGGED_PATHS.has(pathname)) return
+      const route = describeRoute(pathname)
+      const data = {
+        method,
+        route,
+        status,
+        reason: this.errorReasons.get(res) ?? null,
+        requestId
+      }
+      if (status >= 500) this.logger.error('api', 'Erro interno na API', data)
+      else if (route === '/pair') this.logger.warn('pairing', 'Pareamento recusado', data)
+      else if (status === 401) this.logger.warn('api', 'Requisição não autorizada', data)
+      else this.logger.warn('api', 'Requisição recusada', data)
+    })
   }
 
   private buildHealthResponse(): PlaceHealthResponse {
@@ -555,6 +718,8 @@ export class PlaceServer {
     this.applyCors(req.headers.origin, res)
 
     const method = (req.method ?? 'GET').toUpperCase()
+    const rawPath = (req.url ?? '/').split('?')[0].replace(/\/+$/, '') || '/'
+    this.trackResponse(method, rawPath, res, requestId)
 
     if (method === 'OPTIONS') {
       res.writeHead(204)
@@ -619,6 +784,7 @@ export class PlaceServer {
           },
           remoteIp
         )
+        this.logger?.info('pairing', 'Dispositivo pareado', { deviceId: pairing.tokenId })
         this.sendJson(res, 200, pairing)
         return
       }
@@ -642,6 +808,24 @@ export class PlaceServer {
           return
         }
         this.handleSse(req, res, device.tokenId)
+        return
+      }
+
+      if (pathname === `${PLACE_API_PREFIX}/telemetry` && this.telemetry) {
+        if (method !== 'GET') {
+          this.sendMethodNotAllowed(res, ['GET'], requestId)
+          return
+        }
+        this.sendJson(res, 200, await this.buildTelemetry(this.telemetry))
+        return
+      }
+
+      if (pathname === `${PLACE_API_PREFIX}/logs` && this.logger) {
+        if (method !== 'GET') {
+          this.sendMethodNotAllowed(res, ['GET'], requestId)
+          return
+        }
+        this.sendJson(res, 200, this.buildLogs(this.logger, url))
         return
       }
 
@@ -822,9 +1006,13 @@ export class PlaceServer {
     }
 
     if (error instanceof DomainError) {
+      const status = STATUS_BY_API_ERROR_CODE[error.code] ?? 500
+      if (status >= 500) {
+        this.logError('api', 'Falha no domínio ao atender a requisição', error, { requestId })
+      }
       this.sendApiError(
         res,
-        STATUS_BY_API_ERROR_CODE[error.code] ?? 500,
+        status,
         error.code,
         error.message,
         requestId,
@@ -834,6 +1022,7 @@ export class PlaceServer {
     }
 
     if (error instanceof PlaceAuthError) {
+      this.errorReasons.set(res, error.code)
       if (error.code === 'rate_limited') {
         if (error.retryAfterMs !== null) {
           res.setHeader('Retry-After', String(Math.max(1, Math.ceil(error.retryAfterMs / 1000))))
@@ -850,7 +1039,7 @@ export class PlaceServer {
       return
     }
 
-    console.error(`[placeServer] ${requestId}:`, error)
+    this.logError('api', 'Exceção ao atender a requisição', error, { requestId })
     this.sendApiError(res, 500, 'internal_error', 'Erro interno do servidor.', requestId)
   }
 
@@ -1017,6 +1206,7 @@ export class PlaceServer {
     requestId: string,
     details?: Record<string, unknown>
   ): void {
+    if (!this.errorReasons.has(res)) this.errorReasons.set(res, code)
     const payload: ApiError = {
       error: {
         code,

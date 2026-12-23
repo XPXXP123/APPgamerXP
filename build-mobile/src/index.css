@@ -145,7 +145,49 @@
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-ink-700 bg-transparent px-3 text-sm font-semibold text-ink-200 transition-colors duration-150 hover:border-brand-400/50 hover:text-brand-300 disabled:cursor-not-allowed disabled:opacity-45;
   }
 
+  /* Entrada de tela: só sem fill 'forwards', para não prender modais fixed num transform. */
+  .gx-enter {
+    animation: gx-enter 220ms theme('transitionTimingFunction.gx') backwards;
+  }
+
+  /* Faixa indeterminada de conexão/busca (o trilho precisa de overflow-hidden). */
+  .gx-sweep {
+    @apply absolute inset-y-0 left-0 w-1/3 bg-brand-400;
+    animation: gx-sweep 1.1s ease-in-out infinite;
+  }
+
+  .gx-ping {
+    animation: gx-ping 1.6s theme('transitionTimingFunction.gx') infinite;
+  }
+
   .gx-field {
     @apply min-h-11 w-full rounded-control border border-ink-700 bg-ink-950/70 px-3 text-sm text-ink-100 placeholder:text-ink-500 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-400/30;
+  }
+}
+
+@keyframes gx-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes gx-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@keyframes gx-ping {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.8);
   }
 }

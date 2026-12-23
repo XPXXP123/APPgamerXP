@@ -32,6 +32,8 @@ export interface PairPlaceModalProps {
   welcome?: boolean
   initialBaseUrl?: string
   revokedPlaceName?: string
+  // Nome já conhecido (ex.: PC encontrado pela busca na rede).
+  initialPlaceName?: string
 }
 
 type InputMode = 'qr' | 'manual'
@@ -51,13 +53,14 @@ export function PairPlaceModal({
   onPaired,
   welcome = false,
   initialBaseUrl = '',
-  revokedPlaceName
+  revokedPlaceName,
+  initialPlaceName = ''
 }: PairPlaceModalProps) {
   const [mode, setMode] = useState<InputMode>(initialBaseUrl ? 'manual' : 'qr')
   const [qrText, setQrText] = useState('')
   const [baseUrl, setBaseUrl] = useState(initialBaseUrl)
   const [code, setCode] = useState('')
-  const [placeName, setPlaceName] = useState('')
+  const [placeName, setPlaceName] = useState(initialPlaceName)
   const [deviceName, setDeviceName] = useState(defaultDeviceName)
   const [parsed, setParsed] = useState<ParsedPairing | null>(null)
   const [health, setHealth] = useState<PlaceHealthResponse | null>(null)
