@@ -14,6 +14,7 @@ import {
 import { MIN_BOOKING_SESSION_MS, type StationAvailability } from '@shared/place'
 import type { ClientSession, Station, StationCategory } from '@shared/types'
 import { cn } from '../../lib/cn'
+import { motionAllowed, useListMotion, useSlidingMarker } from '../../lib/motion'
 import CorujaoGroupCard from './CorujaoGroupCard'
 import IncidentModal from './IncidentModal'
 import SessionCard from './SessionCard'
@@ -23,6 +24,8 @@ export interface TimeTabProps {
   stations: Station[]
   serverTime: number
   onDataChanged: () => void
+  /** Pedido vindo do salão ao vivo: levar até a sessão desta estação. */
+  locate: { stationId: string } | null
 }
 
 const MINUTE_MS = 60_000
@@ -132,8 +135,9 @@ function urgencyRank(session: ClientSession): number {
 const SELECTED_CLASS =
   'border-brand-400 bg-brand-950 text-brand-200 hover:not-disabled:border-brand-300 hover:not-disabled:bg-brand-900'
 
-export default function TimeTab({ sessions, stations, serverTime, onDataChanged }: TimeTabProps) {
-  const [showForm, setShowForm] = useState(true)
+export default function TimeTab({ sessions, stations, serverTime, locate, onDataChanged }: TimeTabProps) {
+  // Em tela estreita a lista vem primeiro; o formulário abre pelo botão.
+  const [showForm, setShowForm] = useState(() => window.innerWidth >= 900)
   const [customerName, setCustomerName] = useState('')
   const [stationId, setStationId] = useState('')
   const [multiMode, setMultiMode] = useState(false)
@@ -608,6 +612,35 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
     expired: summary.expired
   }
 
+  // Só apresentação: marcador dos filtros, movimento da lista e salto a partir do salão ao vivo.
+  const filterBarRef = useRef<HTMLDivElement>(null)
+  const filterMarkerRef = useRef<HTMLSpanElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+  useSlidingMarker(filterBarRef, filterMarkerRef, filter)
+  useListMotion(listRef, displayItems.map((item) => item.key).join('|'))
+  useEffect(() => {
+    if (!locate) return
+    setFilter('all')
+    setSearch('')
+    // Espera a lista sem filtro aparecer antes de rolar até a linha.
+    const timer = window.setTimeout(() => {
+      const row = Array.from(listRef.current?.children ?? []).find((element) =>
+        ((element as HTMLElement).dataset.stations ?? '').split(' ').includes(locate.stationId)
+      )
+      if (!row) return
+      row.scrollIntoView({ block: 'center', behavior: motionAllowed() ? 'smooth' : 'auto' })
+      row.animate(
+        [
+          { boxShadow: 'inset 0 0 0 2px rgb(34 211 238)' },
+          { boxShadow: 'inset 0 0 0 2px rgb(34 211 238)', offset: 0.6 },
+          { boxShadow: `inset 0 0 0 2px rgb(34 211 238${motionAllowed() ? ' / 0' : ''})` }
+        ],
+        { duration: 1500 }
+      )
+    }, 60)
+    return () => window.clearTimeout(timer)
+  }, [locate])
+
   const startLabel = <strong className="font-semibold text-ink-50">{formatTime(previewStartAt)}</strong>
 
   return (
@@ -621,9 +654,6 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
         <div className="gx-panel @container min-[1400px]:sticky min-[1400px]:top-0 min-[1400px]:max-h-[calc(100dvh-7.5rem)] min-[1400px]:overflow-y-auto min-[1400px]:col-start-2 min-[1400px]:row-start-1">
           <div className="flex items-center gap-3 pl-4 pr-2 pt-2">
             <h2 className="gx-title shrink-0">Nova Entrada</h2>
-            <p className="hidden truncate text-sm text-ink-400 @2xl:block">
-              Inicie uma sessão em uma estação livre
-            </p>
             <p className="ml-auto shrink-0 text-sm text-ink-300">
               <strong className="font-semibold text-ink-50">{summary.free}</strong> estações livres
             </p>
@@ -943,7 +973,17 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
 
       <div className="gx-panel @container min-w-0 min-[1400px]:col-start-1 min-[1400px]:row-start-1">
         <div className="flex flex-wrap items-center gap-x-3 border-b border-ink-800 pl-1.5 pr-2">
-          <div className="flex" role="group" aria-label="Filtrar sessões">
+          <div
+            ref={filterBarRef}
+            className="relative flex min-w-0 max-w-full overflow-x-auto [scrollbar-width:none]"
+            role="group"
+            aria-label="Filtrar sessões"
+          >
+            <span
+              ref={filterMarkerRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 top-0 origin-top-left border-b-2 border-brand-400"
+            />
             {FILTERS.map((item) => {
               const selected = filter === item.id
               const count = filterCounts[item.id]
@@ -953,12 +993,13 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                   key={item.id}
                   type="button"
                   aria-pressed={selected}
+                  data-marker-active={selected}
                   onClick={() => setFilter(item.id)}
                   className={cn(
-                    '-mb-px flex h-12 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 text-sm font-medium transition-colors duration-150 -outline-offset-2',
+                    'flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 text-sm font-medium transition-colors duration-150 -outline-offset-2',
                     selected
-                      ? 'border-brand-400 text-ink-50'
-                      : 'border-transparent text-ink-300 hover:text-ink-50'
+                      ? 'text-ink-50'
+                      : 'text-ink-300 hover:text-ink-50'
                   )}
                 >
                   {item.label}
@@ -979,8 +1020,8 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
             })}
           </div>
 
-          <div className="flex min-w-60 flex-1 items-center justify-end gap-1.5 py-1.5">
-            <label className="relative flex min-w-32 max-w-64 flex-1 items-center">
+          <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center justify-end gap-1.5 py-1.5 @2xl:min-w-60 @2xl:basis-0 @2xl:flex-nowrap">
+            <label className="relative flex min-w-32 flex-1 basis-full items-center @2xl:max-w-64 @2xl:basis-0">
               <Search size={15} className="pointer-events-none absolute left-2.5 text-ink-400" />
               <input
                 value={search}
@@ -1039,7 +1080,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
             </p>
           </div>
         ) : (
-          <ul>
+          <ul ref={listRef} className="relative">
             {displayItems.map((item) =>
               item.kind === 'group' ? (
                 <CorujaoGroupCard

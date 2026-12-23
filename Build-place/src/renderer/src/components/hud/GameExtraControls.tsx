@@ -540,7 +540,7 @@ function LolExtraControls({
           <span className="gx-section-title">Objetivos</span>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
           {/* Torres */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-2">
             <span className="inline-flex items-center gap-1.5 text-xs text-ink-300">
@@ -691,7 +691,7 @@ function LolExtraControls({
   return (
     <div className="space-y-3">
       <p className="gx-section-title">Objetivos &amp; Telemetria</p>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2">
         {renderTeamObjectives('A')}
         {renderTeamObjectives('B')}
       </div>
@@ -773,7 +773,7 @@ function RocketLeagueExtraControls({
         <p className="gx-section-title">Banner GOL!</p>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <button
           type="button"
           className={BTN}
@@ -839,7 +839,7 @@ function EaFcExtraControls({
           Equipe {team} · {hudTeam.name}
         </p>
 
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-3">
           {/* Pênaltis */}
           <div className="flex flex-col items-center gap-1.5 rounded-control border border-ink-800 bg-ink-950/50 px-2 py-2">
             <span className="text-xs text-ink-300">Pênaltis</span>
@@ -924,7 +924,7 @@ function EaFcExtraControls({
         </div>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2">
         {renderTeamCards('A')}
         {renderTeamCards('B')}
       </div>
@@ -985,7 +985,7 @@ function FightingExtraControls({
           </button>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
           {(
             [
               { team: 'A', label: `P1 · ${hud.teamA.name}`, value: fighting.roundsA, key: 'fightingRoundsA' },
@@ -1133,7 +1133,7 @@ function Ow2ExtraControls({
         </div>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2">
         {(['A', 'B'] as const).map((team) => {
           const isA = team === 'A'
           const hudTeam = isA ? hud.teamA : hud.teamB
@@ -1148,7 +1148,7 @@ function Ow2ExtraControls({
                 Equipe {team} · {hudTeam.name}
               </p>
 
-              <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 sm:items-end">
                 <label className="space-y-1">
                   <span className="gx-section-title">Progresso</span>
                   <input
@@ -1245,7 +1245,7 @@ function MarvelRivalsExtraControls({
         </div>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2">
         {(['A', 'B'] as const).map((team) => {
           const isA = team === 'A'
           const hudTeam = isA ? hud.teamA : hud.teamB
@@ -1264,7 +1264,7 @@ function MarvelRivalsExtraControls({
                 Equipe {team} · {hudTeam.name}
               </p>
 
-              <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 sm:items-end">
                 <label className="space-y-1">
                   <span className="gx-section-title">Progresso</span>
                   <input
@@ -1533,7 +1533,7 @@ function FortniteExtraControls({
         </div>
 
         {/* Colocação & Pontos */}
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-2">
             <div className="leading-tight">
               <span className="inline-flex items-center gap-1 text-xs text-amber-200">
@@ -1649,7 +1649,7 @@ function FortniteExtraControls({
   return (
     <div className="space-y-3">
       <div className="gx-card space-y-3">
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
           <div className="space-y-1.5">
             <p className="gx-section-title">Modo de Esquadrões</p>
             <div className="flex flex-wrap gap-2">
@@ -1687,7 +1687,7 @@ function FortniteExtraControls({
           </div>
         </div>
 
-        <div className="grid gap-2 border-t border-ink-800 pt-3 sm:grid-cols-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 border-t border-ink-800 pt-3 sm:grid-cols-3">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-2">
             <span className="text-xs text-ink-300">Partida #</span>
             <EditableNumberStepper
@@ -1754,7 +1754,7 @@ function BrawlhallaExtraControls({
   return (
     <div className="space-y-3">
       <div className="gx-card space-y-3">
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
           <div className="space-y-1.5">
             <p className="gx-section-title">Modo</p>
             <div className="flex flex-wrap gap-2">
@@ -1816,7 +1816,7 @@ function BrawlhallaExtraControls({
         </div>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2">
         {(['A', 'B'] as const).map((team) => {
           const isA = team === 'A'
           const hudTeam = isA ? hud.teamA : hud.teamB
@@ -1831,7 +1831,7 @@ function BrawlhallaExtraControls({
                 Equipe {team} · {hudTeam.name}
               </p>
 
-              <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 sm:items-end">
                 <div className="space-y-1">
                   <span className="inline-flex items-center gap-1 gx-section-title">
                     <img
@@ -1970,7 +1970,7 @@ function GenericExtraControls({
         </div>
       </div>
 
-      <div className="grid gap-3 border-t border-ink-800 pt-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-ink-800 pt-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
         <label className="space-y-1">
           <span className="gx-section-title">Unidade</span>
           <input
@@ -2020,7 +2020,7 @@ function GenericExtraControls({
 
       <div className="space-y-2 border-t border-ink-800 pt-3">
         <p className="gx-section-title">Fonte do HUD</p>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {HUD_FONT_PRESETS.map((preset) => {
             const active = typography.fontPreset === preset.id
             return (

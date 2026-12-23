@@ -70,10 +70,8 @@ function LegendItem({ label, swatch }: { label: string; swatch: string }) {
 
 function EmptyState({ title, message }: { title: string; message: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-panel border border-ink-800 bg-ink-900 text-ink-500">
-        <Monitor size={22} />
-      </div>
+    <div className="flex flex-col items-start gap-1.5 py-12 text-center">
+      <Monitor size={20} className="text-ink-500" />
       <p className="text-sm font-medium text-ink-300">{title}</p>
       <p className="max-w-sm text-xs leading-relaxed text-ink-500">{message}</p>
     </div>
@@ -245,13 +243,13 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
   }
 
   const iconButton =
-    'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border transition disabled:cursor-not-allowed disabled:opacity-40'
+    'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control border transition disabled:cursor-not-allowed disabled:opacity-40 @lg:h-9 @lg:w-9'
   const neutralButton = `${iconButton} border-ink-700 text-ink-400 hover:border-ink-600 hover:text-ink-100`
   const primaryButton = `${iconButton} border-brand-400/40 bg-brand-500/10 text-brand-300 hover:bg-brand-500/20`
   const dangerButton = `${iconButton} border-rose-500/30 text-rose-300 hover:border-rose-400/60 hover:bg-rose-500/10`
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-4 @container">
       {/* Resumo compacto da frota */}
       <div className="gx-panel gx-cut flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-3">
         <Stat label="estações" value={kpis.total} tone="text-ink-100" />
@@ -264,9 +262,6 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-800 px-5 py-3">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
             <h2 className="gx-title text-base">Mapa do salão</h2>
-            <p className="text-xs text-ink-400">
-              Frota local de PCs, consoles, VR, VR/Console e kart/kard
-            </p>
           </div>
           <button
             type="button"
@@ -281,11 +276,11 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
           </button>
         </div>
 
-        <div className="space-y-4 p-4 md:p-5">
+        <div className="space-y-4 p-4 @md:p-5">
           {showForm && (
-            <form onSubmit={handleCreate} className="gx-panel space-y-3 bg-ink-950/60 p-4">
+            <form onSubmit={handleCreate} className="space-y-3 border-b border-ink-800 pb-4">
               <p className="gx-section-title">Nova estação</p>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
                 <label className="flex flex-col gap-1.5">
                   <span className="text-xs text-ink-400">Nome *</span>
                   <input
@@ -327,7 +322,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                   <AlertCircle size={13} className="shrink-0" /> {createError}
                 </p>
               )}
-              <div className="flex justify-end gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -354,7 +349,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                   onClick={() => setFilter(key)}
                   aria-pressed={filter === key}
                   className={cn(
-                    'inline-flex min-h-9 items-center gap-1.5 rounded-control border px-3 text-xs font-medium transition',
+                    'inline-flex min-h-10 items-center gap-1.5 rounded-control border px-3 text-xs font-medium transition @md:min-h-9',
                     filter === key
                       ? 'border-brand-400/40 bg-brand-500/10 text-brand-300'
                       : 'border-ink-800 bg-transparent text-ink-400 hover:border-ink-700 hover:text-ink-200'
@@ -365,7 +360,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
               ))}
             </div>
 
-            <ul className="hidden flex-wrap items-center gap-3 text-xs text-ink-400 md:flex">
+            <ul className="hidden flex-wrap items-center gap-3 text-xs text-ink-400 @lg:flex">
               <LegendItem label="Livre" swatch="rounded-[1px] bg-tide-400" />
               <LegendItem label="Ocupada" swatch="rounded-full bg-amber-400" />
               <LegendItem
@@ -381,7 +376,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
               message="Use “Nova Estação” para cadastrar as máquinas da LAN House e acompanhar sua disponibilidade."
             />
           ) : (
-            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+            <ul className="grid grid-cols-1 gap-2 @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4 @7xl:grid-cols-6">
               {filtered.map((station) => {
                 const meta = CATEGORY_META[station.category]
                 const Icon = meta.icon
@@ -418,7 +413,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                   <li
                     key={station.id}
                     className={cn(
-                      'flex min-h-[8rem] min-w-0 flex-col gap-2 rounded-panel border p-3 transition-colors',
+                      'flex min-h-0 min-w-0 flex-col gap-2 rounded-panel border p-3 transition-colors @sm:min-h-[8rem]',
                       state.card
                     )}
                   >

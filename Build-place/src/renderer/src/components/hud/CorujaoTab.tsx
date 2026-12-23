@@ -16,7 +16,6 @@ import {
   RefreshCw,
   Save,
   Trash2,
-  Type,
   Undo2,
   Upload,
   X
@@ -227,7 +226,7 @@ function NumericField({
         }
       }}
       className={cn(
-        'w-14 rounded-control border border-ink-700 bg-ink-950/80 px-1.5 py-1 text-center font-display text-sm font-bold tabular-nums text-ink-100 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-500/30 disabled:opacity-50',
+        'w-14 min-h-10 rounded-control border border-ink-700 bg-ink-950/80 px-1.5 py-1 text-center font-display text-sm font-bold tabular-nums text-ink-100 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-500/30 disabled:opacity-50 @md:min-h-8',
         className
       )}
     />
@@ -238,7 +237,7 @@ const SERIES_FORMATS: ReadonlyArray<SeriesFormat> = ['BO1', 'BO3', 'BO5', 'FT2',
 const COLOR_SWATCHES = ['#10b981', '#38bdf8', '#a855f7', '#f59e0b', '#ef4444', '#f8fafc']
 
 const BTN = 'gx-btn'
-const BTN_SOFT = 'gx-btn gx-btn-ghost min-h-8 px-2.5 text-xs'
+const BTN_SOFT = 'gx-btn gx-btn-ghost min-h-10 px-2.5 text-xs @md:min-h-8'
 const INPUT = 'gx-field'
 const SECTION_TITLE = 'gx-section-title mb-3'
 
@@ -735,7 +734,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           <span className="gx-badge">{team === 'A' ? 'ESQUERDA' : 'DIREITA'}</span>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 @md:grid-cols-2">
           <label className="space-y-1">
             <span className="gx-section-title">Nome</span>
             <input
@@ -758,7 +757,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </label>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 @md:grid-cols-2">
           <label className="space-y-1">
             <span className="gx-section-title">Cor</span>
             <div className="flex items-center gap-2">
@@ -800,7 +799,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </label>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 @md:grid-cols-2">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-3 py-2">
             <span className="gx-section-title !mb-0">Placar</span>
             <div className="ml-auto flex items-center gap-1.5">
@@ -920,7 +919,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
   }
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-5 @container">
       {error && (
         <div className="flex flex-wrap items-center gap-2 rounded-control border border-amber-500/20 bg-amber-500/5 px-4 py-2 text-xs text-amber-200/80">
           <span className="flex-1">{error}</span>
@@ -936,7 +935,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
       )}
 
       {/* Prévia ao vivo em destaque, templates e placar de transmissão */}
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @5xl:grid-cols-[minmax(0,1fr)_320px] @5xl:items-start">
         <Section
           title="Prévia ao vivo"
           caption="Exatamente o que vai para o monitor auxiliar"
@@ -1092,17 +1091,16 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
         title="Tipografia & Escala do HUD"
         caption="Fonte do campeonato, fonte local opcional e escala de texto ao vivo"
         badge={
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-ink-700 bg-ink-900/70 px-2.5 py-1 text-xs text-ink-300">
-            <Type size={12} className="shrink-0 text-brand-400" />
-            <span className="font-semibold text-ink-100">{resolvedTypography.championship}</span>
-            <span className="text-ink-500">·</span>
-            <span className="max-w-[280px] truncate text-ink-400" title={resolvedTypography.officialReference}>
+          <p className="min-w-0 text-xs text-ink-400">
+            <span className="font-semibold text-ink-200">{resolvedTypography.championship}</span>
+            <span className="text-ink-500"> · </span>
+            <span className="max-w-[280px] truncate align-bottom" title={resolvedTypography.officialReference}>
               {resolvedTypography.officialReference}
             </span>
-          </span>
+          </p>
         }
       >
-        <div className="grid gap-3 md:grid-cols-3 md:items-end">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 @lg:grid-cols-3 @lg:items-end">
           <label className="space-y-1">
             <span className="gx-section-title">Preset de fonte</span>
             <select
@@ -1217,7 +1215,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
 
       {/* A.5 — Partida e cronômetro */}
       <Section title="Partida & Cronômetro" caption="Dados do confronto e relógio da transmissão">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 @md:grid-cols-2">
           <label className="space-y-1">
             <span className="gx-section-title">Nome do torneio</span>
             <input
@@ -1299,13 +1297,13 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
         }
       >
         {activeRoundActions ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @3xl:grid-cols-2">
             {(['A', 'B'] as const).map((team) => (
               <div key={team} className="gx-card">
                 <p className={cn(SECTION_TITLE, team === 'A' ? 'text-tide-300' : 'text-rose-300')}>
                   {team === 'A' ? 'Equipe A' : 'Equipe B'}
                 </p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 @md:grid-cols-4">
                   {activeRoundActions.map((action) => (
                     <button
                       key={action.winType}
@@ -1328,7 +1326,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
             const fn = readFortniteExtra(hud.extra)
             const squads: ReadonlyArray<'A' | 'B'> = fn.squadMode === 'versus' ? ['A', 'B'] : ['A']
             return (
-              <div className={cn('grid gap-4', squads.length === 2 && 'lg:grid-cols-2')}>
+              <div className={cn('grid gap-4', squads.length === 2 && '@3xl:grid-cols-2')}>
                 {squads.map((team) => {
                   const key = team === 'A' ? 'fnPointsA' : 'fnPointsB'
                   const pts = team === 'A' ? fn.pointsA : fn.pointsB
@@ -1368,7 +1366,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
             )
           })()
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @3xl:grid-cols-2">
             {(['A', 'B'] as const).map((team) => (
               <div key={team} className="gx-card flex items-center justify-between gap-3">
                 <p className="text-sm font-semibold">{team === 'A' ? 'Equipe A' : 'Equipe B'}</p>
@@ -1417,7 +1415,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </button>
         }
       >
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @3xl:grid-cols-2">
           {renderTeamCard('A')}
           {renderTeamCard('B')}
         </div>
@@ -1427,7 +1425,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
       <Section title="Presets salvos" caption="Guarde e restaure configurações de partida">
         <div className="flex flex-wrap gap-2">
           <input
-            className={cn(INPUT, 'sm:max-w-xs')}
+            className={cn(INPUT, '@md:max-w-xs')}
             placeholder="Nome do preset"
             value={presetName}
             onChange={(event) => setPresetName(event.target.value)}
@@ -1439,7 +1437,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
 
         <div className="mt-5 space-y-2">
           <p className={SECTION_TITLE}>Presets prontos (offline)</p>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-2 @md:grid-cols-2">
             {BUILT_IN_PRESETS.map((preset) => {
               const templateMeta = TEMPLATES.find((item) => item.id === preset.templateId)
               return (
@@ -1527,26 +1525,8 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
       <Section
         title="Controle multi-monitor"
         caption="Escolha a saída auxiliar e abuse do HUD ao vivo"
-        badge={
-          <span
-            className={cn(
-              'gx-badge',
-              isOpen
-                ? 'border-brand-500/40 bg-brand-500/10 text-brand-300'
-                : 'border-ink-700 bg-ink-800/70 text-ink-400'
-            )}
-          >
-            <span
-              className={cn(
-                'h-2 w-2 rounded-full',
-                isOpen ? 'animate-pulse bg-brand-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]' : 'bg-ink-500'
-              )}
-            />
-            {isOpen ? 'NO AR' : 'OFFLINE'}
-          </span>
-        }
       >
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @4xl:grid-cols-[minmax(0,1fr)_auto] @4xl:items-end">
           <label className="space-y-1">
             <span className="gx-section-title">Monitor de saída</span>
             <select
@@ -1670,7 +1650,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </p>
         )}
 
-        <div className="mt-4 rounded-control border border-ink-800 bg-ink-950/50 p-3">
+        <div className="mt-4 border-t border-ink-800 pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <Globe size={14} className="shrink-0 text-ink-400" />

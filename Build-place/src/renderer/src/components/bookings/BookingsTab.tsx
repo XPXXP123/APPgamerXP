@@ -222,7 +222,7 @@ function BookingTime({
   withDate: boolean
 }) {
   return (
-    <div className="flex shrink-0 items-baseline gap-2 lg:w-28 lg:flex-col lg:items-start lg:gap-0">
+    <div className="flex shrink-0 flex-wrap items-baseline gap-2 @3xl:w-28 @3xl:flex-col @3xl:items-start @3xl:gap-0">
       {withDate && <span className="text-xs text-ink-500 tabular-nums">{dayMonthFormatter.format(startsAt)}</span>}
       <span className="gx-clock text-base text-ink-100">{formatTime(startsAt)}</span>
       <span className="text-xs text-ink-500 tabular-nums">→ {formatTime(endsAt)}</span>
@@ -537,8 +537,8 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
   }
 
   return (
-    <section className="space-y-4">
-      <div className="gx-panel gx-cut grid grid-cols-2 divide-ink-800 sm:grid-cols-4 sm:divide-x">
+    <section className="space-y-4 @container">
+      <div className="gx-panel gx-cut grid grid-cols-2 divide-ink-800 @2xl:grid-cols-4 @2xl:divide-x">
         <StatCell icon={CalendarClock} label="Agendadas" value={summary.scheduled} tone="text-tide-300" />
         <StatCell icon={TriangleAlert} label="Aguardando Decisão" value={summary.alerts} tone={summary.alerts > 0 ? 'text-amber-300' : 'text-ink-300'} />
         <StatCell icon={Activity} label="Ativas" value={summary.active} tone="text-brand-300" />
@@ -546,7 +546,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
       </div>
 
       {showForm && (
-        <div className="gx-panel p-4 sm:p-5">
+        <div className="gx-panel p-4 @md:p-5">
           <div className="space-y-5">
             <FormGroup title="Cliente">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -696,8 +696,8 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
             </FormGroup>
 
             <FormGroup title="Janela de horário">
-              <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 @4xl:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
                   <label className="block">
                     <span className="gx-section-title">Início *</span>
                     <input
@@ -725,7 +725,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                   </label>
                 </div>
 
-                <div className="lg:w-56">
+                <div className="@4xl:w-56">
                   <span className="gx-section-title mb-1.5 block">Duração rápida</span>
                   <div className="flex flex-wrap gap-1.5">
                     {DURATION_PRESETS.map((preset) => (
@@ -826,7 +826,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
             ))}
           </div>
 
-          <label className="relative flex min-w-[180px] flex-1 items-center sm:max-w-xs">
+          <label className="relative flex min-w-48 flex-1 items-center @md:max-w-xs">
             <Search size={13} className="pointer-events-none absolute left-2.5 text-ink-500" />
             <input
               value={search}
@@ -910,7 +910,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
 
                       return (
                         <li key={booking.id} className="bg-amber-500/[0.05] px-4 py-3 transition-colors hover:bg-amber-500/[0.08]">
-                          <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+                          <div className="flex flex-col gap-3 @3xl:flex-row @3xl:items-start">
                             <BookingTime startsAt={booking.startsAt} endsAt={booking.endsAt} withDate />
                             <div className="min-w-0 flex-1 space-y-1.5">
                               <div className="flex flex-wrap items-center gap-2">
@@ -1038,7 +1038,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
 
                       return (
                         <li key={booking.id} className="px-4 py-3 transition-colors hover:bg-ink-800/25">
-                          <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+                          <div className="flex flex-col gap-3 @3xl:flex-row @3xl:items-start">
                             <BookingTime startsAt={booking.startsAt} endsAt={booking.endsAt} withDate={false} />
                             <div className="min-w-0 flex-1 space-y-1.5">
                               <div className="flex flex-wrap items-center gap-2">
@@ -1075,7 +1075,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                             </div>
 
                             {(pending || decidable) && (
-                              <div className="flex shrink-0 flex-wrap items-center gap-1.5 lg:w-60 lg:justify-end">
+                              <div className="flex shrink-0 flex-wrap items-center gap-1.5 @3xl:w-60 @3xl:justify-end">
                                 {pending && (
                                   <button
                                     type="button"

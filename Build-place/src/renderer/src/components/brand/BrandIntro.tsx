@@ -272,7 +272,9 @@ export default function BrandIntro({ onDone }: { onDone: () => void }) {
       ])
 
       // Voo: do centro da tela até o retângulo exato da logo do menu.
-      const anchor = document.querySelector('[data-brand-anchor]')?.getBoundingClientRect()
+      const anchor = Array.from(document.querySelectorAll<HTMLElement>('[data-brand-anchor]'))
+        .find((el) => el.offsetWidth > 0)
+        ?.getBoundingClientRect()
       const from = flight.getBoundingClientRect()
       if (anchor && from.width > 0) {
         const landing = `translate(${anchor.left - from.left}px, ${anchor.top - from.top}px) scale(${anchor.width / from.width})`

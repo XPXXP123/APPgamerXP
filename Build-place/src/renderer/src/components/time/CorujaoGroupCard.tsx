@@ -218,17 +218,19 @@ export default function CorujaoGroupCard({
 
   return (
     <li
-      className={cn(
-        'relative px-4 py-3 transition-colors duration-150 last:rounded-b-panel @5xl:py-3.5',
-        clockTone === 'expired' && 'bg-rose-500/10'
-      )}
+      data-flip={groupId}
+      data-stations={sortedSessions.map((member) => member.stationId).join(' ')}
+      data-urgent={clockTone === 'expired'}
+      className="gx-row relative px-3 py-3 last:rounded-b-panel @3xl:px-4 @5xl:py-3.5"
     >
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 @3xl:flex-nowrap @3xl:gap-x-4">
         <SessionClock
+          key={sortedSessions.length}
           tone={clockTone}
           value={clockValue}
           pct={isUnlimitedGroup ? null : pct}
           progressLabel="Progresso do tempo restante do grupo"
+          endAt={earliestEndAt}
         />
 
         <div className="flex min-w-0 flex-1 flex-col gap-x-6 gap-y-1 @5xl:flex-row @5xl:items-center">
@@ -258,7 +260,7 @@ export default function CorujaoGroupCard({
                 <span className="font-medium text-amber-300">{pausedCount} pausada(s)</span>
               )}
             </div>
-            <ul className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-xs font-medium @5xl:flex @5xl:flex-wrap @5xl:gap-x-3">
+            <ul className="grid grid-cols-1 gap-x-2 @md:grid-cols-2 gap-y-0.5 text-xs font-medium @5xl:flex @5xl:flex-wrap @5xl:gap-x-3">
               {sortedSessions.map((member) => {
                 const station = stationMap.get(member.stationId)
                 const category = station ? CATEGORY_META[station.category] : null
@@ -317,7 +319,7 @@ export default function CorujaoGroupCard({
           </dl>
         </div>
 
-        <div className="flex shrink-0 flex-col items-end gap-1.5 @6xl:flex-row @6xl:items-center @6xl:gap-2">
+        <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-1.5 @3xl:w-auto @3xl:flex-col @3xl:flex-nowrap @3xl:items-end @6xl:flex-row @6xl:items-center @6xl:gap-2">
           {!isUnlimitedGroup && (
             <div className="flex" role="group" aria-label="Adicionar tempo ao grupo">
               {[
@@ -369,7 +371,7 @@ export default function CorujaoGroupCard({
       </div>
 
       {confirmFinishGroup && (
-        <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-ink-700 pt-3">
+        <div className="gx-drop mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-ink-700 pt-3">
           <p className="mr-1 flex items-center gap-1.5 text-sm font-medium text-rose-200">
             <CircleAlert size={15} className="shrink-0" />
             Encerrar todas as {sortedSessions.length} máquinas?

@@ -271,13 +271,13 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
       role="presentation"
     >
       <div
-        className="gx-ui gx-panel flex max-h-[92vh] w-full max-w-2xl flex-col border-ink-700 bg-ink-900"
+        className="gx-ui gx-panel flex max-h-[92vh] w-full max-w-2xl flex-col border-ink-700 bg-ink-900 @container"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="place-server-title"
       >
-        <div className="flex items-start gap-3 border-b border-ink-800 py-4 pl-6 pr-4">
+        <div className="flex items-start gap-3 border-b border-ink-800 py-4 pl-4 pr-3 @md:pl-6 @md:pr-4">
           <div className="min-w-0 flex-1">
             <h2 id="place-server-title" className="gx-title">
               Servidor Multi-Place
@@ -291,7 +291,7 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 divide-y divide-ink-800 overflow-y-auto px-6">
+        <div className="min-h-0 flex-1 divide-y divide-ink-800 overflow-y-auto px-4 @md:px-6">
           {error && (
             <p role="alert" className="flex items-center gap-2 py-3 text-sm text-rose-200">
               <CircleAlert size={16} aria-hidden="true" className="shrink-0 text-rose-300" /> {error}
@@ -347,7 +347,7 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
           {/* Pareamento -------------------------------------------------------- */}
           <section className="py-5">
             <div className="flex flex-wrap items-start gap-4">
-              <div className="min-w-0 flex-1 basis-72">
+              <div className="min-w-0 flex-1 basis-full @md:basis-72">
                 <h3 className="text-base font-semibold text-ink-50">Parear Novo Dispositivo</h3>
                 <p className="mt-1 text-sm leading-relaxed text-ink-400">
                   Gere um código de uso único (5 min) e digite-o no app do gestor, ou copie o payload JSON para
@@ -429,7 +429,7 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
                 type="button"
                 onClick={() => void refreshDevices()}
                 disabled={devicesBusy}
-                className="gx-btn gx-btn-ghost -mr-3.5 ml-auto"
+                className="gx-btn gx-btn-ghost ml-auto @md:-mr-3.5"
               >
                 <RefreshCw size={16} aria-hidden="true" className={devicesBusy ? 'animate-spin' : undefined} />
                 Atualizar
@@ -443,7 +443,7 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
             ) : (
               <ul className="mt-1 divide-y divide-ink-800">
                 {devices.map((device) => (
-                  <li key={device.tokenId} className="flex items-center gap-3 py-2.5">
+                  <li key={device.tokenId} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5">
                     <div className="min-w-0 flex-1">
                       <p title={device.deviceName} className="truncate text-sm font-medium text-ink-100">
                         {device.deviceName}
@@ -460,7 +460,7 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
                       type="button"
                       onClick={() => void handleRevoke(device.tokenId)}
                       disabled={revokingId !== null}
-                      className="gx-btn gx-btn-ghost -mr-3.5 shrink-0 text-rose-300"
+                      className="gx-btn gx-btn-ghost shrink-0 text-rose-300 @md:-mr-3.5"
                     >
                       {revokingId === device.tokenId ? (
                         <Loader2 size={16} aria-hidden="true" className="animate-spin" />
@@ -478,7 +478,7 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
           {/* Configuração (avançado) -------------------------------------------- */}
           <section className="py-5">
             <h3 className="text-base font-semibold text-ink-50">Configuração do Place</h3>
-            <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_140px]">
+            <div className="mt-3 grid gap-3 @md:grid-cols-[1fr_140px]">
               <label className="block min-w-0">
                 <span className="mb-1 block text-sm text-ink-300">Nome do Place</span>
                 <input
@@ -540,7 +540,7 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
           </section>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-ink-800 px-6 py-3">
+        <div className="flex items-center justify-between gap-2 border-t border-ink-800 px-4 py-3 @md:px-6">
           <span className="text-xs text-ink-400">ESC para fechar</span>
           <button type="button" onClick={onClose} className="gx-btn ml-auto">
             Fechar

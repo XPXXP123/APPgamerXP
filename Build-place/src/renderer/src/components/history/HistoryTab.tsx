@@ -149,6 +149,11 @@ function toErrorMessage(error: unknown, fallback: string): string {
   return fallback
 }
 
+// Abaixo de ~768px de container as tabelas viram blocos com rótulo + valor.
+const STACK_TR = '@max-3xl:block @max-3xl:px-3 @max-3xl:py-2.5'
+const STACK_TD =
+  '@max-3xl:grid @max-3xl:max-w-none @max-3xl:grid-cols-[6.5rem_minmax(0,1fr)] @max-3xl:items-baseline @max-3xl:justify-items-start @max-3xl:overflow-visible @max-3xl:gap-x-3 @max-3xl:whitespace-normal @max-3xl:px-0 @max-3xl:py-0.5 @max-3xl:text-left @max-3xl:before:content-[attr(data-label)] @max-3xl:before:font-medium @max-3xl:before:text-ink-500'
+
 function EmptyState({
   icon: Icon,
   title,
@@ -159,10 +164,8 @@ function EmptyState({
   message: string
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-panel border border-ink-800 bg-ink-900 text-ink-500">
-        <Icon size={22} />
-      </div>
+    <div className="flex flex-col items-start gap-1.5 py-10 text-left">
+      <Icon size={18} className="text-ink-500" />
       <p className="text-sm font-medium text-ink-300">{title}</p>
       <p className="max-w-sm text-xs leading-relaxed text-ink-500">{message}</p>
     </div>
@@ -347,7 +350,7 @@ function DailyHistorySection() {
         type="button"
         onClick={onClick}
         disabled={disabled || busy !== null}
-        className="gx-btn min-h-8 px-2.5 text-xs"
+        className="gx-btn min-h-10 px-2.5 text-xs @md:min-h-8"
       >
         <Icon size={14} className={isBusy ? 'animate-spin' : undefined} />
         {isBusy ? 'Aguarde...' : label}
@@ -390,7 +393,7 @@ function DailyHistorySection() {
           message="Use “Gerar Hoje” para arquivar o dia atual ou aguarde a virada automática do dia."
         />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
+        <div className="grid gap-4 @4xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
           <ul className="max-h-[32rem] space-y-1 overflow-y-auto pr-1">
             {files.map((file) => {
               const active = file.dateKey === selectedDateKey
@@ -452,7 +455,7 @@ function DailyHistorySection() {
                   <DailyStatusBadge status={detail.summary.status} />
                 </div>
 
-                <div className="grid grid-cols-2 divide-x divide-ink-800 rounded-control border border-ink-800 bg-ink-900/30 sm:grid-cols-3 lg:grid-cols-5">
+                <div className="grid grid-cols-2 gap-y-1 rounded-control border border-ink-800 bg-ink-900/30 @md:grid-cols-3 @md:divide-x @4xl:grid-cols-5">
                   <DailyKpi label="Sessões" value={String(detail.summary.totals.sessionsCount)} />
                   <DailyKpi label="Ilimitado" value={String(detail.summary.totals.unlimitedCount)} />
                   <DailyKpi label="Assinantes" value={String(detail.summary.totals.subscriberCount)} />
@@ -495,9 +498,9 @@ function DailyHistorySection() {
                     message="O arquivo não possui registros legíveis ou todas as linhas foram descartadas."
                   />
                 ) : (
-                  <div className="overflow-x-auto rounded-control border border-ink-800">
-                    <table className="w-full min-w-[48rem] border-collapse text-left text-sm">
-                      <thead className="bg-ink-900 text-xs text-ink-400">
+                  <div className="overflow-x-auto rounded-control border border-ink-800 @max-3xl:overflow-visible">
+                    <table className="w-full min-w-[48rem] border-collapse text-left text-sm @max-3xl:block @max-3xl:min-w-0">
+                      <thead className="bg-ink-900 text-xs text-ink-400 @max-3xl:hidden">
                         <tr className="border-b border-ink-800">
                           <th className="px-3 py-2 font-medium">Linha</th>
                           <th className="px-3 py-2 font-medium">Tipo</th>
@@ -508,19 +511,19 @@ function DailyHistorySection() {
                           <th className="px-3 py-2 font-medium">Detalhe</th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody className="@max-3xl:block">
                         {detail.rows.map((row) => {
                           const typeMeta = RECORD_TYPE_META[row.recordType]
                           const rowKey = `${row.lineNumber}-${row.recordType}-${row.id}`
                           return (
                             <tr
                               key={rowKey}
-                              className="border-b border-ink-800/60 transition-colors hover:bg-ink-800/30"
+                              className={`border-b border-ink-800/60 transition-colors hover:bg-ink-800/30 ${STACK_TR}`}
                             >
-                              <td className="px-3 py-2 align-top text-xs tabular-nums text-ink-500">
+                              <td data-label="Linha" className={`px-3 py-2 align-top text-xs tabular-nums text-ink-500 ${STACK_TD}`}>
                                 {row.lineNumber}
                               </td>
-                              <td className="px-3 py-2 align-top">
+                              <td data-label="Tipo" className={`px-3 py-2 align-top ${STACK_TD}`}>
                                 <span
                                   className={cn(
                                     'inline-flex rounded-control border px-2 py-0.5 text-xs font-medium',
@@ -530,19 +533,19 @@ function DailyHistorySection() {
                                   {typeMeta.label}
                                 </span>
                               </td>
-                              <td className="whitespace-nowrap px-3 py-2 align-top text-xs tabular-nums text-ink-300">
+                              <td data-label="Início" className={`whitespace-nowrap px-3 py-2 align-top text-xs tabular-nums text-ink-300 ${STACK_TD}`}>
                                 {row.startedAt || '—'}
                               </td>
-                              <td className="max-w-[10rem] truncate px-3 py-2 align-top text-xs text-ink-100">
+                              <td data-label="Cliente" className={`max-w-[10rem] truncate px-3 py-2 align-top text-xs text-ink-100 ${STACK_TD}`}>
                                 {row.customerName || '—'}
                               </td>
-                              <td className="max-w-[8rem] truncate px-3 py-2 align-top text-xs text-ink-300">
+                              <td data-label="Estação" className={`max-w-[8rem] truncate px-3 py-2 align-top text-xs text-ink-300 ${STACK_TD}`}>
                                 {row.stationName || '—'}
                               </td>
-                              <td className="whitespace-nowrap px-3 py-2 align-top text-xs tabular-nums text-ink-300">
+                              <td data-label="Duração" className={`whitespace-nowrap px-3 py-2 align-top text-xs tabular-nums text-ink-300 ${STACK_TD}`}>
                                 {row.durationFormatted || '—'}
                               </td>
-                              <td className="max-w-[14rem] px-3 py-2 align-top text-xs text-ink-400">
+                              <td data-label="Detalhe" className={`max-w-[14rem] px-3 py-2 align-top text-xs text-ink-400 ${STACK_TD}`}>
                                 {[row.status, row.incidentAction, row.reason, row.notes]
                                   .filter((value) => Boolean(value))
                                   .join(' · ') || '—'}
@@ -645,7 +648,7 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
         aria-selected={active}
         onClick={() => setSubTab(key)}
         className={cn(
-          'inline-flex min-h-9 items-center gap-2 rounded-control px-3 text-sm font-medium transition-colors',
+          'inline-flex min-h-10 items-center gap-2 rounded-control px-3 text-sm font-medium transition-colors @md:min-h-9',
           active
             ? 'bg-ink-800 text-brand-200'
             : 'text-ink-400 hover:bg-ink-900 hover:text-ink-200'
@@ -668,14 +671,14 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
 
   const filterChip = (active: boolean): string =>
     cn(
-      'inline-flex min-h-8 items-center rounded-control border px-2.5 text-xs font-medium transition-colors',
+      'inline-flex min-h-10 items-center rounded-control border px-2.5 text-xs font-medium transition-colors @md:min-h-8',
       active
         ? 'border-brand-400/40 bg-brand-500/10 text-brand-300'
         : 'border-ink-800 bg-transparent text-ink-400 hover:border-ink-700 hover:text-ink-200'
     )
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-4 @container">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div role="tablist" aria-label="Seções do histórico" className="inline-flex flex-wrap gap-1 rounded-panel border border-ink-800 bg-ink-900 p-1">
           {tabButton('incidents', 'Incidentes', ClipboardList, incidents.length)}
@@ -698,7 +701,7 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
           />
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="relative min-w-[14rem] flex-1 sm:max-w-sm">
+            <label className="relative min-w-0 flex-1 @md:max-w-sm">
               <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-500" />
               <input
                 value={search}
@@ -736,9 +739,9 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
               message="Nenhum registro corresponde à busca ou ao filtro de ação selecionado."
             />
           ) : (
-            <div className="overflow-x-auto rounded-panel border border-ink-800">
-              <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
-                <thead className="bg-ink-900 text-xs text-ink-400">
+            <div className="overflow-x-auto rounded-panel border border-ink-800 @max-3xl:overflow-visible">
+              <table className="w-full min-w-[44rem] border-collapse text-left text-sm @max-3xl:block @max-3xl:min-w-0">
+                <thead className="bg-ink-900 text-xs text-ink-400 @max-3xl:hidden">
                   <tr className="border-b border-ink-800">
                     <th className="px-3 py-2 font-medium">Data/Hora</th>
                     <th className="px-3 py-2 font-medium">Ação</th>
@@ -748,14 +751,14 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
                     <th className="px-3 py-2 font-medium">Bônus</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="@max-3xl:block">
                   {incidentGroups.map((group) => (
                     <Fragment key={group.label}>
-                      <tr className="border-b border-ink-800 bg-ink-900/70">
+                      <tr className="border-b border-ink-800 bg-ink-900/70 @max-3xl:block @max-3xl:px-3 @max-3xl:py-2">
                         <th
                           colSpan={6}
                           scope="colgroup"
-                          className="px-3 py-1.5 text-left text-xs font-medium text-ink-400"
+                          className="px-3 py-1.5 text-left text-xs font-medium text-ink-400 @max-3xl:px-0"
                         >
                           {group.label} · {group.items.length}{' '}
                           {group.items.length === 1 ? 'incidente' : 'incidentes'}
@@ -780,12 +783,12 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
                         return (
                           <tr
                             key={incident.id}
-                            className="border-b border-ink-800/60 transition-colors last:border-0 hover:bg-ink-800/30"
+                            className={`border-b border-ink-800/60 transition-colors last:border-0 hover:bg-ink-800/30 ${STACK_TR}`}
                           >
-                            <td className="whitespace-nowrap px-3 py-2.5 align-top text-xs tabular-nums text-ink-400">
+                            <td data-label="Data/Hora" className={`whitespace-nowrap px-3 py-2.5 align-top text-xs tabular-nums text-ink-400 ${STACK_TD}`}>
                               {formatDateTime(incident.createdAt)}
                             </td>
-                            <td className="px-3 py-2.5 align-top">
+                            <td data-label="Ação" className={`px-3 py-2.5 align-top ${STACK_TD}`}>
                               <span
                                 className={cn(
                                   'inline-flex rounded-control border px-2 py-0.5 text-xs font-medium',
@@ -795,13 +798,13 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
                                 {meta.label}
                               </span>
                             </td>
-                            <td className="px-3 py-2.5 align-top text-xs font-medium text-ink-100">
+                            <td data-label="Cliente" className={`px-3 py-2.5 align-top text-xs font-medium text-ink-100 ${STACK_TD}`}>
                               {customer}
                             </td>
-                            <td className="max-w-xs px-3 py-2.5 align-top text-xs leading-relaxed text-ink-300">
+                            <td data-label="Motivo" className={`max-w-xs px-3 py-2.5 align-top text-xs leading-relaxed text-ink-300 ${STACK_TD}`}>
                               {incident.reason || '—'}
                             </td>
-                            <td className="px-3 py-2.5 align-top text-xs text-ink-300">
+                            <td data-label="Estação" className={`px-3 py-2.5 align-top text-xs text-ink-300 ${STACK_TD}`}>
                               {showSwap ? (
                                 <span className="inline-flex items-center gap-1.5">
                                   <span className="text-ink-400">{previous ?? '—'}</span>
@@ -812,7 +815,7 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
                                 <span className="text-ink-500">—</span>
                               )}
                             </td>
-                            <td className="whitespace-nowrap px-3 py-2.5 align-top text-xs">
+                            <td data-label="Bônus" className={`whitespace-nowrap px-3 py-2.5 align-top text-xs ${STACK_TD}`}>
                               {bonus ? (
                                 <span className="font-semibold text-royal-300">{bonus}</span>
                               ) : (
@@ -861,9 +864,9 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
               message="Nenhuma sessão corresponde ao nome do cliente ou da estação buscado."
             />
           ) : (
-            <div className="overflow-x-auto rounded-panel border border-ink-800">
-              <table className="w-full min-w-[46rem] border-collapse text-left text-sm">
-                <thead className="bg-ink-900 text-xs text-ink-400">
+            <div className="overflow-x-auto rounded-panel border border-ink-800 @max-3xl:overflow-visible">
+              <table className="w-full min-w-[46rem] border-collapse text-left text-sm @max-3xl:block @max-3xl:min-w-0">
+                <thead className="bg-ink-900 text-xs text-ink-400 @max-3xl:hidden">
                   <tr className="border-b border-ink-800">
                     <th className="px-3 py-2 font-medium">Cliente</th>
                     <th className="px-3 py-2 font-medium">Estação</th>
@@ -874,51 +877,53 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
                     <th className="px-3 py-2 font-medium">Notas</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="@max-3xl:block">
                   {filteredSessions.map((session) => {
                     const station = stationById.get(session.stationId)
                     const incidentCount = incidentCountBySession.get(session.id) ?? 0
                     return (
                       <tr
                         key={session.id}
-                        className="border-b border-ink-800/60 transition-colors last:border-0 hover:bg-ink-800/30"
+                        className={`border-b border-ink-800/60 transition-colors last:border-0 hover:bg-ink-800/30 ${STACK_TR}`}
                       >
-                        <td className="max-w-[12rem] px-3 py-2.5 align-top">
-                          <p className="truncate text-xs font-medium text-ink-100" title={session.customerName}>
-                            {session.customerName}
-                          </p>
-                          <span className="mt-1 inline-flex rounded-control border border-ink-700 bg-ink-800/60 px-2 py-0.5 text-xs text-ink-400">
-                            Encerrada
-                          </span>
+                        <td data-label="Cliente" className={`max-w-[12rem] px-3 py-2.5 align-top ${STACK_TD}`}>
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-medium text-ink-100" title={session.customerName}>
+                              {session.customerName}
+                            </p>
+                            <span className="mt-1 inline-flex rounded-control border border-ink-700 bg-ink-800/60 px-2 py-0.5 text-xs text-ink-400">
+                              Encerrada
+                            </span>
+                          </div>
                         </td>
-                        <td className="max-w-[10rem] truncate px-3 py-2.5 align-top text-xs text-ink-300">
+                        <td data-label="Estação" className={`max-w-[10rem] truncate px-3 py-2.5 align-top text-xs text-ink-300 ${STACK_TD}`}>
                           {station?.name ?? session.stationId}
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 align-top text-xs tabular-nums text-ink-300">
+                        <td data-label="Início original" className={`whitespace-nowrap px-3 py-2.5 align-top text-xs tabular-nums text-ink-300 ${STACK_TD}`}>
                           <span className="inline-flex items-center gap-1.5">
                             <CalendarClock size={13} className="text-ink-500" />
                             {formatDateTime(session.originalStartedAt)}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 align-top text-xs tabular-nums text-ink-300">
+                        <td data-label="Término" className={`whitespace-nowrap px-3 py-2.5 align-top text-xs tabular-nums text-ink-300 ${STACK_TD}`}>
                           <span className="inline-flex items-center gap-1.5">
                             <Clock size={13} className="text-ink-500" />
                             {formatDateTime(session.expectedEndAt)}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 align-top text-xs tabular-nums text-ink-300">
+                        <td data-label="Duração inicial" className={`whitespace-nowrap px-3 py-2.5 align-top text-xs tabular-nums text-ink-300 ${STACK_TD}`}>
                           <span className="inline-flex items-center gap-1.5">
                             <Timer size={13} className="text-ink-500" />
                             {formatDuration(session.initialDurationMs)}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 align-top text-xs text-ink-300">
+                        <td data-label="Incidentes" className={`whitespace-nowrap px-3 py-2.5 align-top text-xs text-ink-300 ${STACK_TD}`}>
                           <span className="inline-flex items-center gap-1.5">
                             <ClipboardList size={13} className="text-ink-500" />
                             {incidentCount} {incidentCount === 1 ? 'registro' : 'registros'}
                           </span>
                         </td>
-                        <td className="max-w-[16rem] px-3 py-2.5 align-top text-xs leading-relaxed text-ink-400">
+                        <td data-label="Notas" className={`max-w-[16rem] px-3 py-2.5 align-top text-xs leading-relaxed text-ink-400 ${STACK_TD}`}>
                           {session.notes ? (
                             <span className="flex items-start gap-1.5">
                               <StickyNote size={13} className="mt-0.5 shrink-0 text-ink-500" />

@@ -214,7 +214,7 @@ export default function IncidentModal({
 
         <dl
           aria-label="Resumo da sessão"
-          className="mx-5 mt-3 grid shrink-0 grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_auto_auto] gap-x-6 border-y border-ink-800 py-2.5"
+          className="mx-5 mt-3 grid shrink-0 grid-cols-2 gap-3 min-[700px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_auto_auto] min-[700px]:gap-x-6 border-y border-ink-800 py-2.5"
         >
           <div className="min-w-0">
             <dt className="gx-section-title">Cliente</dt>

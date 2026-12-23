@@ -104,6 +104,8 @@ export type ClockTone = 'normal' | 'caution' | 'warn' | 'expired' | 'paused' | '
 /** Ponto + rótulo do status da sessão. */
 export function StatusLabel({ status }: { status: SessionStatus }) {
   const meta = STATUS_META[status]
+  // "Ativa" é o normal: o relógio correndo já diz isso na tela.
+  if (status === 'active') return <span className="sr-only">{meta.label}</span>
   return (
     <span className={cn('inline-flex shrink-0 items-center gap-1.5', meta.textClass)}>
       <span className={cn('h-1.5 w-1.5 rounded-full', meta.dotClass)} />
@@ -167,19 +169,44 @@ export function SessionClock({
   tone,
   value,
   pct,
-  progressLabel
+  progressLabel,
+  endAt
 }: {
   tone: ClockTone
   value: string
   pct: number | null
   progressLabel: string
+  /** Fim previsto; quando avança com o relógio correndo, o ganho aparece sobre a placa. */
+  endAt: number
 }) {
+  const [gain, setGain] = useState<{ id: number; label: string } | null>(null)
+  const previousRef = useRef({ endAt, tone })
+  useEffect(() => {
+    const previous = previousRef.current
+    previousRef.current = { endAt, tone }
+    const still = (value: ClockTone): boolean => value === 'paused' || value === 'elapsed'
+    const added = endAt - previous.endAt
+    if (added < MINUTE_MS || still(previous.tone) || still(tone)) return
+    setGain({ id: endAt, label: `+${formatCap(Math.round(added / MINUTE_MS) * MINUTE_MS)}` })
+  }, [endAt, tone])
+  // Nos minutos finais cada segundo bate; fora disso o número só troca.
+  const beat = tone === 'warn' || tone === 'expired' ? value : 'calm'
   const meta = CLOCK_META[tone]
   const Icon = meta.icon
   return (
     <>
-      <div className={cn('gx-cut w-44 shrink-0 px-3 py-2', meta.plate)} title={pct === null ? undefined : `${Math.round(pct)}% restante`}>
-        <p className={cn('gx-clock whitespace-nowrap', value.length > 7 ? 'text-3xl' : 'text-4xl')}>{value}</p>
+      <div className="relative w-36 shrink-0 @3xl:w-44">
+      <div key={`plate-${gain?.id ?? 0}`} className={cn('gx-cut px-3 py-2', gain && 'gx-pop', meta.plate)} title={pct === null ? undefined : `${Math.round(pct)}% restante`}>
+        <p
+          key={beat}
+          className={cn(
+            'gx-clock origin-left whitespace-nowrap',
+            value.length > 7 ? 'text-2xl @3xl:text-3xl' : 'text-3xl @3xl:text-4xl',
+            beat !== 'calm' && 'gx-tick'
+          )}
+        >
+          {value}
+        </p>
         <p
           className={cn(
             meta.quiet ? 'sr-only' : 'mt-1 flex items-center gap-1 text-xs font-semibold',
@@ -189,6 +216,16 @@ export function SessionClock({
           {Icon && <Icon size={13} className={cn('shrink-0', tone === 'expired' && 'animate-pulse')} />}
           {meta.caption}
         </p>
+      </div>
+      {gain && (
+        <span
+          key={`gain-${gain.id}`}
+          aria-hidden="true"
+          className="gx-gain pointer-events-none absolute -top-5 right-0 z-10 @3xl:-top-2 rounded-control bg-brand-400 px-2 py-0.5 font-display text-base font-bold text-ink-950"
+        >
+          {gain.label}
+        </span>
+      )}
       </div>
       {/* A divisória da linha é o próprio cronômetro: esvazia da direita para a esquerda. */}
       {pct === null ? (
@@ -385,17 +422,18 @@ export default function SessionCard({
 
   return (
     <li
-      className={cn(
-        'relative px-4 py-3 transition-colors duration-150 last:rounded-b-panel @5xl:py-3.5',
-        clockTone === 'expired' && 'bg-rose-500/10'
-      )}
+      data-flip={session.id}
+      data-stations={session.stationId}
+      data-urgent={clockTone === 'expired'}
+      className="gx-row relative px-3 py-3 last:rounded-b-panel @3xl:px-4 @5xl:py-3.5"
     >
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 @3xl:flex-nowrap @3xl:gap-x-4">
         <SessionClock
           tone={clockTone}
           value={clockValue}
           pct={isUnlimited ? null : pct}
           progressLabel="Progresso do tempo restante"
+          endAt={session.expectedEndAt}
         />
 
         <div className="flex min-w-0 flex-1 flex-col gap-x-6 gap-y-1 @5xl:flex-row @5xl:items-center">
@@ -421,7 +459,7 @@ export default function SessionCard({
                 <span className="truncate font-semibold text-ink-100" title={station?.name}>
                   {station?.name ?? 'Estação desconhecida'}
                 </span>
-                {category && <span className="shrink-[999] truncate text-xs text-ink-400" title={category.label}>
+                {category && !station?.name.toLowerCase().includes(category.label.toLowerCase()) && <span className="shrink-[999] truncate text-xs text-ink-400" title={category.label}>
                     {category.label}
                   </span>}
               </span>
@@ -464,7 +502,7 @@ export default function SessionCard({
           </dl>
         </div>
 
-        <div className="flex w-70 shrink-0 flex-wrap items-center justify-end gap-y-1.5 @6xl:w-auto @6xl:flex-nowrap">
+        <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-y-1.5 @3xl:w-70 @6xl:w-auto @6xl:flex-nowrap">
           {!isUnlimited && (
             <div className="flex @6xl:mr-2" role="group" aria-label="Adicionar tempo">
               {[
@@ -542,7 +580,7 @@ export default function SessionCard({
       </div>
 
       {confirmFinish && (
-        <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-ink-700 pt-3">
+        <div className="gx-drop mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-ink-700 pt-3">
           <p className="mr-1 flex items-center gap-1.5 text-sm font-medium text-rose-200">
             <CircleAlert size={15} className="shrink-0" /> Encerrar esta sessão?
           </p>
@@ -572,7 +610,7 @@ export default function SessionCard({
       )}
 
       {showSwap && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ink-700 pt-3">
+        <div className="gx-drop mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ink-700 pt-3">
           <p className="text-sm font-medium text-ink-100">
             Trocar máquina
             <span className="block text-xs font-normal text-ink-400">
@@ -599,7 +637,7 @@ export default function SessionCard({
               </button>
             </>
           ) : (
-            <div className="flex min-w-72 flex-1 items-center gap-2">
+            <div className="flex min-w-60 flex-1 flex-wrap items-center gap-2">
               <select
                 value={effectiveTargetStationId}
                 onChange={(event) => {
@@ -607,7 +645,7 @@ export default function SessionCard({
                   setError(null)
                 }}
                 aria-label="Selecionar nova estação"
-                className="gx-field min-w-0 flex-1"
+                className="gx-field min-w-40 flex-1"
               >
                 <option value="">Selecione a nova estação...</option>
                 {CATEGORY_GROUPS.map((group) => {

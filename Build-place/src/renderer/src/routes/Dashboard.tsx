@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   CalendarClock,
   CircleAlert,
@@ -24,6 +24,7 @@ import type {
 } from '@shared/types'
 import type { BookingAlertItem, PlaceServerStatus } from '@shared/place'
 import { cn } from '../lib/cn'
+import { usePanelLight } from '../lib/motion'
 import TimeTab from '../components/time/TimeTab'
 import BookingsTab from '../components/bookings/BookingsTab'
 import SubscribersTab from '../components/subscribers/SubscribersTab'
@@ -32,6 +33,7 @@ import StationsTab from '../components/stations/StationsTab'
 import HistoryTab from '../components/history/HistoryTab'
 import PlaceServerModal from '../components/place/PlaceServerModal'
 import BrandIntro from '../components/brand/BrandIntro'
+import LiveMark from '../components/brand/LiveMark'
 import ArenaStrip from '../components/shell/ArenaStrip'
 import ShellMetric from '../components/shell/ShellMetric'
 import ShellNav, { ShellNavCount, ShellNavItem } from '../components/shell/ShellNav'
@@ -39,15 +41,16 @@ import ShellNav, { ShellNavCount, ShellNavItem } from '../components/shell/Shell
 const TABS: ReadonlyArray<{
   id: DashboardTab
   label: string
+  short: string
   caption: string
   icon: LucideIcon
 }> = [
-  { id: 'time', label: 'Gestão de Tempo', caption: 'Sessões ativas e cronômetros', icon: Clock },
-  { id: 'corujao', label: 'Corujão HUD', caption: 'Monitores e templates de transmissão', icon: MonitorPlay },
-  { id: 'stations', label: 'Estações', caption: 'Máquinas da LAN House', icon: Monitor },
-  { id: 'bookings', label: 'Agendamentos', caption: 'Reservas de estações e pools por categoria', icon: CalendarClock },
-  { id: 'subscribers', label: 'Assinantes', caption: 'Planos recorrentes e tempo diário', icon: Crown },
-  { id: 'history', label: 'Histórico / Incidentes', caption: 'Ocorrências registradas', icon: History }
+  { id: 'time', label: 'Gestão de Tempo', short: 'Tempo', caption: 'Sessões ativas e cronômetros', icon: Clock },
+  { id: 'corujao', label: 'Corujão HUD', short: 'Corujão', caption: 'Monitores e templates de transmissão', icon: MonitorPlay },
+  { id: 'stations', label: 'Estações', short: 'Estações', caption: 'Máquinas da LAN House', icon: Monitor },
+  { id: 'bookings', label: 'Agendamentos', short: 'Reservas', caption: 'Reservas de estações e pools por categoria', icon: CalendarClock },
+  { id: 'subscribers', label: 'Assinantes', short: 'Assinantes', caption: 'Planos recorrentes e tempo diário', icon: Crown },
+  { id: 'history', label: 'Histórico / Incidentes', short: 'Histórico', caption: 'Ocorrências registradas', icon: History }
 ]
 
 interface DashboardData {
@@ -286,23 +289,63 @@ export default function Dashboard() {
 
   const activeSessions = sessions.filter((session) => session.status === 'active').length
 
+  // Só apresentação: ligação entre placas do salão e linhas da lista, e sentido da troca de aba.
+  const rootRef = useRef<HTMLDivElement>(null)
+  const mainRef = useRef<HTMLElement>(null)
+  usePanelLight(rootRef)
+  const [linkedKey, setLinkedKey] = useState('')
+  const linkedStations = linkedKey === '' ? [] : linkedKey.split(' ')
+  const [locate, setLocate] = useState<{ stationId: string } | null>(null)
+  const [tabDirection, setTabDirection] = useState(1)
+  const floorSignal = [
+    ...sessions.filter((session) => session.status !== 'finished').map((session) => session.id).sort(),
+    alerts.length
+  ].join('|')
+
+  const openTab = (tab: DashboardTab): void => {
+    const position = (id: DashboardTab): number => TABS.findIndex((item) => item.id === id)
+    if (tab !== activeTab) {
+      setTabDirection(position(tab) > position(activeTab) ? 1 : -1)
+      mainRef.current?.scrollTo({ top: 0 })
+    }
+    setLocate(null)
+    setActiveTab(tab)
+  }
+  const locateStation = (stationId: string): void => {
+    openTab('time')
+    setLocate({ stationId })
+  }
+
+  useEffect(() => {
+    const ids = linkedKey.split(' ')
+    mainRef.current?.querySelectorAll<HTMLElement>('[data-stations]').forEach((row) => {
+      const linked = (row.dataset.stations ?? '').split(' ').some((id) => id !== '' && ids.includes(id))
+      row.toggleAttribute('data-linked', linked)
+    })
+  }, [linkedKey])
+
   return (
-    <div className="gx-ui flex h-screen w-screen overflow-hidden">
+    <div ref={rootRef} className="gx-ui flex h-dvh w-screen flex-col overflow-hidden min-[700px]:flex-row">
       <ShellNav
+        activeKey={activeTab}
+        signal={floorSignal}
         markHidden={introVisible}
         footer={
           <button
             type="button"
             onClick={() => setPlaceModalOpen(true)}
             title="Configurar servidor Multi-Place e pareamento de dispositivos"
-            className="flex min-h-12 w-full items-center gap-3 rounded-control px-3 py-1.5 text-left transition-colors duration-150 ease-gx hover:bg-ink-800"
+            className="flex min-h-12 w-full min-w-11 items-center justify-center gap-1 rounded-control py-1.5 text-left transition-colors duration-150 ease-gx hover:bg-ink-800 min-[700px]:flex-col min-[1280px]:flex-row min-[1280px]:justify-start min-[1280px]:gap-3 min-[1280px]:px-3"
           >
             {placeRunning ? (
               <Wifi size={18} aria-hidden="true" className="shrink-0 text-brand-300" />
             ) : (
               <WifiOff size={18} aria-hidden="true" className="shrink-0 text-ink-400" />
             )}
-            <span className="min-w-0 flex-1">
+            <span aria-hidden="true" className="text-xs text-ink-300 max-[699px]:hidden min-[1280px]:hidden">
+              Servidor
+            </span>
+            <span className="sr-only min-w-0 min-[1280px]:not-sr-only min-[1280px]:flex-1">
               <span className="block truncate text-sm font-medium text-ink-100">
                 {placeRunning ? `Servidor ativo · :${placeStatus?.port}` : 'Servidor parado'}
               </span>
@@ -320,11 +363,12 @@ export default function Dashboard() {
             key={tab.id}
             icon={tab.icon}
             label={tab.label}
+            shortLabel={tab.short}
             active={activeTab === tab.id}
-            onSelect={() => setActiveTab(tab.id)}
+            onSelect={() => openTab(tab.id)}
           >
             {tab.id === 'time' && alerts.length > 0 && (
-              <ShellNavCount className="bg-rose-500 text-ink-950">{alerts.length}</ShellNavCount>
+              <ShellNavCount key={alerts.length} className="bg-rose-500 text-ink-950">{alerts.length}</ShellNavCount>
             )}
             {tab.id === 'bookings' && bookingAlerts.length > 0 && (
               <ShellNavCount title="Reservas aguardando decisão" className="bg-amber-400 text-ink-950">
@@ -342,7 +386,7 @@ export default function Dashboard() {
                   subscribersPlayingNow > 0 ? 'bg-royal-800 text-royal-100' : 'bg-ink-800 text-ink-300'
                 }
               >
-                {subscribersPlayingNow > 0 && <Crown size={12} aria-hidden="true" />}
+                {subscribersPlayingNow > 0 && <Crown size={12} aria-hidden="true" className="max-[1279px]:hidden" />}
                 {subscribersPlayingNow > 0 ? subscribersPlayingNow : subscribersActive}
               </ShellNavCount>
             )}
@@ -350,12 +394,18 @@ export default function Dashboard() {
         ))}
       </ShellNav>
 
-      <div inert={introVisible} className="flex min-w-0 flex-1 flex-col">
+      <div inert={introVisible} className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header
           data-intro-reveal="header"
-          className="flex h-22 shrink-0 items-center gap-6 border-b border-ink-800 px-6"
+          className="flex min-h-22 shrink-0 flex-wrap items-center gap-x-4 gap-y-3 border-b border-ink-800 px-4 py-3 min-[1000px]:h-22 min-[1000px]:flex-nowrap min-[1000px]:py-0 min-[1280px]:gap-x-6 min-[1280px]:px-6"
         >
-          <div className="min-w-0 flex-1">
+          <LiveMark
+            title="GamerXP E-Sports Arena"
+            signal={floorSignal}
+            hidden={introVisible}
+            className="w-12 shrink-0 min-[700px]:hidden"
+          />
+          <div key={activeTab} className="gx-drop min-w-0 flex-1 min-[1000px]:min-w-60">
             <h1 className="gx-title truncate text-2xl" title={activeMeta.caption}>
               {activeMeta.label}
             </h1>
@@ -387,7 +437,15 @@ export default function Dashboard() {
             </dl>
           </div>
 
-          <ArenaStrip stations={stations} sessions={sessions} now={serverTime} />
+          <ArenaStrip
+            stations={stations}
+            sessions={sessions}
+            now={serverTime}
+            live={!introVisible}
+            linkedStations={linkedStations}
+            onLink={(stationId) => setLinkedKey(stationId ?? '')}
+            onLocate={locateStation}
+          />
 
           <button
             type="button"
@@ -414,12 +472,23 @@ export default function Dashboard() {
           </div>
         )}
 
-        <main data-intro-reveal="main" className="min-h-0 flex-1 overflow-y-auto p-6">
+        <main
+          ref={mainRef}
+          data-intro-reveal="main"
+          onPointerOver={(event) => {
+            const row = (event.target as HTMLElement).closest<HTMLElement>('[data-stations]')
+            setLinkedKey(row?.dataset.stations ?? '')
+          }}
+          onPointerLeave={() => setLinkedKey('')}
+          className="min-h-0 flex-1 overflow-y-auto p-3 min-[700px]:p-4 min-[1280px]:p-6"
+        >
+          <div key={activeTab} className="gx-tab-in" style={{ '--tab-dir': tabDirection } as CSSProperties}>
           {activeTab === 'time' && (
             <TimeTab
               sessions={sessions}
               stations={stations}
               serverTime={serverTime}
+              locate={locate}
               onDataChanged={reload}
             />
           )}
@@ -432,9 +501,10 @@ export default function Dashboard() {
           {activeTab === 'history' && (
             <HistoryTab incidents={incidents} sessions={sessions} stations={stations} />
           )}
+          </div>
         </main>
 
-        <footer className="flex h-8 shrink-0 items-center gap-x-6 border-t border-ink-800 px-6 text-xs">
+        <footer className="flex h-8 shrink-0 items-center gap-x-6 overflow-hidden border-t border-ink-800 px-4 text-xs max-[699px]:hidden min-[1280px]:px-6">
           <p className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-ink-400" title={health?.dbPath}>
             <span
               aria-hidden="true"
