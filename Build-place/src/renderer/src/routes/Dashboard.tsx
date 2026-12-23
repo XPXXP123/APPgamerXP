@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Activity,
+  CalendarClock,
   CircleAlert,
   Clock,
+  Crown,
   History,
   Monitor,
   MonitorPlay,
@@ -18,10 +20,14 @@ import type {
   DashboardTab,
   DisplayInfo,
   IncidentLog,
-  Station
+  Station,
+  SubscriberWithTodayUsage
 } from '@shared/types'
+import type { BookingAlertItem } from '@shared/place'
 import { cn } from '../lib/cn'
 import TimeTab from '../components/time/TimeTab'
+import BookingsTab from '../components/bookings/BookingsTab'
+import SubscribersTab from '../components/subscribers/SubscribersTab'
 import CorujaoTab from '../components/hud/CorujaoTab'
 import StationsTab from '../components/stations/StationsTab'
 import HistoryTab from '../components/history/HistoryTab'
@@ -33,8 +39,10 @@ const TABS: ReadonlyArray<{
   icon: LucideIcon
 }> = [
   { id: 'time', label: 'Gestão de Tempo', caption: 'Sessões ativas e cronômetros', icon: Clock },
-  { id: 'corujao', label: 'Corujão (HUD)', caption: 'Monitores e templates de transmissão', icon: MonitorPlay },
+  { id: 'corujao', label: 'Corujão HUD', caption: 'Monitores e templates de transmissão', icon: MonitorPlay },
   { id: 'stations', label: 'Estações', caption: 'Máquinas da LAN House', icon: Monitor },
+  { id: 'bookings', label: 'Agendamentos', caption: 'Reservas de estações e pools por categoria', icon: CalendarClock },
+  { id: 'subscribers', label: 'Assinantes', caption: 'Planos recorrentes e tempo diário', icon: Crown },
   { id: 'history', label: 'Histórico / Incidentes', caption: 'Ocorrências registradas', icon: History }
 ]
 
@@ -45,6 +53,8 @@ interface DashboardData {
   stations: Station[]
   incidents: IncidentLog[]
   alerts: AlertQueueItem[]
+  bookingAlerts: BookingAlertItem[]
+  subscribers: SubscriberWithTodayUsage[]
   serverTime: number
   error: string | null
   loading: boolean
@@ -58,6 +68,8 @@ function useDashboardData(): DashboardData {
   const [stations, setStations] = useState<Station[]>([])
   const [incidents, setIncidents] = useState<IncidentLog[]>([])
   const [alerts, setAlerts] = useState<AlertQueueItem[]>([])
+  const [bookingAlerts, setBookingAlerts] = useState<BookingAlertItem[]>([])
+  const [subscribers, setSubscribers] = useState<SubscriberWithTodayUsage[]>([])
   const [serverTime, setServerTime] = useState<number>(() => Date.now())
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -88,25 +100,49 @@ function useDashboardData(): DashboardData {
       window.gamerxp.getHealth(),
       window.gamerxp.listSessions(true),
       window.gamerxp.listAlerts(),
+      window.gamerxp.listBookingAlerts(),
       window.gamerxp.listDisplays(),
       window.gamerxp.listStations(),
-      window.gamerxp.listIncidents()
-    ]).then(([healthRes, sessionsRes, alertsRes, displaysRes, stationsRes, incidentsRes]) => {
-      if (cancelled) return
+      window.gamerxp.listIncidents(),
+      window.gamerxp.listSubscribers()
+    ]).then(
+      ([
+        healthRes,
+        sessionsRes,
+        alertsRes,
+        bookingAlertsRes,
+        displaysRes,
+        stationsRes,
+        incidentsRes,
+        subscribersRes
+      ]) => {
+        if (cancelled) return
 
-      if (healthRes.status === 'fulfilled') setHealth(healthRes.value)
-      if (sessionsRes.status === 'fulfilled') setSessions(sessionsRes.value)
-      if (alertsRes.status === 'fulfilled') setAlerts(alertsRes.value)
-      if (displaysRes.status === 'fulfilled') setDisplays(displaysRes.value)
-      if (stationsRes.status === 'fulfilled') setStations(stationsRes.value)
-      if (incidentsRes.status === 'fulfilled') setIncidents(incidentsRes.value)
+        if (healthRes.status === 'fulfilled') setHealth(healthRes.value)
+        if (sessionsRes.status === 'fulfilled') setSessions(sessionsRes.value)
+        if (alertsRes.status === 'fulfilled') setAlerts(alertsRes.value)
+        if (bookingAlertsRes.status === 'fulfilled') setBookingAlerts(bookingAlertsRes.value)
+        if (displaysRes.status === 'fulfilled') setDisplays(displaysRes.value)
+        if (stationsRes.status === 'fulfilled') setStations(stationsRes.value)
+        if (incidentsRes.status === 'fulfilled') setIncidents(incidentsRes.value)
+        if (subscribersRes.status === 'fulfilled') setSubscribers(subscribersRes.value)
 
-      const failed = [healthRes, sessionsRes, alertsRes, displaysRes, stationsRes, incidentsRes].some(
-        (result) => result.status === 'rejected'
-      )
-      if (failed) setError('Alguns dados locais não puderam ser carregados. Use “Atualizar dados” para tentar de novo.')
-      setLoading(false)
-    })
+        const failed = [
+          healthRes,
+          sessionsRes,
+          alertsRes,
+          bookingAlertsRes,
+          displaysRes,
+          stationsRes,
+          incidentsRes,
+          subscribersRes
+        ].some((result) => result.status === 'rejected')
+        if (failed) {
+          setError('Alguns dados locais não puderam ser carregados. Use “Atualizar dados” para tentar de novo.')
+        }
+        setLoading(false)
+      }
+    )
 
     return () => {
       cancelled = true
@@ -145,6 +181,11 @@ function useDashboardData(): DashboardData {
     })
 
     const unsubscribeAlerts = api.onAlertsUpdate((nextAlerts) => setAlerts(nextAlerts))
+    const unsubscribeBookingAlerts = api.onBookingAlertsUpdate((nextAlerts) => setBookingAlerts(nextAlerts))
+    const unsubscribeBookings = api.onBookingsUpdate(() => reload())
+    const unsubscribeSubscribers = api.onSubscribersUpdate((nextSubscribers) =>
+      setSubscribers(nextSubscribers)
+    )
 
     const unsubDisplays =
       typeof api.onDisplaysUpdate === 'function'
@@ -156,11 +197,27 @@ function useDashboardData(): DashboardData {
     return () => {
       unsubscribeSessions()
       unsubscribeAlerts()
+      unsubscribeBookingAlerts()
+      unsubscribeBookings()
+      unsubscribeSubscribers()
       unsubDisplays?.()
     }
   }, [reload])
 
-  return { health, sessions, displays, stations, incidents, alerts, serverTime, error, loading, reload }
+  return {
+    health,
+    sessions,
+    displays,
+    stations,
+    incidents,
+    alerts,
+    bookingAlerts,
+    subscribers,
+    serverTime,
+    error,
+    loading,
+    reload
+  }
 }
 
 function StatusBarItem({
@@ -187,9 +244,27 @@ function StatusBarItem({
 
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<DashboardTab>('time')
-  const { health, sessions, displays, stations, incidents, alerts, serverTime, error, loading, reload } =
-    useDashboardData()
+  const {
+    health,
+    sessions,
+    displays,
+    stations,
+    incidents,
+    alerts,
+    bookingAlerts,
+    subscribers,
+    serverTime,
+    error,
+    loading,
+    reload
+  } = useDashboardData()
   const activeMeta = TABS.find((tab) => tab.id === activeTab) ?? TABS[0]
+  const subscribersPlayingNow = subscribers.filter((item) => item.isEnabledNow).length
+  const subscribersActive = subscribers.filter(
+    (item) =>
+      item.subscriber.status === 'active' &&
+      (item.subscriber.validUntil === null || item.subscriber.validUntil >= serverTime)
+  ).length
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
@@ -228,6 +303,33 @@ export default function Dashboard() {
                     {alerts.length}
                   </span>
                 )}
+                {tab.id === 'bookings' && bookingAlerts.length > 0 && (
+                  <span
+                    title="Reservas aguardando decisão"
+                    className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-slate-950"
+                  >
+                    {bookingAlerts.length}
+                  </span>
+                )}
+                {tab.id === 'subscribers' &&
+                  (subscribersPlayingNow > 0 || subscribersActive > 0) && (
+                    <span
+                      title={
+                        subscribersPlayingNow > 0
+                          ? `${subscribersPlayingNow} assinantes jogando agora · ${subscribersActive} ativos`
+                          : `${subscribersActive} assinantes ativos`
+                      }
+                      className={cn(
+                        'inline-flex h-5 min-w-5 shrink-0 items-center gap-1 rounded-full border px-1.5 text-[10px] font-semibold tabular-nums',
+                        subscribersPlayingNow > 0
+                          ? 'border-violet-400/40 bg-violet-500/20 text-violet-200'
+                          : 'border-slate-700 bg-slate-800/80 text-slate-400'
+                      )}
+                    >
+                      {subscribersPlayingNow > 0 && <Crown size={10} />}
+                      {subscribersPlayingNow > 0 ? subscribersPlayingNow : subscribersActive}
+                    </span>
+                  )}
                 {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />}
               </button>
             )
@@ -287,6 +389,8 @@ export default function Dashboard() {
           {activeTab === 'stations' && (
             <StationsTab stations={stations} sessions={sessions} onDataChanged={reload} />
           )}
+          {activeTab === 'bookings' && <BookingsTab onDataChanged={reload} />}
+          {activeTab === 'subscribers' && <SubscribersTab onDataChanged={reload} />}
           {activeTab === 'history' && (
             <HistoryTab incidents={incidents} sessions={sessions} stations={stations} />
           )}
@@ -309,6 +413,19 @@ export default function Dashboard() {
             label="Alertas"
             value={String(alerts.length)}
             valueClassName={alerts.length > 0 ? 'text-rose-300 font-semibold' : 'text-slate-300'}
+          />
+          <StatusBarItem
+            icon={CalendarClock}
+            label="Reservas pendentes"
+            value={String(bookingAlerts.length)}
+            valueClassName={bookingAlerts.length > 0 ? 'text-amber-300 font-semibold' : 'text-slate-300'}
+          />
+          <StatusBarItem
+            icon={Crown}
+            label="Assinantes"
+            value={`${subscribersPlayingNow}/${subscribersActive}`}
+            hint="Jogando agora / ativos"
+            valueClassName={subscribersPlayingNow > 0 ? 'text-violet-300 font-semibold' : 'text-slate-300'}
           />
           <StatusBarItem icon={Monitor} label="Estações" value={String(stations.length)} />
           <StatusBarItem icon={MonitorPlay} label="Monitores" value={String(displays.length)} />

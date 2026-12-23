@@ -8,9 +8,9 @@ import {
   Gamepad2,
   Glasses,
   Headset,
+  Infinity as InfinityIcon,
   Layers,
   Monitor,
-  Moon,
   TriangleAlert,
   Wrench,
   type LucideIcon
@@ -78,6 +78,14 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }
 
+/** Sessões sem contagem regressiva: Ilimitado ou assinante sem cota fixa. */
+function isCountdownless(session: ClientSession): boolean {
+  return (
+    session.mode === 'unlimited' ||
+    (session.mode === 'subscriber' && session.initialDurationMs === 0)
+  )
+}
+
 export interface CorujaoGroupCardProps {
   groupId: string
   sessions: ClientSession[]
@@ -140,6 +148,7 @@ export default function CorujaoGroupCard({
     sortedSessions[0].status
   )
   const statusMeta = STATUS_META[mostUrgentStatus]
+  const isUnlimitedGroup = sortedSessions.some(isCountdownless)
 
   const nonPausedSessions = sortedSessions.filter((member) => member.status !== 'paused_incident')
   const isAllPaused = nonPausedSessions.length === 0
@@ -164,8 +173,10 @@ export default function CorujaoGroupCard({
     : earliestEndAt - serverTime
   const remainingMs = Math.max(0, rawRemainingMs)
   const expired =
+    !isUnlimitedGroup &&
     !isAllPaused &&
     (sortedSessions.some((member) => member.status === 'expired_unacked') || rawRemainingMs <= 0)
+  const elapsedMs = Math.max(0, serverTime - earliestStartAt)
   const overdueMs = Math.max(0, serverTime - earliestEndAt)
   const pct = clamp((remainingMs / Math.max(1, earliestEndSession.initialDurationMs)) * 100, 0, 100)
 
@@ -219,7 +230,7 @@ export default function CorujaoGroupCard({
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex flex-wrap items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-violet-500/30 bg-violet-500/15 text-violet-300">
-              <Moon size={18} />
+              {isUnlimitedGroup ? <InfinityIcon size={18} /> : <Layers size={18} />}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -227,8 +238,12 @@ export default function CorujaoGroupCard({
                   {primarySession.customerName}
                 </p>
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-violet-500/40 bg-violet-500/15 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-violet-200">
-                  <Layers size={11} className="text-emerald-300" />
-                  CORUJÃO · {sortedSessions.length} MÁQUINAS
+                  {isUnlimitedGroup ? (
+                    <InfinityIcon size={11} className="text-emerald-300" />
+                  ) : (
+                    <Layers size={11} className="text-emerald-300" />
+                  )}
+                  {isUnlimitedGroup ? 'ILIMITADO' : 'GRUPO'} · {sortedSessions.length} MÁQUINAS
                 </span>
                 <span
                   className={cn(
@@ -245,9 +260,11 @@ export default function CorujaoGroupCard({
                   const station = stationMap.get(member.stationId)
                   const category = station ? CATEGORY_META[station.category] : null
                   const StationIcon = category?.icon ?? Monitor
+                  const memberUnlimited = isCountdownless(member)
                   const memberExpired =
-                    member.status === 'expired_unacked' ||
-                    (member.status !== 'paused_incident' && member.expectedEndAt <= serverTime)
+                    !memberUnlimited &&
+                    (member.status === 'expired_unacked' ||
+                      (member.status !== 'paused_incident' && member.expectedEndAt <= serverTime))
                   const memberPaused = member.status === 'paused_incident'
 
                   return (
@@ -294,23 +311,35 @@ export default function CorujaoGroupCard({
               )}
             </div>
             <div>
-              <p className="gx-section-title">Término previsto</p>
-              <p className="mt-0.5 font-mono text-sm tabular-nums text-slate-200">
-                {formatTime(earliestEndAt)}
+              <p className="gx-section-title">{isUnlimitedGroup ? 'Término' : 'Término previsto'}</p>
+              <p
+                className={cn(
+                  'mt-0.5 text-sm tabular-nums text-slate-200',
+                  !isUnlimitedGroup && 'font-mono'
+                )}
+              >
+                {isUnlimitedGroup ? 'Manual · Virada 00:00' : formatTime(earliestEndAt)}
               </p>
             </div>
             <div className="col-span-2 sm:col-span-2">
-              <p className="gx-section-title">Tempo restante</p>
+              <p className="gx-section-title">
+                {isUnlimitedGroup ? 'Tempo decorrido' : 'Tempo restante'}
+              </p>
               <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                <span className={cn('font-mono text-lg font-semibold tabular-nums', remainingTone)}>
-                  {remainingLabel}
+                <span
+                  className={cn(
+                    'font-mono text-lg font-semibold tabular-nums',
+                    isUnlimitedGroup ? 'text-violet-300' : remainingTone
+                  )}
+                >
+                  {isUnlimitedGroup ? formatRemaining(elapsedMs) : remainingLabel}
                 </span>
-                {isAllPaused && (
+                {!isUnlimitedGroup && isAllPaused && (
                   <span className="gx-badge border-amber-500/30 bg-amber-500/10 text-amber-300">
                     Pausado
                   </span>
                 )}
-                {!isAllPaused && pausedCount > 0 && (
+                {!isUnlimitedGroup && !isAllPaused && pausedCount > 0 && (
                   <span className="gx-badge border-amber-500/30 bg-amber-500/10 text-amber-300">
                     {pausedCount} pausada(s)
                   </span>
@@ -320,22 +349,24 @@ export default function CorujaoGroupCard({
             </div>
           </div>
 
-          <div>
-            <div className="mb-1 flex items-center justify-between text-[10px] text-slate-500">
-              <span>Progresso do tempo do grupo</span>
-              <span className="tabular-nums">{Math.round(pct)}%</span>
+          {!isUnlimitedGroup && (
+            <div>
+              <div className="mb-1 flex items-center justify-between text-[10px] text-slate-500">
+                <span>Progresso do tempo do grupo</span>
+                <span className="tabular-nums">{Math.round(pct)}%</span>
+              </div>
+              <div
+                className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(pct)}
+                aria-label="Progresso do tempo restante do grupo"
+              >
+                <div className={cn('h-full rounded-full transition-all', barClass)} style={{ width: `${pct}%` }} />
+              </div>
             </div>
-            <div
-              className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(pct)}
-              aria-label="Progresso do tempo restante do grupo"
-            >
-              <div className={cn('h-full rounded-full transition-all', barClass)} style={{ width: `${pct}%` }} />
-            </div>
-          </div>
+          )}
 
           {uniqueNotes.length > 0 && (
             <p className="line-clamp-2 text-[11px] italic text-slate-500">
@@ -346,23 +377,25 @@ export default function CorujaoGroupCard({
 
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-slate-800 pt-3 lg:w-52 lg:flex-col lg:items-stretch lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
           <p className="gx-section-title hidden lg:block">Ações do grupo</p>
-          <div className="flex w-full flex-wrap gap-1.5">
-            {[
-              { label: '+15m', key: 'gext15', ms: 15 * MINUTE_MS },
-              { label: '+30m', key: 'gext30', ms: 30 * MINUTE_MS },
-              { label: '+1h', key: 'gext60', ms: 60 * MINUTE_MS }
-            ].map((option) => (
-              <button
-                key={option.key}
-                type="button"
-                disabled={busy !== null}
-                onClick={() => extendGroup(option.ms, option.key)}
-                className="flex-1 rounded-md border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {busy === option.key ? '...' : option.label}
-              </button>
-            ))}
-          </div>
+          {!isUnlimitedGroup && (
+            <div className="flex w-full flex-wrap gap-1.5">
+              {[
+                { label: '+15m', key: 'gext15', ms: 15 * MINUTE_MS },
+                { label: '+30m', key: 'gext30', ms: 30 * MINUTE_MS },
+                { label: '+1h', key: 'gext60', ms: 60 * MINUTE_MS }
+              ].map((option) => (
+                <button
+                  key={option.key}
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => extendGroup(option.ms, option.key)}
+                  className="flex-1 rounded-md border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {busy === option.key ? '...' : option.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           {!confirmFinishGroup ? (
             <button
@@ -374,7 +407,7 @@ export default function CorujaoGroupCard({
               }}
               className="flex w-full items-center justify-center gap-1.5 rounded-md border border-rose-500/45 bg-gradient-to-r from-violet-500/20 to-rose-500/20 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:from-violet-500/30 hover:to-rose-500/30 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <TriangleAlert size={13} /> Encerrar Corujão
+              <TriangleAlert size={13} /> {isUnlimitedGroup ? 'Encerrar Ilimitado' : 'Encerrar Grupo'}
             </button>
           ) : (
             <div className="w-full space-y-1.5 rounded-md border border-rose-500/40 bg-rose-500/10 p-2">
@@ -433,26 +466,30 @@ export default function CorujaoGroupCard({
             const category = station ? CATEGORY_META[station.category] : null
             const StationIcon = category?.icon ?? Monitor
             const memberStatus = STATUS_META[member.status]
+            const memberUnlimited = isCountdownless(member)
             const memberPaused = member.status === 'paused_incident'
             const memberRawRemaining = memberPaused
               ? (member.pausedRemainingMs ?? 0)
               : member.expectedEndAt - serverTime
             const memberRemaining = Math.max(0, memberRawRemaining)
             const memberExpired =
-              member.status === 'expired_unacked' || (!memberPaused && memberRawRemaining <= 0)
+              !memberUnlimited &&
+              (member.status === 'expired_unacked' || (!memberPaused && memberRawRemaining <= 0))
             const memberOverdue = Math.max(0, serverTime - member.expectedEndAt)
             const memberRemainingLabel = memberExpired
               ? `+${formatMMSS(memberOverdue)} vencido`
               : formatRemaining(memberRemaining)
-            const memberTone = memberExpired
-              ? 'text-rose-400'
-              : memberPaused
-                ? 'text-amber-300'
-                : memberRemaining <= WARN_MS
-                  ? 'text-rose-300'
-                  : memberRemaining <= CAUTION_MS
-                    ? 'text-amber-300'
-                    : 'text-emerald-300'
+            const memberTone = memberUnlimited
+              ? 'text-violet-300'
+              : memberExpired
+                ? 'text-rose-400'
+                : memberPaused
+                  ? 'text-amber-300'
+                  : memberRemaining <= WARN_MS
+                    ? 'text-rose-300'
+                    : memberRemaining <= CAUTION_MS
+                      ? 'text-amber-300'
+                      : 'text-emerald-300'
 
             const isSwapping = swappingSessionId === member.id
             const isConfirmingFinish = confirmFinishSessionId === member.id
@@ -499,10 +536,14 @@ export default function CorujaoGroupCard({
                       </div>
                       <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
                         <span className={cn('font-mono font-semibold', memberTone)}>
-                          {memberRemainingLabel}
+                          {memberUnlimited
+                            ? formatRemaining(Math.max(0, serverTime - member.startedAt))
+                            : memberRemainingLabel}
                         </span>
                         <span className="text-slate-500">
-                          Término {formatTime(member.expectedEndAt)}
+                          {memberUnlimited
+                            ? 'Manual · Virada 00:00'
+                            : `Término ${formatTime(member.expectedEndAt)}`}
                         </span>
                       </p>
                     </div>

@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import initSqlJs from 'sql.js'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { GamerXpDatabase } from '../db'
+import { GamerXpDatabase, getEndOfLocalDayMs } from '../db'
 import type { ClientSession, HudState, Station } from '../../shared/types'
 
 let tmpDir: string
@@ -46,15 +46,23 @@ function makeHudState(overrides: Partial<HudState> = {}): HudState {
   }
 }
 
-async function readTableNames(filePath: string): Promise<string[]> {
+async function loadSqlJs() {
   const wasmPath = path.join(process.cwd(), 'node_modules', 'sql.js', 'dist', 'sql-wasm.wasm')
   const wasmBuffer = fs.readFileSync(wasmPath)
   const wasmBinary = wasmBuffer.buffer.slice(
     wasmBuffer.byteOffset,
     wasmBuffer.byteOffset + wasmBuffer.byteLength
   ) as ArrayBuffer
-  const SQL = await initSqlJs({ wasmBinary })
-  const raw = new SQL.Database(new Uint8Array(fs.readFileSync(filePath)))
+  return initSqlJs({ wasmBinary })
+}
+
+async function openRawDb(filePath: string) {
+  const SQL = await loadSqlJs()
+  return new SQL.Database(new Uint8Array(fs.readFileSync(filePath)))
+}
+
+async function readTableNames(filePath: string): Promise<string[]> {
+  const raw = await openRawDb(filePath)
   try {
     const result = raw.exec(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name ASC"
@@ -65,14 +73,18 @@ async function readTableNames(filePath: string): Promise<string[]> {
   }
 }
 
+async function readTableColumns(filePath: string, table: string): Promise<string[]> {
+  const raw = await openRawDb(filePath)
+  try {
+    const result = raw.exec(`PRAGMA table_info(${table})`)
+    return (result[0]?.values ?? []).map((row) => String(row[1]))
+  } finally {
+    raw.close()
+  }
+}
+
 async function createLegacyV010DbFile(filePath: string): Promise<void> {
-  const wasmPath = path.join(process.cwd(), 'node_modules', 'sql.js', 'dist', 'sql-wasm.wasm')
-  const wasmBuffer = fs.readFileSync(wasmPath)
-  const wasmBinary = wasmBuffer.buffer.slice(
-    wasmBuffer.byteOffset,
-    wasmBuffer.byteOffset + wasmBuffer.byteLength
-  ) as ArrayBuffer
-  const SQL = await initSqlJs({ wasmBinary })
+  const SQL = await loadSqlJs()
   const raw = new SQL.Database()
   try {
     raw.exec(`
@@ -164,6 +176,44 @@ async function createLegacyV010DbFile(filePath: string): Promise<void> {
   }
 }
 
+// Simula um banco intermediário que já tem `bookings`, mas sem as colunas
+// adicionadas depois (phone, quantity, category, notes, metadados de ciclo de vida).
+async function createLegacyBookingsTableDbFile(filePath: string): Promise<void> {
+  await createLegacyV010DbFile(filePath)
+  const raw = await openRawDb(filePath)
+  try {
+    raw.exec(`
+      CREATE TABLE bookings (
+        id TEXT PRIMARY KEY,
+        customer_name TEXT NOT NULL,
+        starts_at INTEGER NOT NULL,
+        ends_at INTEGER NOT NULL,
+        mode TEXT NOT NULL,
+        status TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+    `)
+    raw.run(
+      `INSERT INTO bookings (id, customer_name, starts_at, ends_at, mode, status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        'legacy-booking-1',
+        'Cliente Antigo',
+        1_700_000_000_000,
+        1_700_001_800_000,
+        'specific_stations',
+        'scheduled',
+        1_700_000_000_000,
+        1_700_000_000_000
+      ]
+    )
+    fs.writeFileSync(filePath, Buffer.from(raw.export()))
+  } finally {
+    raw.close()
+  }
+}
+
 beforeEach(() => {
   tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gamerxp-db-'))
   db = null
@@ -178,7 +228,7 @@ afterEach(() => {
 })
 
 describe('GamerXpDatabase', () => {
-  it('cria as 6 tabelas e faz o seed inicial de 11 estações', async () => {
+  it('cria as tabelas base e faz o seed inicial de 11 estações', async () => {
     const dbPath = makeDbPath()
     db = await GamerXpDatabase.open({ dbPath })
 
@@ -216,6 +266,9 @@ describe('GamerXpDatabase', () => {
     expect(tables).toEqual(
       expect.arrayContaining([
         'app_settings',
+        'booking_sessions',
+        'booking_stations',
+        'bookings',
         'hud_match_history',
         'hud_presets',
         'incidents',
@@ -640,7 +693,10 @@ describe('GamerXpDatabase', () => {
       pausedRemainingMs: null,
       status: 'active',
       notes: 'Sessão legada',
-      groupId: null
+      groupId: null,
+      mode: 'timed',
+      subscriberId: null,
+      finishReason: null
     })
 
     const postMigration = db.createSession({
@@ -665,5 +721,413 @@ describe('GamerXpDatabase', () => {
     expect(db.listSessionsByGroup('corujao-pos-migracao').map((s) => s.id)).toEqual([
       postMigration.id
     ])
+
+    db.close()
+    db = null
+
+    const columns = await readTableColumns(dbPath, 'sessions')
+    expect(columns).toEqual(
+      expect.arrayContaining(['group_id', 'mode', 'subscriber_id', 'finish_reason'])
+    )
+  })
+
+  it('persiste modo, assinante e motivo de término com expectedEndAt no fim do dia local', async () => {
+    const dbPath = makeDbPath()
+    const startedAt = 1_700_000_000_000
+    db = await GamerXpDatabase.open({ dbPath })
+
+    const unlimited = db.createSession({
+      customerName: 'Ilimitado',
+      stationId: 'PC-01',
+      durationMs: 0,
+      startedAt,
+      mode: 'unlimited'
+    })
+    expect(unlimited).toMatchObject({
+      mode: 'unlimited',
+      subscriberId: null,
+      finishReason: null,
+      initialDurationMs: 0,
+      expectedEndAt: getEndOfLocalDayMs(startedAt)
+    })
+
+    // Assinante sem cota fixa é sinalizado por durationMs = 0.
+    const subscriberFree = db.createSession({
+      customerName: 'Assinante Livre',
+      stationId: 'PC-02',
+      durationMs: 0,
+      startedAt,
+      mode: 'subscriber',
+      subscriberId: 'sub-1'
+    })
+    expect(subscriberFree).toMatchObject({
+      mode: 'subscriber',
+      subscriberId: 'sub-1',
+      initialDurationMs: 0,
+      expectedEndAt: getEndOfLocalDayMs(startedAt)
+    })
+
+    // Assinante com cota fixa mantém a contagem regressiva normal.
+    const subscriberTimed = db.createSession({
+      customerName: 'Assinante Cota',
+      stationId: 'PC-03',
+      durationMs: 90 * 60 * 1000,
+      startedAt,
+      mode: 'subscriber',
+      subscriberId: 'sub-1'
+    })
+    expect(subscriberTimed.initialDurationMs).toBe(90 * 60 * 1000)
+    expect(subscriberTimed.expectedEndAt).toBe(startedAt + 90 * 60 * 1000)
+
+    const finished = db.finishSession(subscriberTimed.id)
+    expect(finished.status).toBe('finished')
+    expect(finished.finishReason).toBe('manual')
+    expect(finished.pausedRemainingMs).toBeNull()
+
+    const rolled = db.finishSession(unlimited.id, 'day_rollover')
+    expect(rolled.finishReason).toBe('day_rollover')
+
+    // updateSession preserva o motivo já gravado.
+    expect(db.updateSession({ ...finished, notes: 'Ajuste' }).finishReason).toBe('manual')
+
+    db.close()
+    db = null
+    db = await GamerXpDatabase.open({ dbPath })
+    expect(db.getSession(subscriberTimed.id)?.finishReason).toBe('manual')
+    expect(db.getSession(unlimited.id)?.finishReason).toBe('day_rollover')
+    expect(db.getSession(subscriberFree.id)?.mode).toBe('subscriber')
+    expect(db.getSession(subscriberFree.id)?.subscriberId).toBe('sub-1')
+  })
+
+  it('restaura backup v0.1.0 sem campos de modo com defaults e preserva os gravados', async () => {
+    const dbPath = makeDbPath()
+    const backupPath = path.join(tmpDir, 'backups', 'gamerxp-backup.json')
+
+    db = await GamerXpDatabase.open({ dbPath, backupPath })
+    const legacyShape = db.createSession({
+      customerName: 'Sem Campos Novos',
+      stationId: 'PC-01',
+      durationMs: 60 * 60 * 1000
+    })
+    const preserved = db.createSession({
+      customerName: 'Modo Preservado',
+      stationId: 'PC-02',
+      durationMs: 0,
+      mode: 'unlimited'
+    })
+    db.finishSession(preserved.id, 'day_rollover')
+    db.close()
+    db = null
+
+    const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8')) as {
+      sessions: Array<Record<string, unknown>>
+    }
+    const rawLegacy = backup.sessions.find((item) => item.id === legacyShape.id)!
+    delete rawLegacy.mode
+    delete rawLegacy.subscriberId
+    delete rawLegacy.finishReason
+    fs.writeFileSync(backupPath, JSON.stringify(backup), 'utf8')
+
+    // Corrompe o .sqlite para forçar a restauração do backup JSON.
+    fs.writeFileSync(dbPath, Buffer.from('nao-e-sqlite-corrompido'))
+    db = await GamerXpDatabase.open({ dbPath, backupPath })
+
+    expect(db.getSession(legacyShape.id)).toMatchObject({
+      mode: 'timed',
+      subscriberId: null,
+      finishReason: null
+    })
+    expect(db.getSession(preserved.id)).toMatchObject({
+      mode: 'unlimited',
+      initialDurationMs: 0,
+      finishReason: 'day_rollover'
+    })
+  })
+
+  it('cria as tabelas de bookings e mantém a migração idempotente ao reabrir', async () => {
+    const dbPath = makeDbPath()
+    db = await GamerXpDatabase.open({ dbPath })
+
+    const created = db.createBooking({
+      customerName: 'Cliente Reserva',
+      startsAt: 1_000,
+      endsAt: 2_000,
+      mode: 'specific_stations',
+      stationIds: ['PC-01', 'PC-02']
+    })
+    expect(created.status).toBe('scheduled')
+    expect(created.stationIds).toEqual(['PC-01', 'PC-02'])
+
+    db.close()
+    db = null
+
+    db = await GamerXpDatabase.open({ dbPath })
+    expect(db.listBookings()).toHaveLength(1)
+    expect(db.getBookingById(created.id)?.stationIds).toEqual(['PC-01', 'PC-02'])
+    expect(db.listBookingStations(created.id)).toHaveLength(2)
+    db.close()
+    db = null
+
+    db = await GamerXpDatabase.open({ dbPath })
+    expect(db.listBookings()).toHaveLength(1)
+    expect(db.listBookingStations(created.id)).toHaveLength(2)
+    expect(fs.readdirSync(tmpDir).filter((name) => name.includes('.corrupt-'))).toHaveLength(0)
+    db.close()
+    db = null
+
+    const tables = await readTableNames(dbPath)
+    expect(tables).toEqual(
+      expect.arrayContaining(['bookings', 'booking_stations', 'booking_sessions'])
+    )
+  })
+
+  it('migra DB v0.1.0 sem tabelas de bookings e permite criar reservas', async () => {
+    const dbPath = makeDbPath()
+    await createLegacyV010DbFile(dbPath)
+
+    db = await GamerXpDatabase.open({ dbPath })
+    expect(fs.readdirSync(tmpDir).filter((name) => name.includes('.corrupt-'))).toHaveLength(0)
+
+    const booking = db.createBooking({
+      customerName: 'Reserva Pós-Migração',
+      startsAt: 1_700_000_000_000,
+      endsAt: 1_700_003_600_000,
+      mode: 'specific_stations',
+      stationIds: ['legacy-station-1']
+    })
+    expect(db.getBookingById(booking.id)?.stationIds).toEqual(['legacy-station-1'])
+    db.close()
+    db = null
+
+    db = await GamerXpDatabase.open({ dbPath })
+    expect(db.getBookingById(booking.id)?.customerName).toBe('Reserva Pós-Migração')
+    expect(db.listStations()).toHaveLength(1)
+    db.close()
+    db = null
+
+    const tables = await readTableNames(dbPath)
+    expect(tables).toEqual(
+      expect.arrayContaining(['bookings', 'booking_stations', 'booking_sessions'])
+    )
+  })
+
+  it('adiciona colunas ausentes em bookings legado antes de criar os índices', async () => {
+    const dbPath = makeDbPath()
+    await createLegacyBookingsTableDbFile(dbPath)
+
+    db = await GamerXpDatabase.open({ dbPath })
+
+    const legacy = db.getBookingById('legacy-booking-1')
+    expect(legacy).toMatchObject({
+      id: 'legacy-booking-1',
+      customerName: 'Cliente Antigo',
+      startsAt: 1_700_000_000_000,
+      endsAt: 1_700_001_800_000,
+      mode: 'specific_stations',
+      status: 'scheduled',
+      phone: null,
+      category: null,
+      quantity: 0,
+      notes: null,
+      lateAlertSentAt: null,
+      checkedInAt: null,
+      cancelledAt: null,
+      cancelledReason: null,
+      stationIds: [],
+      sessionIds: []
+    })
+
+    db.close()
+    db = null
+
+    const columns = await readTableColumns(dbPath, 'bookings')
+    expect(columns).toEqual(
+      expect.arrayContaining([
+        'phone',
+        'category',
+        'quantity',
+        'notes',
+        'late_alert_sent_at',
+        'checked_in_at',
+        'cancelled_at',
+        'cancelled_reason'
+      ])
+    )
+  })
+
+  it('faz CRUD de bookings com booking_stations e booking_sessions', async () => {
+    db = await GamerXpDatabase.open({ dbPath: makeDbPath() })
+
+    const pool = db.createBooking({
+      customerName: 'Marina',
+      phone: '11999998888',
+      startsAt: 10_000,
+      endsAt: 20_000,
+      mode: 'category_pool',
+      category: 'pc',
+      quantity: 2,
+      notes: 'Aniversário'
+    })
+    expect(pool).toMatchObject({
+      customerName: 'Marina',
+      phone: '11999998888',
+      mode: 'category_pool',
+      category: 'pc',
+      quantity: 2,
+      status: 'scheduled',
+      stationIds: [],
+      sessionIds: []
+    })
+    expect(db.getBookingById(pool.id)).toEqual(pool)
+
+    const specific = db.createBooking({
+      customerName: 'Otávio',
+      startsAt: 30_000,
+      endsAt: 40_000,
+      mode: 'specific_stations',
+      stationIds: ['PC-02', 'PC-03', 'PC-02']
+    })
+    expect(specific.stationIds).toEqual(['PC-02', 'PC-03'])
+
+    const session = db.createSession({
+      customerName: 'Marina',
+      stationId: 'PC-01',
+      durationMs: 60 * 60 * 1000
+    })
+    const link = db.insertBookingSession({
+      bookingId: pool.id,
+      sessionId: session.id,
+      stationId: 'PC-01',
+      linkedAt: 12_000,
+      releasedAt: null
+    })
+    expect(db.listBookingSessions(pool.id)).toEqual([link])
+    expect(db.getBookingById(pool.id)?.sessionIds).toEqual([session.id])
+
+    const checkedIn = db.markBookingCheckedIn(pool.id, 12_500)
+    expect(checkedIn.status).toBe('active')
+    expect(checkedIn.checkedInAt).toBe(12_500)
+    expect(checkedIn.sessionIds).toEqual([session.id])
+
+    expect(db.releaseBookingSession(pool.id, session.id, 15_000)).toBe(true)
+    expect(db.releaseBookingSession(pool.id, session.id, 16_000)).toBe(false)
+    expect(db.listBookingSessions(pool.id)[0].releasedAt).toBe(15_000)
+
+    const late = db.markBookingLateAlert(specific.id, 31_000)
+    expect(late.status).toBe('late_unacked')
+    expect(late.lateAlertSentAt).toBe(31_000)
+    // Não sobrescreve o primeiro alerta nem regride reserva já ativa.
+    expect(db.markBookingLateAlert(specific.id, 32_000).lateAlertSentAt).toBe(31_000)
+    expect(db.markBookingLateAlert(pool.id, 33_000).status).toBe('active')
+
+    const canceled = db.cancelBooking(specific.id, 'Cliente desistiu', 34_000)
+    expect(canceled.status).toBe('canceled')
+    expect(canceled.cancelledAt).toBe(34_000)
+    expect(canceled.cancelledReason).toBe('Cliente desistiu')
+
+    const noShow = db.createBooking({
+      customerName: 'Não Veio',
+      startsAt: 50_000,
+      endsAt: 60_000,
+      mode: 'category_pool',
+      category: 'console',
+      quantity: 1
+    })
+    expect(db.markBookingNoShow(noShow.id, 'Não compareceu').status).toBe('no_show')
+
+    const expired = db.createBooking({
+      customerName: 'Expirada',
+      startsAt: 70_000,
+      endsAt: 80_000,
+      mode: 'category_pool',
+      category: 'vr',
+      quantity: 1
+    })
+    expect(db.expireBooking(expired.id, 81_000).status).toBe('expired_unacked')
+
+    expect(db.listBookings()).toHaveLength(4)
+    expect(db.listBookings({ status: 'canceled' }).map((item) => item.id)).toEqual([specific.id])
+    expect(db.listBookings({ status: ['no_show', 'expired_unacked'] })).toHaveLength(2)
+    expect(db.listBookings({ from: 0, to: 1 })).toHaveLength(0)
+    expect(db.listBookings({ from: 0, to: 25_000 }).map((item) => item.id)).toEqual([pool.id])
+    expect(db.listBookings({ from: 45_000, to: 55_000 }).map((item) => item.id)).toEqual([
+      noShow.id
+    ])
+
+    expect(() => db!.cancelBooking('inexistente')).toThrow(/Reserva não encontrada/)
+    expect(() => db!.updateBookingStatus('inexistente', 'active')).toThrow(/Reserva não encontrada/)
+  })
+
+  it('exporta bookings no backup JSON e restaura após corrupção do SQLite', async () => {
+    const dbPath = makeDbPath()
+    const backupPath = path.join(tmpDir, 'backups', 'gamerxp-backup.json')
+
+    db = await GamerXpDatabase.open({ dbPath, backupPath })
+    const station = db.listStations()[0]
+    const booking = db.createBooking({
+      customerName: 'Cliente Backup',
+      startsAt: 1_000,
+      endsAt: 2_000,
+      mode: 'specific_stations',
+      stationIds: [station.id]
+    })
+    const session = db.createSession({
+      customerName: 'Cliente Backup',
+      stationId: station.id,
+      durationMs: 60 * 60 * 1000
+    })
+    db.insertBookingSession({
+      bookingId: booking.id,
+      sessionId: session.id,
+      stationId: station.id,
+      linkedAt: 1_500,
+      releasedAt: null
+    })
+    db.close()
+    db = null
+
+    const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8')) as {
+      bookings: Array<{ id: string }>
+      bookingStations: Array<{ bookingId: string; stationId: string }>
+      bookingSessions: Array<{ bookingId: string; sessionId: string }>
+    }
+    expect(backup.bookings.map((item) => item.id)).toEqual([booking.id])
+    expect(backup.bookingStations).toEqual([{ bookingId: booking.id, stationId: station.id }])
+    expect(backup.bookingSessions.map((item) => [item.bookingId, item.sessionId])).toEqual([
+      [booking.id, session.id]
+    ])
+
+    fs.writeFileSync(dbPath, Buffer.from('nao-e-sqlite'))
+    db = await GamerXpDatabase.open({ dbPath, backupPath })
+
+    const restored = db.getBookingById(booking.id)
+    expect(restored?.customerName).toBe('Cliente Backup')
+    expect(restored?.stationIds).toEqual([station.id])
+    expect(restored?.sessionIds).toEqual([session.id])
+    expect(db.listBookingSessions(booking.id)[0].stationId).toBe(station.id)
+  })
+
+  it('importa backup v0.1.0 sem campos de bookings mantendo a restauração normal', async () => {
+    const dbPath = makeDbPath()
+    const backupPath = path.join(tmpDir, 'backups', 'gamerxp-backup.json')
+
+    db = await GamerXpDatabase.open({ dbPath, backupPath })
+    const station = db.createStation({ name: 'PC-Backup', category: 'pc' })
+    db.close()
+    db = null
+
+    const legacyBackup = JSON.parse(fs.readFileSync(backupPath, 'utf8')) as Record<string, unknown>
+    delete legacyBackup.bookings
+    delete legacyBackup.bookingStations
+    delete legacyBackup.bookingSessions
+    fs.writeFileSync(backupPath, JSON.stringify(legacyBackup))
+
+    fs.writeFileSync(dbPath, Buffer.from('nao-e-sqlite'))
+    db = await GamerXpDatabase.open({ dbPath, backupPath })
+
+    expect(db.listStations().some((item) => item.id === station.id)).toBe(true)
+    expect(db.listBookings()).toEqual([])
+    expect(db.listBookingStations()).toEqual([])
+    expect(db.listBookingSessions()).toEqual([])
   })
 })

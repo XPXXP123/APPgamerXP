@@ -8,13 +8,17 @@ import type {
   SessionsTickPayload,
   SessionStatus
 } from '../../shared/types'
-import { GamerXpDatabase } from '../db'
+import type { Booking, BookingAlertItem } from '../../shared/place'
+import { GamerXpDatabase, getEndOfLocalDayMs } from '../db'
+import { BookingEngine } from '../bookingEngine'
+import { DomainError, PlaceDomainService } from '../domainService'
 import { HudStore } from '../hudStore'
 import { TeamLogoStore } from '../teamLogos'
 import { TimerEngine } from '../timerEngine'
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
+const HOUR = 60 * MINUTE
 const BASE_NOW = 1_700_000_000_000
 const ONE_PIXEL_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==',
@@ -24,9 +28,12 @@ const ONE_PIXEL_PNG = Buffer.from(
 let tmpDir: string
 let db: GamerXpDatabase | null
 let engine: TimerEngine | null
+let domain: PlaceDomainService | null
 let nowValue: number
 let sessionsTicks: SessionsTickPayload[]
 let alertsEvents: AlertQueueItem[][]
+let bookingsEvents: Booking[][]
+let bookingAlertsEvents: BookingAlertItem[][]
 
 function clock(): number {
   return nowValue
@@ -46,6 +53,39 @@ function createEngine(database: GamerXpDatabase): TimerEngine {
     onAlertsChange: (alerts) => alertsEvents.push(alerts)
   })
   return engine
+}
+
+// Stack completa de domínio (DB + BookingEngine + TimerEngine + PlaceDomainService)
+// sem nenhum import de electron.
+function createDomainStack(database: GamerXpDatabase): {
+  timer: TimerEngine
+  bookings: BookingEngine
+  domain: PlaceDomainService
+} {
+  const bookings = new BookingEngine({ db: database, now: clock })
+  const timer = new TimerEngine({
+    db: database,
+    bookings,
+    now: clock,
+    tickIntervalMs: 60 * MINUTE,
+    onSessionsTick: (payload) => sessionsTicks.push(payload),
+    onAlertsChange: (alerts) => alertsEvents.push(alerts),
+    onBookingsChange: (items) => bookingsEvents.push(items),
+    onBookingAlertsChange: (items) => bookingAlertsEvents.push(items)
+  })
+  engine = timer
+
+  const service = new PlaceDomainService({
+    db: database,
+    timer,
+    bookings,
+    now: clock,
+    onBookingsUpdate: (items) => bookingsEvents.push(items),
+    onBookingAlertsUpdate: (items) => bookingAlertsEvents.push(items)
+  })
+  domain = service
+
+  return { timer, bookings, domain: service }
 }
 
 function createSessionAt(
@@ -81,14 +121,18 @@ beforeEach(() => {
   tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gamerxp-integration-'))
   db = null
   engine = null
+  domain = null
   nowValue = BASE_NOW
   sessionsTicks = []
   alertsEvents = []
+  bookingsEvents = []
+  bookingAlertsEvents = []
 })
 
 afterEach(() => {
   engine?.stop()
   engine = null
+  domain = null
   if (db) {
     db.close()
     db = null
@@ -573,5 +617,412 @@ describe('Integração GamerXP (DB + TimerEngine + HudStore + TeamLogoStore)', (
     const occupiedIds = new Set(db.listSessions(false).map((session) => session.stationId))
     expect(stations.every((station) => !occupiedIds.has(station.id))).toBe(true)
     expect(db.listIncidents()).toEqual([])
+  })
+})
+
+describe('Integração PlaceDomainService + BookingEngine + TimerEngine', () => {
+  it('bloqueia início de sessão quando reserva futura limita a estação', async () => {
+    db = await GamerXpDatabase.open({ dbPath: path.join(tmpDir, 'gamerxp.sqlite') })
+    const { bookings, domain: service } = createDomainStack(db)
+    const pc1 = db.listStations().find((station) => station.name === 'PC-01')!
+
+    bookings.createBooking({
+      customerName: 'Reserva Futura',
+      startsAt: BASE_NOW + 2 * HOUR,
+      endsAt: BASE_NOW + 3 * HOUR,
+      mode: 'specific_stations',
+      stationIds: [pc1.id]
+    })
+
+    let blocked: unknown = null
+    try {
+      service.createSession({ customerName: 'Cliente', stationId: pc1.id, durationMs: 3 * HOUR })
+    } catch (error) {
+      blocked = error
+    }
+    expect(blocked).toBeInstanceOf(DomainError)
+    expect((blocked as DomainError).code).toBe('rule_violation')
+    expect((blocked as DomainError).details).toMatchObject({
+      nextReservationAt: BASE_NOW + 2 * HOUR,
+      maxAllocatableMs: 2 * HOUR
+    })
+    expect(db.listSessions(false)).toEqual([])
+
+    // 1h cabe na janela livre antes da reserva.
+    const created = service.createSession({
+      customerName: 'Cliente',
+      stationId: pc1.id,
+      durationMs: HOUR
+    })
+    expect(created.status).toBe('active')
+    expect(created.expectedEndAt).toBe(BASE_NOW + HOUR)
+  })
+
+  it('bloqueia extensão que invadiria reserva futura e preserva a sessão', async () => {
+    db = await GamerXpDatabase.open({ dbPath: path.join(tmpDir, 'gamerxp.sqlite') })
+    const { bookings, domain: service } = createDomainStack(db)
+    const pc2 = db.listStations().find((station) => station.name === 'PC-02')!
+
+    bookings.createBooking({
+      customerName: 'Reserva Futura',
+      startsAt: BASE_NOW + 2 * HOUR,
+      endsAt: BASE_NOW + 3 * HOUR,
+      mode: 'specific_stations',
+      stationIds: [pc2.id]
+    })
+
+    const session = service.createSession({
+      customerName: 'Cliente',
+      stationId: pc2.id,
+      durationMs: HOUR
+    })
+
+    const extended = service.extendSession({ sessionId: session.id, addMs: 30 * MINUTE })
+    expect(extended.expectedEndAt).toBe(BASE_NOW + 90 * MINUTE)
+
+    let blocked: unknown = null
+    try {
+      service.extendSession({ sessionId: session.id, addMs: 30 * MINUTE })
+    } catch (error) {
+      blocked = error
+    }
+    expect(blocked).toBeInstanceOf(DomainError)
+    expect((blocked as DomainError).code).toBe('rule_violation')
+    expect(db.getSession(session.id)?.expectedEndAt).toBe(BASE_NOW + 90 * MINUTE)
+  })
+
+  it('dispara alerta de atraso no tick, marca no-show e cancela reserva', async () => {
+    db = await GamerXpDatabase.open({ dbPath: path.join(tmpDir, 'gamerxp.sqlite') })
+    const { timer, domain: service } = createDomainStack(db)
+    const pc3 = db.listStations().find((station) => station.name === 'PC-03')!
+
+    const booking = service.createBooking({
+      customerName: 'Maria Agendada',
+      startsAt: BASE_NOW + 30 * MINUTE,
+      endsAt: BASE_NOW + 2 * HOUR + 30 * MINUTE,
+      mode: 'specific_stations',
+      stationIds: [pc3.id]
+    })
+    expect(booking.status).toBe('scheduled')
+
+    // 10 min após o início: ainda scheduled.
+    nowValue = booking.startsAt + 10 * MINUTE
+    timer.tick()
+    expect(db.getBookingById(booking.id)?.status).toBe('scheduled')
+
+    // 15 min após o início: late_unacked + alerta emitido para a UI/AlertWindow.
+    nowValue = booking.startsAt + 15 * MINUTE
+    timer.tick()
+    expect(db.getBookingById(booking.id)?.status).toBe('late_unacked')
+    const lateAlerts = bookingAlertsEvents[bookingAlertsEvents.length - 1] ?? []
+    expect(lateAlerts).toHaveLength(1)
+    expect(lateAlerts[0]).toMatchObject({
+      bookingId: booking.id,
+      customerName: 'Maria Agendada',
+      status: 'late_unacked'
+    })
+
+    // No-show resolve o alerta.
+    const noShow = service.markBookingNoShow(booking.id, 'Cliente não compareceu')
+    expect(noShow.status).toBe('no_show')
+    expect(bookingAlertsEvents[bookingAlertsEvents.length - 1]).toEqual([])
+
+    // Cancelamento manual de reserva futura.
+    const future = service.createBooking({
+      customerName: 'Futuro',
+      startsAt: BASE_NOW + 4 * HOUR,
+      endsAt: BASE_NOW + 5 * HOUR,
+      mode: 'specific_stations',
+      stationIds: [pc3.id]
+    })
+    expect(service.cancelBooking(future.id, 'Desistiu')).toMatchObject({ status: 'canceled' })
+    expect(service.listBookingAlerts()).toEqual([])
+  })
+
+  it('faz check-in atômico, conclui reserva ao encerrar e exige decisão para reserva expirada', async () => {
+    db = await GamerXpDatabase.open({ dbPath: path.join(tmpDir, 'gamerxp.sqlite') })
+    const { timer, domain: service } = createDomainStack(db)
+    const pc4 = db.listStations().find((station) => station.name === 'PC-04')!
+
+    const booking = service.createBooking({
+      customerName: 'João Check-in',
+      startsAt: BASE_NOW,
+      endsAt: BASE_NOW + 2 * HOUR,
+      mode: 'specific_stations',
+      stationIds: [pc4.id]
+    })
+
+    const checkedIn = service.checkInBooking({ bookingId: booking.id, stationIds: [pc4.id] })
+    expect(checkedIn.booking.status).toBe('active')
+    expect(checkedIn.sessions).toHaveLength(1)
+    const session = checkedIn.sessions[0]
+    expect(session.customerName).toBe('João Check-in')
+    expect(session.expectedEndAt).toBe(BASE_NOW + 2 * HOUR)
+
+    const finished = service.finishSession(session.id)
+    expect(finished.status).toBe('finished')
+    expect(db.getBookingById(booking.id)?.status).toBe('completed')
+    expect(db.listBookingSessions(booking.id)[0]?.releasedAt).toBe(BASE_NOW)
+
+    const expired = service.createBooking({
+      customerName: 'Atrasado',
+      startsAt: BASE_NOW + 3 * HOUR,
+      endsAt: BASE_NOW + 4 * HOUR,
+      mode: 'specific_stations',
+      stationIds: [pc4.id]
+    })
+    nowValue = BASE_NOW + 5 * HOUR
+    timer.tick()
+    expect(db.getBookingById(expired.id)?.status).toBe('expired_unacked')
+    expect(
+      bookingsEvents[bookingsEvents.length - 1]?.find((item) => item.id === expired.id)?.status
+    ).toBe('expired_unacked')
+
+    let blocked: unknown = null
+    try {
+      service.checkInBooking({ bookingId: expired.id, stationIds: [pc4.id] })
+    } catch (error) {
+      blocked = error
+    }
+    expect(blocked).toBeInstanceOf(DomainError)
+    expect((blocked as DomainError).code).toBe('conflict')
+
+    expect(service.cancelBooking(expired.id, 'Cliente não veio').status).toBe('canceled')
+  })
+
+  it('Ilimitado: aceita durationMs 0, bloqueia contagem, permite station_swap e finish', async () => {
+    db = await GamerXpDatabase.open({ dbPath: path.join(tmpDir, 'gamerxp.sqlite') })
+    const { domain: service } = createDomainStack(db)
+    const stations = db.listStations()
+    const pc1 = stations.find((station) => station.name === 'PC-01')!
+    const pc2 = stations.find((station) => station.name === 'PC-02')!
+
+    const session = service.createSession({
+      customerName: 'Ilimitado',
+      stationId: pc1.id,
+      durationMs: 0,
+      mode: 'unlimited'
+    })
+    expect(session).toMatchObject({
+      mode: 'unlimited',
+      subscriberId: null,
+      finishReason: null,
+      initialDurationMs: 0,
+      expectedEndAt: getEndOfLocalDayMs(BASE_NOW)
+    })
+
+    let blocked: unknown = null
+    try {
+      service.extendSession({ sessionId: session.id, addMs: 15 * MINUTE })
+    } catch (error) {
+      blocked = error
+    }
+    expect(blocked).toBeInstanceOf(DomainError)
+    expect((blocked as DomainError).code).toBe('rule_violation')
+    expect((blocked as DomainError).message).toMatch(/sem contagem regressiva/)
+
+    for (const action of ['pause', 'resume', 'reset_initial_time', 'bonus_time'] as const) {
+      let incidentError: unknown = null
+      try {
+        service.applyIncident({
+          sessionId: session.id,
+          action,
+          reason: 'Teste de bloqueio',
+          bonusMs: action === 'bonus_time' ? 5 * MINUTE : null
+        })
+      } catch (error) {
+        incidentError = error
+      }
+      expect(incidentError).toBeInstanceOf(DomainError)
+      expect((incidentError as DomainError).code).toBe('rule_violation')
+    }
+
+    // Apenas station_swap é permitido em sessão sem contagem regressiva.
+    const swapped = service.applyIncident({
+      sessionId: session.id,
+      action: 'station_swap',
+      reason: 'Periférico com defeito',
+      newStationId: pc2.id
+    })
+    expect(swapped.session.stationId).toBe(pc2.id)
+    expect(swapped.incident.action).toBe('station_swap')
+
+    const finished = service.finishSession(session.id)
+    expect(finished.status).toBe('finished')
+    expect(finished.finishReason).toBe('manual')
+
+    // Grupo Ilimitado: extensão do grupo bloqueada, encerramento do grupo permitido.
+    const batch = service.createBatchSession({
+      customerName: 'Grupo Ilimitado',
+      stationIds: [pc1.id, pc2.id],
+      durationMs: 0,
+      mode: 'unlimited'
+    })
+    expect(batch.every((item) => item.mode === 'unlimited' && item.initialDurationMs === 0)).toBe(
+      true
+    )
+    const groupId = batch[0].groupId
+    expect(groupId).toBeTruthy()
+    expect(() => service.extendSessionGroup({ groupId: groupId!, addMs: MINUTE })).toThrow(
+      /sem contagem regressiva/
+    )
+    const finishedGroup = service.finishSessionGroup(groupId!)
+    expect(finishedGroup.every((item) => item.status === 'finished')).toBe(true)
+    expect(finishedGroup.every((item) => item.finishReason === 'manual')).toBe(true)
+
+    // Assinante sem cota fixa (durationMs 0) segue exatamente as mesmas travas.
+    const subscriber = service.createSession({
+      customerName: 'Assinante Livre',
+      stationId: pc1.id,
+      durationMs: 0,
+      mode: 'subscriber',
+      subscriberId: 'sub-1'
+    })
+    expect(subscriber).toMatchObject({
+      mode: 'subscriber',
+      subscriberId: 'sub-1',
+      initialDurationMs: 0,
+      expectedEndAt: getEndOfLocalDayMs(BASE_NOW)
+    })
+    expect(() => service.extendSession({ sessionId: subscriber.id, addMs: MINUTE })).toThrow(
+      /sem contagem regressiva/
+    )
+    service.finishSession(subscriber.id)
+  })
+
+  it('Ilimitado: bloqueia início quando há reserva futura no mesmo dia', async () => {
+    db = await GamerXpDatabase.open({ dbPath: path.join(tmpDir, 'gamerxp.sqlite') })
+    const { bookings, domain: service } = createDomainStack(db)
+    const pc5 = db.listStations().find((station) => station.name === 'PC-05')!
+
+    bookings.createBooking({
+      customerName: 'Reserva do dia',
+      startsAt: BASE_NOW + HOUR,
+      endsAt: BASE_NOW + 2 * HOUR,
+      mode: 'specific_stations',
+      stationIds: [pc5.id]
+    })
+
+    let blocked: unknown = null
+    try {
+      service.createSession({
+        customerName: 'Ilimitado',
+        stationId: pc5.id,
+        durationMs: 0,
+        mode: 'unlimited'
+      })
+    } catch (error) {
+      blocked = error
+    }
+    expect(blocked).toBeInstanceOf(DomainError)
+    expect((blocked as DomainError).code).toBe('rule_violation')
+    expect((blocked as DomainError).details).toMatchObject({
+      nextReservationAt: BASE_NOW + HOUR,
+      maxAllocatableMs: HOUR
+    })
+    expect(db.listSessions(false)).toEqual([])
+  })
+
+  it('Ilimitado: pool de categoria esgotado bloqueia estação específica', async () => {
+    db = await GamerXpDatabase.open({ dbPath: path.join(tmpDir, 'gamerxp.sqlite') })
+    const { domain: service } = createDomainStack(db)
+    for (let i = 0; i < 4; i++) db.createStation({ name: `PC-EXTRA-${i + 1}`, category: 'pc' })
+    const pc1 = db.listStations().find((station) => station.name === 'PC-01')!
+
+    service.createBooking({
+      customerName: 'Pool cheio',
+      startsAt: BASE_NOW,
+      endsAt: BASE_NOW + 2 * HOUR,
+      mode: 'category_pool',
+      category: 'pc',
+      quantity: 10
+    })
+
+    let blocked: unknown = null
+    try {
+      service.createSession({
+        customerName: 'Ilimitado',
+        stationId: pc1.id,
+        durationMs: 0,
+        mode: 'unlimited'
+      })
+    } catch (error) {
+      blocked = error
+    }
+    expect(blocked).toBeInstanceOf(DomainError)
+    expect((blocked as DomainError).code).toBe('rule_violation')
+    expect(db.listSessions(false)).toEqual([])
+  })
+
+  it('Ilimitado: pool com 1 vaga permite a 1ª estação e bloqueia a 2ª', async () => {
+    db = await GamerXpDatabase.open({ dbPath: path.join(tmpDir, 'gamerxp.sqlite') })
+    const { domain: service } = createDomainStack(db)
+    for (let i = 0; i < 4; i++) db.createStation({ name: `PC-EXTRA-${i + 1}`, category: 'pc' })
+    const pc1 = db.listStations().find((station) => station.name === 'PC-01')!
+    const pc2 = db.listStations().find((station) => station.name === 'PC-02')!
+
+    service.createBooking({
+      customerName: 'Pool quase cheio',
+      startsAt: BASE_NOW,
+      endsAt: BASE_NOW + 2 * HOUR,
+      mode: 'category_pool',
+      category: 'pc',
+      quantity: 9
+    })
+
+    const first = service.createSession({
+      customerName: 'Ilimitado 1',
+      stationId: pc1.id,
+      durationMs: 0,
+      mode: 'unlimited'
+    })
+    expect(first.stationId).toBe(pc1.id)
+
+    let blocked: unknown = null
+    try {
+      service.createSession({
+        customerName: 'Ilimitado 2',
+        stationId: pc2.id,
+        durationMs: 0,
+        mode: 'unlimited'
+      })
+    } catch (error) {
+      blocked = error
+    }
+    expect(blocked).toBeInstanceOf(DomainError)
+    expect((blocked as DomainError).code).toBe('rule_violation')
+    expect(db.listSessions(false)).toHaveLength(1)
+  })
+
+  it('rejeita reserva nominal que estouraria o pool da categoria', async () => {
+    db = await GamerXpDatabase.open({ dbPath: path.join(tmpDir, 'gamerxp.sqlite') })
+    const { domain: service } = createDomainStack(db)
+    for (let i = 0; i < 4; i++) db.createStation({ name: `PC-EXTRA-${i + 1}`, category: 'pc' })
+    const pc1 = db.listStations().find((station) => station.name === 'PC-01')!
+
+    service.createBooking({
+      customerName: 'Pool cheio',
+      startsAt: BASE_NOW,
+      endsAt: BASE_NOW + 2 * HOUR,
+      mode: 'category_pool',
+      category: 'pc',
+      quantity: 10
+    })
+
+    let blocked: unknown = null
+    try {
+      service.createBooking({
+        customerName: 'Nominal',
+        startsAt: BASE_NOW,
+        endsAt: BASE_NOW + HOUR,
+        mode: 'specific_stations',
+        stationIds: [pc1.id]
+      })
+    } catch (error) {
+      blocked = error
+    }
+    expect(blocked).toBeInstanceOf(DomainError)
+    expect((blocked as DomainError).code).toBe('conflict')
+    expect(db.listBookings()).toHaveLength(1)
   })
 })

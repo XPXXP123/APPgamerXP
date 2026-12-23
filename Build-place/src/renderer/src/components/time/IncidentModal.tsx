@@ -72,7 +72,12 @@ export default function IncidentModal({
   onClose,
   onSaved
 }: IncidentModalProps) {
-  const [action, setAction] = useState<IncidentAction>('reset_initial_time')
+  const isUnlimited =
+    session.mode === 'unlimited' ||
+    (session.mode === 'subscriber' && session.initialDurationMs === 0)
+  const [action, setAction] = useState<IncidentAction>(() =>
+    isUnlimited ? 'station_swap' : 'reset_initial_time'
+  )
   const [reason, setReason] = useState('')
   const [newStationId, setNewStationId] = useState('')
   const [bonusMinutes, setBonusMinutes] = useState('15')
@@ -100,21 +105,21 @@ export default function IncidentModal({
       description:
         'Devolve integralmente a duração inicial contratada a partir de agora. O início original é preservado para auditoria.',
       icon: RotateCcw,
-      enabled: true
+      enabled: !isUnlimited
     },
     {
       id: 'pause',
       label: 'Pausar por Falha',
       description: 'Congela o cronômetro até a retomada da sessão.',
       icon: Pause,
-      enabled: session.status === 'active'
+      enabled: !isUnlimited && session.status === 'active'
     },
     {
       id: 'resume',
       label: 'Retomar Sessão',
       description: 'Volta a contar o tempo que estava pausado.',
       icon: Play,
-      enabled: session.status === 'paused_incident'
+      enabled: !isUnlimited && session.status === 'paused_incident'
     },
     {
       id: 'station_swap',
@@ -128,7 +133,7 @@ export default function IncidentModal({
       label: 'Bônus Manual',
       description: 'Acrescenta minutos extras ao tempo restante.',
       icon: Gift,
-      enabled: true
+      enabled: !isUnlimited
     }
   ]
 
@@ -211,6 +216,17 @@ export default function IncidentModal({
         </div>
 
         <div className="space-y-5 p-5">
+          {isUnlimited && (
+            <p className="flex items-start gap-2 rounded-md border border-violet-500/35 bg-violet-500/10 px-3 py-2 text-xs leading-relaxed text-violet-200">
+              <CircleAlert size={14} className="mt-0.5 shrink-0" />
+              <span>
+                <strong>Sessão Ilimitada:</strong> apenas <strong>troca de máquina</strong> é permitida.
+                Pausar, retomar, repor tempo inicial e conceder bônus estão bloqueados para não alterar
+                o encerramento na virada do dia (00:00).
+              </span>
+            </p>
+          )}
+
           <section className="gx-card border-slate-800">
             <p className="gx-section-title mb-3">Resumo da sessão</p>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
@@ -233,7 +249,7 @@ export default function IncidentModal({
               <div className="min-w-0">
                 <p className="text-[10px] text-slate-500">Duração inicial contratada</p>
                 <p className="font-mono text-sm tabular-nums text-slate-200">
-                  {formatDuration(session.initialDurationMs)}
+                  {isUnlimited ? 'Ilimitado' : formatDuration(session.initialDurationMs)}
                 </p>
               </div>
             </div>
@@ -280,14 +296,20 @@ export default function IncidentModal({
                         >
                           {option.label}
                         </span>
-                        {option.id === 'reset_initial_time' && (
+                        {option.id === 'reset_initial_time' && !isUnlimited && (
                           <span className="gx-badge border-amber-500/30 bg-amber-500/10 text-amber-300">
                             Padrão
+                          </span>
+                        )}
+                        {isUnlimited && !option.enabled && (
+                          <span className="gx-badge border-slate-700 bg-slate-800/70 text-slate-400">
+                            Bloqueado
                           </span>
                         )}
                       </span>
                       <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">
                         {option.description}
+                        {isUnlimited && !option.enabled ? ' (indisponível em sessão Ilimitada)' : ''}
                       </span>
                     </span>
                     <span

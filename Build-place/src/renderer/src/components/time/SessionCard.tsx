@@ -1,18 +1,21 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRightLeft,
+  CalendarClock,
   CircleAlert,
   Clock,
+  Crown,
   Flag,
   Gamepad2,
   Glasses,
   Headset,
+  Infinity as InfinityIcon,
   Monitor,
-  Moon,
   TriangleAlert,
   Wrench,
   type LucideIcon
 } from 'lucide-react'
+import type { PlaceAvailability } from '@shared/place'
 import type { ClientSession, SessionStatus, Station, StationCategory } from '@shared/types'
 import { cn } from '../../lib/cn'
 
@@ -34,7 +37,8 @@ const STATUS_META: Record<SessionStatus, { label: string; className: string }> =
 const MINUTE_MS = 60_000
 const WARN_MS = 5 * MINUTE_MS
 const CAUTION_MS = 10 * MINUTE_MS
-const CORUJAO_DURATION_MS = 8 * 60 * MINUTE_MS
+const AVAILABILITY_HORIZON_MS = 24 * 60 * MINUTE_MS
+const AVAILABILITY_REFRESH_MS = 30_000
 
 const CATEGORY_GROUPS: ReadonlyArray<{ key: StationCategory; label: string }> = [
   { key: 'pc', label: 'PCs' },
@@ -46,6 +50,14 @@ const CATEGORY_GROUPS: ReadonlyArray<{ key: StationCategory; label: string }> = 
 
 function formatTime(ts: number): string {
   return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(ts))
+}
+
+function formatCap(ms: number): string {
+  const totalMinutes = Math.max(0, Math.floor(ms / MINUTE_MS))
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+  if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}min` : `${hours}h`
+  return `${minutes}min`
 }
 
 function formatMMSS(ms: number): string {
@@ -68,6 +80,14 @@ function formatRemaining(ms: number): string {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
+}
+
+/** Sessões sem contagem regressiva: Ilimitado ou assinante sem cota fixa. */
+function isCountdownless(session: ClientSession): boolean {
+  return (
+    session.mode === 'unlimited' ||
+    (session.mode === 'subscriber' && session.initialDurationMs === 0)
+  )
 }
 
 export interface SessionCardProps {
@@ -94,8 +114,10 @@ export default function SessionCard({
   const [confirmFinish, setConfirmFinish] = useState(false)
   const [showSwap, setShowSwap] = useState(false)
   const [targetStationId, setTargetStationId] = useState('')
+  const [availability, setAvailability] = useState<PlaceAvailability | null>(null)
 
-  const isCorujao = session.initialDurationMs >= CORUJAO_DURATION_MS
+  const isUnlimited = isCountdownless(session)
+  const isSubscriber = session.mode === 'subscriber'
 
   const availableStations = useMemo(
     () =>
@@ -115,17 +137,85 @@ export default function SessionCard({
     : ''
 
   const isPaused = session.status === 'paused_incident'
+  const elapsedMs = Math.max(0, serverTime - session.startedAt)
   const rawRemainingMs = isPaused
     ? (session.pausedRemainingMs ?? 0)
     : session.expectedEndAt - serverTime
   const remainingMs = Math.max(0, rawRemainingMs)
-  const expired = session.status === 'expired_unacked' || rawRemainingMs <= 0
+  const expired = !isUnlimited && (session.status === 'expired_unacked' || rawRemainingMs <= 0)
   const overdueMs = Math.max(0, serverTime - session.expectedEndAt)
   const pct = clamp((remainingMs / Math.max(1, session.initialDurationMs)) * 100, 0, 100)
 
   const category = station ? CATEGORY_META[station.category] : null
   const StationIcon = category?.icon ?? Monitor
   const status = STATUS_META[session.status]
+
+  // Espelha domainService.projectedExtensionStart: consulta a capacidade a partir
+  // do fim projetado da sessão para não invadir reservas futuras.
+  const extensionStartAt = isPaused
+    ? serverTime + remainingMs
+    : session.status === 'expired_unacked'
+      ? serverTime
+      : Math.max(serverTime, session.expectedEndAt)
+  const extensionAnchor = Math.floor(extensionStartAt / AVAILABILITY_REFRESH_MS) * AVAILABILITY_REFRESH_MS
+  const extensionStartAtRef = useRef(extensionStartAt)
+  useEffect(() => {
+    extensionStartAtRef.current = extensionStartAt
+  }, [extensionStartAt])
+
+  const refreshAvailability = useCallback(async () => {
+    const api = window.gamerxp
+    if (!api) {
+      setAvailability(null)
+      return
+    }
+    const from = extensionStartAtRef.current
+    try {
+      const result = await api.getBookingAvailability({
+        mode: 'specific_stations',
+        stationIds: [session.stationId],
+        from,
+        to: from + AVAILABILITY_HORIZON_MS
+      })
+      setAvailability(result)
+    } catch {
+      setAvailability(null)
+    }
+  }, [session.stationId])
+
+  // Atualiza a cada 30s (sem consultar a cada tick) e quando a sessão muda.
+  // Sessões sem contagem regressiva não aceitam extensão.
+  useEffect(() => {
+    if (isUnlimited) {
+      setAvailability(null)
+      return
+    }
+    void refreshAvailability()
+  }, [
+    isUnlimited,
+    refreshAvailability,
+    extensionAnchor,
+    session.status,
+    session.expectedEndAt,
+    session.pausedRemainingMs
+  ])
+
+  useEffect(() => {
+    const api = window.gamerxp
+    if (!api) return
+    return api.onBookingsUpdate(() => void refreshAvailability())
+  }, [refreshAvailability])
+
+  const maxExtendMs = availability?.maxAllocatableMs ?? Infinity
+  const restrictedByBooking = availability !== null && availability.maxAllocatableMs < AVAILABILITY_HORIZON_MS - MINUTE_MS
+  const nextReservationAt =
+    availability?.windows.find((window) => window.freeCount < 1)?.startsAt ??
+    (restrictedByBooking ? extensionStartAt + (availability?.maxAllocatableMs ?? 0) : null)
+  const reservationBadgeText = restrictedByBooking
+    ? maxExtendMs < MINUTE_MS || availability?.stations?.[0]?.reservedNow
+      ? 'Reservado · extensão bloqueada'
+      : `Reservado às ${formatTime(nextReservationAt ?? extensionStartAt)} · máx ${formatCap(maxExtendMs)}`
+    : null
 
   let barClass = 'bg-slate-500'
   if (expired) barClass = 'bg-rose-600'
@@ -178,16 +268,29 @@ export default function SessionCard({
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex flex-wrap items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-300">
-              <Clock size={18} />
+            <div
+              className={cn(
+                'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
+                isSubscriber
+                  ? 'bg-violet-500/15 text-violet-300 ring-1 ring-violet-500/20'
+                  : 'bg-emerald-500/10 text-emerald-300'
+              )}
+            >
+              {isSubscriber ? <Crown size={18} /> : <Clock size={18} />}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="truncate text-sm font-semibold text-slate-100">{session.customerName}</p>
-                {isCorujao && (
+                {isUnlimited && (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-violet-500/35 bg-violet-500/10 px-2 py-0.5 text-[10px] font-medium text-violet-300">
-                    <Moon size={10} />
-                    Corujão
+                    <InfinityIcon size={10} />
+                    Ilimitado
+                  </span>
+                )}
+                {isSubscriber && (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/45 bg-gradient-to-r from-violet-500/20 to-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                    <Crown size={10} className="text-amber-300" />
+                    Assinante
                   </span>
                 )}
                 <span
@@ -204,6 +307,12 @@ export default function SessionCard({
                 <span className="truncate">{station?.name ?? 'Estação desconhecida'}</span>
                 {category && <span className="shrink-0 text-slate-500">· {category.label}</span>}
               </p>
+              {reservationBadgeText && (
+                <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-200">
+                  <CalendarClock size={10} className="shrink-0" />
+                  {reservationBadgeText}
+                </p>
+              )}
             </div>
           </div>
 
@@ -220,18 +329,28 @@ export default function SessionCard({
               )}
             </div>
             <div>
-              <p className="gx-section-title">Término previsto</p>
-              <p className="mt-0.5 font-mono text-sm tabular-nums text-slate-200">
-                {formatTime(session.expectedEndAt)}
+              <p className="gx-section-title">{isUnlimited ? 'Término' : 'Término previsto'}</p>
+              <p
+                className={cn(
+                  'mt-0.5 text-sm tabular-nums text-slate-200',
+                  !isUnlimited && 'font-mono'
+                )}
+              >
+                {isUnlimited ? 'Manual · Virada 00:00' : formatTime(session.expectedEndAt)}
               </p>
             </div>
             <div className="col-span-2 sm:col-span-2">
-              <p className="gx-section-title">Tempo restante</p>
+              <p className="gx-section-title">{isUnlimited ? 'Tempo decorrido' : 'Tempo restante'}</p>
               <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                <span className={cn('font-mono text-lg font-semibold tabular-nums', remainingTone)}>
-                  {remainingLabel}
+                <span
+                  className={cn(
+                    'font-mono text-lg font-semibold tabular-nums',
+                    isUnlimited ? 'text-violet-300' : remainingTone
+                  )}
+                >
+                  {isUnlimited ? formatRemaining(elapsedMs) : remainingLabel}
                 </span>
-                {isPaused && (
+                {!isUnlimited && isPaused && (
                   <span className="gx-badge border-amber-500/30 bg-amber-500/10 text-amber-300">
                     Pausado
                   </span>
@@ -241,22 +360,24 @@ export default function SessionCard({
             </div>
           </div>
 
-          <div>
-            <div className="mb-1 flex items-center justify-between text-[10px] text-slate-500">
-              <span>Progresso do tempo</span>
-              <span className="tabular-nums">{Math.round(pct)}%</span>
+          {!isUnlimited && (
+            <div>
+              <div className="mb-1 flex items-center justify-between text-[10px] text-slate-500">
+                <span>Progresso do tempo</span>
+                <span className="tabular-nums">{Math.round(pct)}%</span>
+              </div>
+              <div
+                className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(pct)}
+                aria-label="Progresso do tempo restante"
+              >
+                <div className={cn('h-full rounded-full transition-all', barClass)} style={{ width: `${pct}%` }} />
+              </div>
             </div>
-            <div
-              className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(pct)}
-              aria-label="Progresso do tempo restante"
-            >
-              <div className={cn('h-full rounded-full transition-all', barClass)} style={{ width: `${pct}%` }} />
-            </div>
-          </div>
+          )}
 
           {session.notes && (
             <p className="line-clamp-2 text-[11px] italic text-slate-500">“{session.notes}”</p>
@@ -265,23 +386,33 @@ export default function SessionCard({
 
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-slate-800 pt-3 lg:w-48 lg:flex-col lg:items-stretch lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
           <p className="gx-section-title hidden lg:block">Ações rápidas</p>
-          <div className="flex w-full flex-wrap gap-1.5">
-            {[
-              { label: '+15m', key: 'ext15', ms: 15 * MINUTE_MS },
-              { label: '+30m', key: 'ext30', ms: 30 * MINUTE_MS },
-              { label: '+1h', key: 'ext60', ms: 60 * MINUTE_MS }
-            ].map((option) => (
-              <button
-                key={option.key}
-                type="button"
-                disabled={busy !== null}
-                onClick={() => extend(option.ms, option.key)}
-                className="flex-1 rounded-md border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {busy === option.key ? '...' : option.label}
-              </button>
-            ))}
-          </div>
+          {!isUnlimited && (
+            <div className="flex w-full flex-wrap gap-1.5">
+              {[
+                { label: '+15m', key: 'ext15', ms: 15 * MINUTE_MS },
+                { label: '+30m', key: 'ext30', ms: 30 * MINUTE_MS },
+                { label: '+1h', key: 'ext60', ms: 60 * MINUTE_MS }
+              ].map((option) => {
+                const blockedByBooking = option.ms > maxExtendMs
+                return (
+                  <button
+                    key={option.key}
+                    type="button"
+                    disabled={busy !== null || blockedByBooking}
+                    title={
+                      blockedByBooking
+                        ? reservationBadgeText ?? 'Extensão limitada por reserva futura'
+                        : undefined
+                    }
+                    onClick={() => extend(option.ms, option.key)}
+                    className="flex-1 rounded-md border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {busy === option.key ? '...' : option.label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
 
           <button
             type="button"
@@ -369,7 +500,9 @@ export default function SessionCard({
             <ArrowRightLeft size={13} className="shrink-0 text-sky-300" />
             <span>Trocar máquina</span>
             <span className="text-[11px] font-normal text-slate-500">
-              (mantém tempo restante e status, sem incidente)
+              {isUnlimited
+                ? '(mantém tempo decorrido e status, sem incidente)'
+                : '(mantém tempo restante e status, sem incidente)'}
             </span>
           </div>
 

@@ -44,6 +44,18 @@ const api: GamerXpApi = {
   listAlerts: () => ipcRenderer.invoke(IPC_CHANNELS.ALERTS_LIST),
   ackAlert: (input) => ipcRenderer.invoke(IPC_CHANNELS.ALERTS_ACK, input),
 
+  // Agendamentos
+  listBookings: (filter) => ipcRenderer.invoke(IPC_CHANNELS.BOOKINGS_LIST, filter),
+  createBooking: (input) => ipcRenderer.invoke(IPC_CHANNELS.BOOKINGS_CREATE, input),
+  checkInBooking: (input) => ipcRenderer.invoke(IPC_CHANNELS.BOOKINGS_CHECKIN, input),
+  cancelBooking: (bookingId, reason) =>
+    ipcRenderer.invoke(IPC_CHANNELS.BOOKINGS_CANCEL, bookingId, reason),
+  markBookingNoShow: (bookingId, reason) =>
+    ipcRenderer.invoke(IPC_CHANNELS.BOOKINGS_NO_SHOW, bookingId, reason),
+  getBookingAvailability: (query) =>
+    ipcRenderer.invoke(IPC_CHANNELS.BOOKINGS_AVAILABILITY, query),
+  listBookingAlerts: () => ipcRenderer.invoke(IPC_CHANNELS.BOOKINGS_LIST_ALERTS),
+
   // HUD
   getHudState: () => ipcRenderer.invoke(IPC_CHANNELS.HUD_GET_STATE),
   dispatchHudAction: (action) => ipcRenderer.invoke(IPC_CHANNELS.HUD_DISPATCH, action),
@@ -65,6 +77,21 @@ const api: GamerXpApi = {
 
   // Histórico
   listIncidents: (sessionId) => ipcRenderer.invoke(IPC_CHANNELS.HISTORY_LIST_INCIDENTS, sessionId),
+  listDailyCsvFiles: () => ipcRenderer.invoke(IPC_CHANNELS.HISTORY_DAILY_LIST),
+  readDailyCsvFile: (dateKey) => ipcRenderer.invoke(IPC_CHANNELS.HISTORY_DAILY_READ, dateKey),
+  generateDailyCsvToday: () => ipcRenderer.invoke(IPC_CHANNELS.HISTORY_DAILY_GENERATE_TODAY),
+  openDailyCsvFolder: () => ipcRenderer.invoke(IPC_CHANNELS.HISTORY_DAILY_OPEN_FOLDER),
+  exportDailyCsvCopy: (dateKey) =>
+    ipcRenderer.invoke(IPC_CHANNELS.HISTORY_DAILY_EXPORT_COPY, dateKey),
+
+  // Assinantes
+  listSubscribers: () => ipcRenderer.invoke(IPC_CHANNELS.SUBSCRIBERS_LIST),
+  createSubscriber: (input) => ipcRenderer.invoke(IPC_CHANNELS.SUBSCRIBERS_CREATE, input),
+  updateSubscriber: (input) => ipcRenderer.invoke(IPC_CHANNELS.SUBSCRIBERS_UPDATE, input),
+  setSubscriberStatus: (id, status) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SUBSCRIBERS_SET_STATUS, id, status),
+  enableSubscriberDailyTime: (input) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SUBSCRIBERS_ENABLE_DAILY_TIME, input),
 
   // OBS
   getObsStatus: () => ipcRenderer.invoke(IPC_CHANNELS.OBS_GET_STATUS),
@@ -74,10 +101,16 @@ const api: GamerXpApi = {
   // Eventos push (retornam função de unsubscribe)
   onSessionsTick: (listener) => subscribe(IPC_CHANNELS.EVENTS_SESSIONS_TICK, listener),
   onAlertsUpdate: (listener) => subscribe(IPC_CHANNELS.EVENTS_ALERTS_UPDATE, listener),
+  onBookingsUpdate: (listener) => subscribe(IPC_CHANNELS.EVENTS_BOOKINGS_UPDATE, listener),
+  onBookingAlertsUpdate: (listener) =>
+    subscribe(IPC_CHANNELS.EVENTS_BOOKING_ALERTS_UPDATE, listener),
   onHudStateUpdate: (listener) => subscribe(IPC_CHANNELS.EVENTS_HUD_STATE_UPDATE, listener),
   onHudWindowStatus: (listener) => subscribe(IPC_CHANNELS.EVENTS_HUD_WINDOW_STATUS, listener),
   onObsStatus: (listener) => subscribe(IPC_CHANNELS.EVENTS_OBS_STATUS, listener),
-  onDisplaysUpdate: (listener) => subscribe(IPC_CHANNELS.EVENTS_DISPLAYS_UPDATE, listener)
+  onDisplaysUpdate: (listener) => subscribe(IPC_CHANNELS.EVENTS_DISPLAYS_UPDATE, listener),
+  onDailyHistoryUpdate: (listener) =>
+    subscribe(IPC_CHANNELS.EVENTS_DAILY_HISTORY_UPDATE, listener),
+  onSubscribersUpdate: (listener) => subscribe(IPC_CHANNELS.EVENTS_SUBSCRIBERS_UPDATE, listener)
 }
 
 contextBridge.exposeInMainWorld('gamerxp', api)

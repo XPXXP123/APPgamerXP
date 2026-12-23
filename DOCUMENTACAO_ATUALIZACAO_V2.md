@@ -1923,7 +1923,7 @@ Lanes **A**, **A2** e **B** **não** podem rodar em paralelo quando tocarem arqu
 
 ## 8. Roadmap e Checklist Mestre Verificável (F6.1–F10.3)
 
-> **Estado:** nenhum item iniciado (total: **25 IDs**). Todos os `[ ]` serão marcados com `[x]` **somente** após a verificação correspondente passar.
+> **Estado:** **13/25 IDs concluídos** (`F6.1`–`F7.9`, revisão `#014`); 12 pendentes (`F8.1`–`F10.3`). Todos os `[ ]` serão marcados com `[x]` **somente** após a verificação correspondente passar.
 > **Novos IDs v0.2.0:** `F7.6`–`F7.9` adicionados na Fase 7 (modo `Ilimitado`, histórico diário `.csv` e sistema de assinantes), preservando os 21 IDs originais intactos.
 
 ### Fase 6 — Monorepo, Identidade Visual e Limpeza de Posicionamento
@@ -1955,61 +1955,61 @@ Lanes **A**, **A2** e **B** **não** podem rodar em paralelo quando tocarem arqu
 
 ### Fase 7 — Motor de Agendamentos
 
-- [ ] **`F7.1` — Contratos `Booking` e IPC**
-  - [ ] `src/shared/place.ts` com `Booking`, `BookingStatus`, `BookingAllocationMode`, `CreateBookingInput`, `BookingSessionLink`, `BookingAlertItem`, `AvailabilityQuery`, `MIN_BOOKING_SESSION_MS`.
-  - [ ] `src/shared/ipc.ts` com canais `BOOKINGS_LIST`, `BOOKINGS_CREATE`, `BOOKINGS_CHECKIN`, `BOOKINGS_CANCEL`, `BOOKINGS_NO_SHOW`, `BOOKINGS_AVAILABILITY`, `BOOKINGS_LIST_ALERTS` + `EVENTS_BOOKINGS_UPDATE` + `EVENTS_BOOKING_ALERTS_UPDATE`.
-  - [ ] `preload/index.ts` expondo os métodos em `window.gamerxp` tipados por `GamerXpApi`.
+- [x] **`F7.1` — Contratos `Booking` e IPC**
+  - [x] `src/shared/place.ts` com `Booking`, `BookingStatus`, `BookingAllocationMode`, `CreateBookingInput`, `BookingSessionLink`, `BookingAlertItem`, `AvailabilityQuery`, `MIN_BOOKING_SESSION_MS`.
+  - [x] `src/shared/ipc.ts` com canais `BOOKINGS_LIST`, `BOOKINGS_CREATE`, `BOOKINGS_CHECKIN`, `BOOKINGS_CANCEL`, `BOOKINGS_NO_SHOW`, `BOOKINGS_AVAILABILITY`, `BOOKINGS_LIST_ALERTS` + `EVENTS_BOOKINGS_UPDATE` + `EVENTS_BOOKING_ALERTS_UPDATE`.
+  - [x] `preload/index.ts` expondo os métodos em `window.gamerxp` tipados por `GamerXpApi`.
   - **Aceite:** `typecheck` verde; `window.gamerxp.listBookings` tipado.
 
-- [ ] **`F7.2` — Migração SQLite + backup JSON**
-  - [ ] `bookings`, `booking_stations`, `booking_sessions` criadas com a ordem correta (tabelas → `ALTER` → índices).
-  - [ ] `BackupSnapshot` estendido com os 3 conjuntos; `parseBackupSnapshot` tolerante a backups antigos.
-  - [ ] Migração idempotente: rodar 2× não altera schema nem duplica dados.
+- [x] **`F7.2` — Migração SQLite + backup JSON**
+  - [x] `bookings`, `booking_stations`, `booking_sessions` criadas com a ordem correta (tabelas → `ALTER` → índices).
+  - [x] `BackupSnapshot` estendido com os 3 conjuntos; `parseBackupSnapshot` tolerante a backups antigos.
+  - [x] Migração idempotente: rodar 2× não altera schema nem duplica dados.
   - **Aceite:** teste Vitest em `src/main/__tests__/db.test.ts` com banco v0.1.0 → v0.2.0 → reabertura.
 
-- [ ] **`F7.3` — `bookingEngine.ts` + testes**
-  - [ ] Sweep-line, `maxAllocatableMs`, validação de sobreposição, `MIN_BOOKING_SESSION_MS`.
-  - [ ] Exemplos A–D da Seção 4.5 codificados como testes com relógio congelado.
-  - [ ] `late_unacked` após 15 min e `expired_unacked` após `endsAt`.
+- [x] **`F7.3` — `bookingEngine.ts` + testes**
+  - [x] Sweep-line, `maxAllocatableMs`, validação de sobreposição, `MIN_BOOKING_SESSION_MS`.
+  - [x] Exemplos A–D da Seção 4.5 codificados como testes com relógio congelado.
+  - [x] `late_unacked` após 15 min e `expired_unacked` após `endsAt`.
   - **Aceite:** `npm.cmd test -- bookingEngine` verde, incluindo casos de borda.
 
-- [ ] **`F7.4` — `domainService.ts` + integração**
-  - [ ] `PlaceDomainService` sem import de `electron`.
-  - [ ] `ipc.ts` refatorado para delegar ao service (handlers finos).
-  - [ ] `TimerEngine` emite `EVENTS_BOOKINGS_UPDATE` e `EVENTS_BOOKING_ALERTS_UPDATE` ao mudar status de reserva; `AlertWindowManager` + `AlertModal` exibem `BookingAlertItem` ao lado de `AlertQueueItem`.
+- [x] **`F7.4` — `domainService.ts` + integração**
+  - [x] `PlaceDomainService` sem import de `electron`.
+  - [x] `ipc.ts` refatorado para delegar ao service (handlers finos).
+  - [x] `TimerEngine` emite `EVENTS_BOOKINGS_UPDATE` e `EVENTS_BOOKING_ALERTS_UPDATE` ao mudar status de reserva; `AlertWindowManager` + `AlertModal` exibem `BookingAlertItem` ao lado de `AlertQueueItem`.
   - **Aceite:** `typecheck` + testes de integração verdes; nenhum handler acessa `db` diretamente.
 
-- [ ] **`F7.5` — UI `BookingsTab` + travas**
-  - [ ] Aba registrada em `DashboardTab` e na sidebar com badge.
-  - [ ] `BookingsTab` completa (timeline, cards, formulário, badges).
-  - [ ] `TimeTab` e `SessionCard` com travas/badges e duração máxima dinâmica.
-  - [ ] Revisão por agente `reviewer` sem achados críticos/altos.
+- [x] **`F7.5` — UI `BookingsTab` + travas**
+  - [x] Aba registrada em `DashboardTab` e na sidebar com badge.
+  - [x] `BookingsTab` completa (timeline, cards, formulário, badges).
+  - [x] `TimeTab` e `SessionCard` com travas/badges e duração máxima dinâmica.
+  - [x] Revisão por agente `reviewer` sem achados críticos/altos.
   - **Aceite:** criar reserva às 17:00 e verificar bloqueio de sessão de 2h às 16:00.
 
-- [ ] **`F7.6` — Modo "Ilimitado" nas sessões (renomeando "Corujão (8h)" e preservando "Corujão HUD")**
-  - [ ] Contratos em `src/shared/types.ts` (`SessionMode`, `SessionFinishReason`, `finishedAt`, `finishReason`, comentário linha `114`).
-  - [ ] Migração idempotente de `sessions` em `src/main/db.ts` (`session_mode`, `subscriber_id`, `finished_at`, `finish_reason`, índices criados **após** `ALTER TABLE`); `expected_end_at = getEndOfLocalDayMs(startedAt)` e `initial_duration_ms = 0` para `unlimited` (e `subscriber` com `dailyQuotaMs === null`).
-  - [ ] `TimerEngine` executa `onDayRolloverCheck(now)` **antes** da expiração, exclui `unlimited` e `subscriber` sem cota fixa (`initialDurationMs === 0`) de `expired_unacked`; `domainService.ts`/`ipc.ts` atualizam mensagens de grupo (sem `'Corujão'`), bloqueiam `extend`/`pause`/`resume`/`reset_initial_time`/`bonus_time` (mantendo apenas `station_swap`) nessas sessões.
-  - [ ] UI em `TimeTab.tsx`, `SessionCard.tsx` e `CorujaoGroupCard.tsx` usando **`Ilimitado`** (contador crescente, ocultando `+15m/+30m/+1h`, sem alarme de 5 min), `IncidentModal.tsx` abrindo em `'station_swap'` com ações de contagem regressiva desabilitadas, e padronização explícita de `Dashboard.tsx:37` (`'Corujão (HUD)'` → **`'Corujão HUD'`**) e `index.ts:128` (`'... & Corujão'` → **`'... & Corujão HUD'`**).
+- [x] **`F7.6` — Modo "Ilimitado" nas sessões (renomeando "Corujão (8h)" e preservando "Corujão HUD")**
+  - [x] Contratos em `src/shared/types.ts` (`SessionMode`, `SessionFinishReason`, `finishedAt`, `finishReason`, comentário linha `114`).
+  - [x] Migração idempotente de `sessions` em `src/main/db.ts` (`session_mode`, `subscriber_id`, `finished_at`, `finish_reason`, índices criados **após** `ALTER TABLE`); `expected_end_at = getEndOfLocalDayMs(startedAt)` e `initial_duration_ms = 0` para `unlimited` (e `subscriber` com `dailyQuotaMs === null`).
+  - [x] `TimerEngine` executa `onDayRolloverCheck(now)` **antes** da expiração, exclui `unlimited` e `subscriber` sem cota fixa (`initialDurationMs === 0`) de `expired_unacked`; `domainService.ts`/`ipc.ts` atualizam mensagens de grupo (sem `'Corujão'`), bloqueiam `extend`/`pause`/`resume`/`reset_initial_time`/`bonus_time` (mantendo apenas `station_swap`) nessas sessões.
+  - [x] UI em `TimeTab.tsx`, `SessionCard.tsx` e `CorujaoGroupCard.tsx` usando **`Ilimitado`** (contador crescente, ocultando `+15m/+30m/+1h`, sem alarme de 5 min), `IncidentModal.tsx` abrindo em `'station_swap'` com ações de contagem regressiva desabilitadas, e padronização explícita de `Dashboard.tsx:37` (`'Corujão (HUD)'` → **`'Corujão HUD'`**) e `index.ts:128` (`'... & Corujão'` → **`'... & Corujão HUD'`**).
   - **Aceite:** iniciar sessão `Ilimitado`, confirmar ausência de alerta de vencimento e testar encerramento manual + encerramento por virada de dia (`day_rollover`) em Vitest.
 
-- [ ] **`F7.7` — Motor de Histórico Diário em pasta `.csv` + verificador + UI (`HistoryTab`)**
-  - [ ] `src/main/dailyHistory.ts` (puro Node, zero `electron`): `getLocalDateKey` (local, nunca UTC), `checkDayRollover`, escrita atômica `YYYY-MM-DD.csv` em `userData/history-daily/`, BOM UTF-8, `;`, anti-CSV-injection, parser RFC 4180 (`;`/`,`), verificador `valid`/`warnings`/`corrupt` e anti-path-traversal (`10 MB` max).
-  - [ ] Canais IPC `HISTORY_DAILY_SCAN`, `HISTORY_DAILY_READ`, `HISTORY_DAILY_SYNC_TODAY`, `HISTORY_DAILY_OPEN_FOLDER` + `EVENTS_DAILY_HISTORY_UPDATE`.
-  - [ ] Integrado em `domainService.ts`, `timerEngine.ts` e `main/index.ts`.
-  - [ ] Sub-aba **`Histórico Diário (CSV)`** em `HistoryTab.tsx` (`Abrir pasta`, `Reverificar CSVs`, `Arquivar hoje`, badges, KPIs, tabela e avisos).
+- [x] **`F7.7` — Motor de Histórico Diário em pasta `.csv` + verificador + UI (`HistoryTab`)**
+  - [x] `src/main/dailyHistory.ts` (puro Node, zero `electron`): `getLocalDateKey` (local, nunca UTC), `checkDayRollover`, escrita atômica `YYYY-MM-DD.csv` em `userData/history-daily/`, BOM UTF-8, `;`, anti-CSV-injection, parser RFC 4180 (`;`/`,`), verificador `valid`/`warnings`/`corrupt` e anti-path-traversal (`10 MB` max).
+  - [x] Canais IPC `HISTORY_DAILY_SCAN`, `HISTORY_DAILY_READ`, `HISTORY_DAILY_SYNC_TODAY`, `HISTORY_DAILY_OPEN_FOLDER` + `EVENTS_DAILY_HISTORY_UPDATE`.
+  - [x] Integrado em `domainService.ts`, `timerEngine.ts` e `main/index.ts`.
+  - [x] Sub-aba **`Histórico Diário (CSV)`** em `HistoryTab.tsx` (`Abrir pasta`, `Reverificar CSVs`, `Arquivar hoje`, badges, KPIs, tabela e avisos).
   - **Aceite:** `npm.cmd test -- dailyHistory` verde cobrindo data local pós-21h (`-03:00`), CSV injection, path traversal e arquivo corrompido.
 
-- [ ] **`F7.8` — Sistema de Assinantes com ativação de tempo diário (`subscriberService` + `SubscribersTab`)**
-  - [ ] Migração idempotente `subscribers` + `subscriber_daily_usage` em `db.ts` (índices após `ALTER TABLE`) e `BackupSnapshot` estendido tolerante a backups antigos.
-  - [ ] `src/main/subscriberService.ts` (puro Node, zero `electron`): CRUD, `enableDailyTime` atômico respeitando `bookingEngine` (`dailyQuotaMs === null` grava `initial_duration_ms = 0` e `expected_end_at = getEndOfLocalDayMs(now)` seguindo regras de `unlimited` no `bookingEngine` e `TimerEngine`), acúmulo de `usedMs` em saída antecipada (reutilizável no mesmo dia) e reset diário por `dateKey`.
-  - [ ] Canais IPC `SUBSCRIBERS_LIST`, `SUBSCRIBERS_CREATE`, `SUBSCRIBERS_UPDATE`, `SUBSCRIBERS_DELETE`, `SUBSCRIBERS_ENABLE_DAILY`, `SUBSCRIBERS_DISABLE_DAILY` + `EVENTS_SUBSCRIBERS_UPDATE`.
-  - [ ] Aba **`Assinantes`** (`components/subscribers/SubscribersTab.tsx`) com botão **`Habilitar`** (1 clique) / **`Encerrar dia`**, badge na sidebar (`Dashboard.tsx`) e badge `Assinante` em `SessionCard.tsx`.
+- [x] **`F7.8` — Sistema de Assinantes com ativação de tempo diário (`subscriberService` + `SubscribersTab`)**
+  - [x] Migração idempotente `subscribers` + `subscriber_daily_usage` em `db.ts` (índices após `ALTER TABLE`) e `BackupSnapshot` estendido tolerante a backups antigos.
+  - [x] `src/main/subscriberService.ts` (puro Node, zero `electron`): CRUD, `enableDailyTime` atômico respeitando `bookingEngine` (`dailyQuotaMs === null` grava `initial_duration_ms = 0` e `expected_end_at = getEndOfLocalDayMs(now)` seguindo regras de `unlimited` no `bookingEngine` e `TimerEngine`), acúmulo de `usedMs` em saída antecipada (reutilizável no mesmo dia) e reset diário por `dateKey`.
+  - [x] Canais IPC `SUBSCRIBERS_LIST`, `SUBSCRIBERS_CREATE`, `SUBSCRIBERS_UPDATE`, `SUBSCRIBERS_DELETE`, `SUBSCRIBERS_ENABLE_DAILY`, `SUBSCRIBERS_DISABLE_DAILY` + `EVENTS_SUBSCRIBERS_UPDATE`.
+  - [x] Aba **`Assinantes`** (`components/subscribers/SubscribersTab.tsx`) com botão **`Habilitar`** (1 clique) / **`Encerrar dia`**, badge na sidebar (`Dashboard.tsx`) e badge `Assinante` em `SessionCard.tsx`.
   - **Aceite:** `npm.cmd test -- subscriberService` verde cobrindo habilitação, saída antecipada com saldo preservado, bloqueio de cota esgotada e reset na virada do dia.
 
-- [ ] **`F7.9` — Validação integrada e revisão independente `@reviewer` (`F7.6`–`F7.8`)**
-  - [ ] `npm.cmd run typecheck`, `npm.cmd test` e `npm.cmd run build` verdes.
-  - [ ] Revisão `@reviewer` cobrindo rollover `00:00`, anti-CSV-injection/path-traversal, atomicidade de `enableDailyTime`, ausência de `"Corujão"` em sessões de tempo e preservação de **`Corujão HUD`**.
+- [x] **`F7.9` — Validação integrada e revisão independente `@reviewer` (`F7.6`–`F7.8`)**
+  - [x] `npm.cmd run typecheck`, `npm.cmd test` e `npm.cmd run build` verdes.
+  - [x] Revisão `@reviewer` cobrindo rollover `00:00`, anti-CSV-injection/path-traversal, atomicidade de `enableDailyTime`, ausência de `"Corujão"` em sessões de tempo e preservação de **`Corujão HUD`**.
   - **Aceite:** zero achados críticos/altos abertos; os 3 comandos com exit code `0`.
 
 ### Fase 8 — Servidor Multi-Place
@@ -2212,14 +2212,30 @@ Lanes **A**, **A2** e **B** **não** podem rodar em paralelo quando tocarem arqu
 - **Pendências / Riscos:** nenhum. `Dashboard.tsx` mantém card de status em estado parado até `F8.3` e `Corujão (HUD)` (agora linha `36` após remoção do import `Zap`) preservado para `F7.6`; `package.json` permanece em `0.1.0` até `F10.1`.
 - **Próximo passo:** iniciar **`[F7.1]` — Contratos `Booking` e IPC**.
 
+#### `#014` — Conclusão da Fase 7 (`F7.1`–`F7.9`) via subagentes OpenCode free
+
+- **Data:** 23/12/2026 (2026-12-23)
+- **Autor:** Orquestrador + subagentes OpenCode free (Lane `F7.9-docs` — atualização documental)
+- **Escopo:** agendamentos (`place.ts`, `db.ts`, `bookingEngine.ts`, `domainService.ts`, `BookingsTab.tsx`, `AlertModal.tsx`), modo `Ilimitado` + rename `Corujão HUD`, Histórico Diário CSV (`dailyHistory.ts` + sub-aba em `HistoryTab.tsx`), Assinantes (`subscriberService.ts` + `SubscribersTab.tsx`), `DOCUMENTACAO_ATUALIZACAO_V2.md` e `PASSO_A_PASSO_ATUALIZACAO_V2.md`.
+- **Objetivo:** concluir e registrar a Fase 7 completa (`F7.1`–`F7.9`) na `Build-place`, com revisão independente `F7.9` aprovada.
+- **Feito:**
+  - **`F7.1`–`F7.5` (agendamentos):** contratos em `place.ts`, migração SQLite + backup JSON em `db.ts`, motor `bookingEngine.ts` (sweep-line, `MIN_BOOKING_SESSION_MS`, `late_unacked`/`expired_unacked`), integração em `domainService.ts` e UI em `BookingsTab.tsx` com travas/badges em `TimeTab.tsx`/`SessionCard.tsx` e alertas em `AlertModal.tsx`.
+  - **`F7.6` (modo `Ilimitado` + rename `Corujão HUD`):** sessões `Ilimitado` sem contagem regressiva (contador crescente, encerramento manual ou por `day_rollover` em `00:00`) na Gestão de Tempo, preservando e padronizando **`Corujão HUD`** exclusivamente na aba/área de transmissão.
+  - **`F7.7` (Histórico Diário CSV):** `dailyHistory.ts` com escrita atômica `YYYY-MM-DD.csv`, verificador `valid`/`warnings`/`corrupt` e sub-aba **`Histórico Diário (CSV)`** em `HistoryTab.tsx`.
+  - **`F7.8` (Assinantes):** `subscriberService.ts` + aba `SubscribersTab.tsx` com botão **`Habilitar`**, saldo reutilizável no mesmo dia e reset na virada do dia.
+  - **`F7.9` (revisão independente + correção):** revisão independente da Fase 7 com correção bidirecional de `category_pool` entre `bookingEngine` e o restante da integração (pool ⇄ estações específicas), sem achados críticos/altos abertos.
+- **Verificação:** `npm.cmd run typecheck` (exit `0`), `npm.cmd test` (`147/147` testes verdes), `npm.cmd run build` (exit `0`) e revisão independente `F7.9` aprovada.
+- **Pendências / Riscos:** nenhum. `package.json` permanece em `0.1.0` até `F10.1`.
+- **Próximo passo:** iniciar **`[F8.1]` — `placeConfig.ts` + tokens/pareamento QR (micro-servidor REST + SSE + pareamento QR em `Build-place`)**.
+
 ---
 
 ### 9.4. Handoff resumido
 
 | Item | Estado |
 | :--- | :--- |
-| Documento mestre v0.2.0 | ✅ atualizado (`DOCUMENTACAO_ATUALIZACAO_V2.md`, revisão `#013`) |
+| Documento mestre v0.2.0 | ✅ atualizado (`DOCUMENTACAO_ATUALIZACAO_V2.md`, revisão `#014`) |
 | Seções 1–9 | ✅ completas |
-| IDs de checklist | ✅ 4/25 concluídos (`F6.1`–`F6.4`); 21 pendentes (`F7.1`–`F10.3`) |
-| Código alterado | ✅ Fase 6 concluída (`F6.1`–`F6.4`) com revisão `@reviewer` aprovada |
-| Próxima fase | `[F7.1]` |
+| IDs de checklist | ✅ 13/25 concluídos (`F6.1`–`F7.9`); 12 pendentes (`F8.1`–`F10.3`) |
+| Código alterado | ✅ Fase 7 concluída (`F7.1`–`F7.9`) com revisão independente `F7.9` aprovada (`147/147` testes verdes, `typecheck` e `build` exit `0`) |
+| Próxima fase | `[F8.1]` — micro-servidor REST + SSE + pareamento QR em `Build-place` |

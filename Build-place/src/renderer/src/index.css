@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
-   Fontes oficiais dos campeonatos (100% offline — subset latin PT-BR)
+   Fontes oficiais dos campeonatos (fontes locais embutidas — subset latin PT-BR)
    --------------------------------------------------------------------------- */
 @font-face { font-family: 'Teko'; font-style: normal; font-weight: 700; font-display: swap; src: url('./assets/fonts/teko-700.woff2') format('woff2'); }
 @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url('./assets/fonts/barlow-condensed-600.woff2') format('woff2'); }
@@ -31,7 +31,7 @@
 @font-face { font-family: 'Bungee'; font-style: normal; font-weight: 400; font-display: swap; src: url('./assets/fonts/bungee-400.woff2') format('woff2'); }
 
 /* ---------------------------------------------------------------------------
-   Base — tema escuro esports (100% offline)
+   Base — tema escuro esports (fontes locais embutidas)
    --------------------------------------------------------------------------- */
 @layer base {
   :root {

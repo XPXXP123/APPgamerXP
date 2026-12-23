@@ -34,6 +34,12 @@ export interface UpdateStationInput {
 
 export type SessionStatus = 'active' | 'paused_incident' | 'expired_unacked' | 'finished'
 
+// 'timed' = contagem regressiva normal; 'unlimited' = Ilimitado (sem contagem);
+// 'subscriber' = assinante (sem contagem quando initialDurationMs === 0).
+export type SessionMode = 'timed' | 'unlimited' | 'subscriber'
+
+export type SessionFinishReason = 'manual' | 'expired' | 'day_rollover' | 'cancelled'
+
 export interface ClientSession {
   id: string
   customerName: string
@@ -46,6 +52,9 @@ export interface ClientSession {
   status: SessionStatus
   notes: string | null
   groupId?: string | null
+  mode: SessionMode
+  subscriberId: string | null
+  finishReason: SessionFinishReason | null
 }
 
 export interface CreateSessionInput {
@@ -55,6 +64,8 @@ export interface CreateSessionInput {
   startedAt?: number
   groupId?: string | null
   notes?: string | null
+  mode?: SessionMode
+  subscriberId?: string | null
 }
 
 export interface CreateBatchSessionInput {
@@ -63,6 +74,8 @@ export interface CreateBatchSessionInput {
   durationMs: number
   startedAt?: number
   notes?: string | null
+  mode?: SessionMode
+  subscriberId?: string | null
 }
 
 export interface ChangeStationInput {
@@ -111,7 +124,7 @@ export interface CreateIncidentInput {
 }
 
 // ---------------------------------------------------------------------------
-// Fila de alertas (corujão)
+// Fila de alertas (sessões vencidas)
 // ---------------------------------------------------------------------------
 
 export interface AlertQueueItem {
@@ -277,7 +290,7 @@ export interface TeamLogoPickResult {
 // Dashboard e saúde do app
 // ---------------------------------------------------------------------------
 
-export type DashboardTab = 'time' | 'corujao' | 'stations' | 'history'
+export type DashboardTab = 'time' | 'bookings' | 'subscribers' | 'corujao' | 'stations' | 'history'
 
 export interface AppHealthInfo {
   appVersion: string
@@ -295,4 +308,150 @@ export interface AppHealthInfo {
 export interface SessionsTickPayload {
   sessions: ClientSession[]
   serverTime: number
+}
+
+// ---------------------------------------------------------------------------
+// Assinantes e tempo diário (mínimo exigido por PlaceSnapshot na F7.1)
+// ---------------------------------------------------------------------------
+
+export type SubscriberStatus = 'active' | 'paused' | 'expired'
+
+export interface Subscriber {
+  id: string
+  name: string
+  phone: string | null
+  planName: string
+  dailyQuotaMs: number | null // null = livre no dia até 00:00
+  allowedCategories: StationCategory[]
+  status: SubscriberStatus
+  validUntil: number | null
+  notes: string | null
+  createdAt: number
+  updatedAt: number
+}
+
+export interface SubscriberDailyUsage {
+  subscriberId: string
+  dateKey: string // 'YYYY-MM-DD' no fuso local (getLocalDateKey)
+  quotaMs: number | null
+  usedMs: number
+  activeSessionId: string | null
+  enabledAt: number | null
+  lastUpdatedAt: number
+}
+
+export interface SubscriberWithTodayUsage {
+  subscriber: Subscriber
+  today: SubscriberDailyUsage
+  liveUsedMs: number
+  remainingMs: number | null
+  isEnabledNow: boolean
+  activeStationName: string | null
+}
+
+export interface CreateSubscriberInput {
+  name: string
+  phone?: string | null
+  planName: string
+  dailyQuotaMs?: number | null
+  allowedCategories: StationCategory[]
+  status?: SubscriberStatus
+  validUntil?: number | null
+  notes?: string | null
+}
+
+export interface UpdateSubscriberInput {
+  id: string
+  name?: string
+  phone?: string | null
+  planName?: string
+  dailyQuotaMs?: number | null
+  allowedCategories?: StationCategory[]
+  status?: SubscriberStatus
+  validUntil?: number | null
+  notes?: string | null
+}
+
+// Botão "Habilitar": inicia a contagem diária do assinante em uma estação.
+export interface EnableSubscriberDailyTimeInput {
+  subscriberId: string
+  stationId: string
+  notes?: string | null
+  nowMs?: number
+}
+
+export interface EnableSubscriberDailyTimeResult {
+  session: ClientSession
+  usage: SubscriberDailyUsage
+  // Duração efetiva concedida à sessão (0 = livre até 00:00).
+  durationMs: number
+  // true quando o bookingEngine limitou a duração por reserva futura.
+  limitedByBooking: boolean
+}
+
+// ---------------------------------------------------------------------------
+// Histórico diário em pasta .csv (mínimo exigido por PlaceSnapshot na F7.1)
+// ---------------------------------------------------------------------------
+
+export type DailyCsvFileStatus = 'valid' | 'warnings' | 'corrupt'
+
+export interface DailyCsvFileSummary {
+  fileName: string
+  dateKey: string
+  sizeBytes: number
+  updatedAt: number
+  status: DailyCsvFileStatus
+  rowCount: number
+  validRowCount: number
+  warningCount: number
+  errors: string[]
+  totals: {
+    sessionsCount: number
+    unlimitedCount: number
+    subscriberCount: number
+    incidentsCount: number
+    totalDurationMs: number
+  }
+}
+
+// Contratos de leitura/verificação usados pela UI (movidos de main/dailyHistory.ts).
+export type DailyCsvRecordType = 'session' | 'incident' | 'subscriber_checkin'
+
+export interface DailyCsvRow {
+  lineNumber: number
+  recordType: DailyCsvRecordType
+  date: string
+  id: string
+  customerName: string
+  stationName: string
+  stationCategory: string
+  sessionMode: string
+  subscriberId: string
+  startedAt: string
+  endedAt: string
+  durationMs: number
+  durationFormatted: string
+  status: string
+  finishReason: string
+  incidentAction: string
+  reason: string
+  notes: string
+}
+
+export interface DailyCsvWarning {
+  lineNumber: number
+  message: string
+}
+
+export interface DailyCsvFileDetail {
+  summary: DailyCsvFileSummary
+  headers: string[]
+  rows: DailyCsvRow[]
+  warnings: DailyCsvWarning[]
+}
+
+export interface DailyCsvVerifyResult {
+  status: DailyCsvFileStatus
+  rowCount: number
+  issues: string[]
 }

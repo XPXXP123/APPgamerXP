@@ -1,4 +1,5 @@
-// Motor de timers do corujão: expira sessões vencidas e mantém a fila de alertas.
+// Motor de timers e alertas de sessões: expira sessões vencidas, encerra na
+// virada do dia e mantém a fila de alertas.
 // Roda puro no Node/Vitest — nunca importa electron.
 import type {
   AlertQueueItem,
@@ -6,25 +7,46 @@ import type {
   SessionsTickPayload,
   Station
 } from '../shared/types'
-import type { GamerXpDatabase } from './db'
+import { BOOKING_LATE_ALERT_MS } from '../shared/place'
+import type { Booking, BookingAlertItem } from '../shared/place'
+import type { BookingEngine } from './bookingEngine'
+import { getEndOfLocalDayMs, type GamerXpDatabase } from './db'
 
 export interface TimerEngineOptions {
   db: GamerXpDatabase
+  bookings?: BookingEngine
   now?: () => number
   tickIntervalMs?: number
   onSessionsTick: (payload: SessionsTickPayload) => void
   onAlertsChange: (alerts: AlertQueueItem[]) => void
+  onBookingsChange?: (bookings: Booking[]) => void
+  onBookingAlertsChange?: (alerts: BookingAlertItem[]) => void
+  // Preparando F7.7: arquivamento diário antes da varredura de expiração.
+  onDayRolloverCheck?: (nowMs: number) => void
 }
 
 const DEFAULT_TICK_INTERVAL_MS = 500
 const REMOVED_STATION_NAME = 'Estação removida'
 
+// Sessões sem contagem regressiva (Ilimitado ou assinante sem cota fixa):
+// nunca entram em expired_unacked; encerram manualmente ou na virada do dia.
+function isCountdownless(session: ClientSession): boolean {
+  return (
+    session.mode === 'unlimited' ||
+    (session.mode === 'subscriber' && session.initialDurationMs === 0)
+  )
+}
+
 export class TimerEngine {
   private readonly db: GamerXpDatabase
+  private readonly bookings: BookingEngine | null
   private readonly now: () => number
   private readonly tickIntervalMs: number
   private readonly onSessionsTick: (payload: SessionsTickPayload) => void
   private readonly onAlertsChange: (alerts: AlertQueueItem[]) => void
+  private readonly onBookingsChange: ((bookings: Booking[]) => void) | undefined
+  private readonly onBookingAlertsChange: ((alerts: BookingAlertItem[]) => void) | undefined
+  private readonly onDayRolloverCheck: ((nowMs: number) => void) | undefined
 
   private interval: ReturnType<typeof setInterval> | null = null
   private lastAlertIds: string[] = []
@@ -32,10 +54,14 @@ export class TimerEngine {
 
   constructor(options: TimerEngineOptions) {
     this.db = options.db
+    this.bookings = options.bookings ?? null
     this.now = options.now ?? (() => Date.now())
     this.tickIntervalMs = options.tickIntervalMs ?? DEFAULT_TICK_INTERVAL_MS
     this.onSessionsTick = options.onSessionsTick
     this.onAlertsChange = options.onAlertsChange
+    this.onBookingsChange = options.onBookingsChange
+    this.onBookingAlertsChange = options.onBookingAlertsChange
+    this.onDayRolloverCheck = options.onDayRolloverCheck
   }
 
   start(): void {
@@ -66,14 +92,30 @@ export class TimerEngine {
   private runCycle(forceAlertsEmit: boolean): void {
     try {
       const currentNow = this.now()
+      // Rollover ANTES da expiração: F7.7 arquiva o dia e encerra sessões sem
+      // contagem regressiva que passaram da virada local.
+      this.onDayRolloverCheck?.(currentNow)
+
       const openSessions = this.db.listSessions(false)
+      const rollover = openSessions.filter(
+        (session) =>
+          session.status !== 'finished' &&
+          isCountdownless(session) &&
+          session.expectedEndAt <= currentNow
+      )
       const expiring = openSessions.filter(
-        (session) => session.status === 'active' && session.expectedEndAt <= currentNow
+        (session) =>
+          session.status === 'active' &&
+          !isCountdownless(session) &&
+          session.expectedEndAt <= currentNow
       )
 
-      if (expiring.length > 0) {
+      if (rollover.length > 0 || expiring.length > 0) {
         // Uma única transação para todos os vencimentos simultâneos.
         this.db.transaction(() => {
+          for (const session of rollover) {
+            this.db.finishSession(session.id, 'day_rollover', getEndOfLocalDayMs(session.startedAt))
+          }
           for (const session of expiring) {
             this.db.updateSession({ ...session, status: 'expired_unacked' })
           }
@@ -83,11 +125,34 @@ export class TimerEngine {
       const freshNonFinished = this.db.listSessions(false)
       const alerts = this.buildAlerts(freshNonFinished, currentNow)
 
+      this.evaluateBookingCycle(currentNow)
+
       this.onSessionsTick({ sessions: freshNonFinished, serverTime: currentNow })
       this.emitAlertsIfNeeded(alerts, forceAlertsEmit)
     } catch (error) {
       console.error('[timerEngine] Erro no ciclo de verificação:', error)
     }
+  }
+
+  // Avalia o ciclo de vida das reservas (late/expired) e notifica apenas em transição.
+  // A checagem prévia evita abrir transação (e gravar backup) a cada tick de 500 ms.
+  private evaluateBookingCycle(currentNow: number): void {
+    const bookings = this.bookings
+    if (!bookings) return
+
+    const open = this.db.listBookings({ status: ['scheduled', 'late_unacked'] })
+    const due = open.some(
+      (booking) =>
+        currentNow >= booking.endsAt ||
+        (booking.status === 'scheduled' && currentNow >= booking.startsAt + BOOKING_LATE_ALERT_MS)
+    )
+    if (!due) return
+
+    const changes = bookings.evaluateBookings(currentNow)
+    if (changes.late.length === 0 && changes.expired.length === 0) return
+
+    this.onBookingsChange?.(bookings.list())
+    this.onBookingAlertsChange?.(bookings.listAlerts(currentNow))
   }
 
   private buildAlerts(sessions: ClientSession[], currentNow: number): AlertQueueItem[] {

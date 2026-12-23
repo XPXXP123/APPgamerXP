@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  CalendarClock,
   CheckCircle2,
   CircleAlert,
   Clock,
@@ -10,10 +11,13 @@ import {
   ShieldAlert,
   Timer,
   TriangleAlert,
+  UserX,
   Volume2,
   VolumeX,
-  Wrench
+  Wrench,
+  X
 } from 'lucide-react'
+import { BOOKING_LATE_ALERT_MS, type BookingAlertItem } from '@shared/place'
 import type { AlertQueueItem, StationCategory } from '@shared/types'
 import { cn } from '../lib/cn'
 
@@ -60,6 +64,7 @@ function describeError(error: unknown, fallback: string): string {
 
 export default function AlertModal() {
   const [alerts, setAlerts] = useState<AlertQueueItem[]>([])
+  const [bookingAlerts, setBookingAlerts] = useState<BookingAlertItem[]>([])
   const [error, setError] = useState<string | null>(null)
   const [muted, setMuted] = useState(false)
   const [now, setNow] = useState(() => Date.now())
@@ -70,10 +75,15 @@ export default function AlertModal() {
   const [incidentOpenIds, setIncidentOpenIds] = useState<Record<string, boolean>>({})
   const [reasons, setReasons] = useState<Record<string, string>>({})
 
+  // Estado por bookingId (ações diretas de agendamento).
+  const [bookingBusyKeys, setBookingBusyKeys] = useState<Record<string, boolean>>({})
+  const [bookingErrors, setBookingErrors] = useState<Record<string, string>>({})
+
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const seenIdsRef = useRef<Set<string>>(new Set())
+  const seenBookingIdsRef = useRef<Set<string>>(new Set())
 
-  // Carrega a fila inicial e assina atualizações push do main.
+  // Carrega a fila inicial (sessões + agendamentos) e assina atualizações push do main.
   useEffect(() => {
     const api = window.gamerxp
     if (!api) {
@@ -82,28 +92,49 @@ export default function AlertModal() {
     }
 
     let cancelled = false
-    let receivedPush = false
+    let receivedSessionPush = false
+    let receivedBookingPush = false
+
     api
       .listAlerts()
       .then((items) => {
-        if (!cancelled && !receivedPush) {
+        if (!cancelled && !receivedSessionPush) {
           setAlerts(items)
           setError(null)
         }
       })
       .catch(() => {
-        if (!cancelled && !receivedPush) setError('Não foi possível carregar a fila de alertas.')
+        if (!cancelled && !receivedSessionPush) setError('Não foi possível carregar a fila de alertas.')
+      })
+
+    api
+      .listBookingAlerts()
+      .then((items) => {
+        if (!cancelled && !receivedBookingPush) {
+          setBookingAlerts(Array.isArray(items) ? items : [])
+          setError(null)
+        }
+      })
+      .catch(() => {
+        if (!cancelled && !receivedBookingPush) setError('Não foi possível carregar os alertas de reserva.')
       })
 
     const unsubscribe = api.onAlertsUpdate((items) => {
-      receivedPush = true
+      receivedSessionPush = true
       setAlerts(Array.isArray(items) ? items : [])
+      setError(null)
+    })
+
+    const unsubscribeBookingAlerts = api.onBookingAlertsUpdate((items) => {
+      receivedBookingPush = true
+      setBookingAlerts(Array.isArray(items) ? items : [])
       setError(null)
     })
 
     return () => {
       cancelled = true
       if (typeof unsubscribe === 'function') unsubscribe()
+      if (typeof unsubscribeBookingAlerts === 'function') unsubscribeBookingAlerts()
     }
   }, [])
 
@@ -130,7 +161,7 @@ export default function AlertModal() {
     const audio = audioRef.current
     if (!audio) return
 
-    if (alerts.length > 0 && !muted) {
+    if (alerts.length + bookingAlerts.length > 0 && !muted) {
       if (audio.paused) {
         try {
           const playPromise = audio.play()
@@ -146,9 +177,9 @@ export default function AlertModal() {
     } else {
       audio.pause()
     }
-  }, [alerts.length, muted])
+  }, [alerts.length, bookingAlerts.length, muted])
 
-  // Novo sessionId na fila reativa automaticamente o alarme.
+  // Novo sessionId ou bookingId na fila reativa automaticamente o alarme.
   useEffect(() => {
     let hasNew = false
     for (const alert of alerts) {
@@ -157,8 +188,14 @@ export default function AlertModal() {
         hasNew = true
       }
     }
+    for (const alert of bookingAlerts) {
+      if (!seenBookingIdsRef.current.has(alert.bookingId)) {
+        seenBookingIdsRef.current.add(alert.bookingId)
+        hasNew = true
+      }
+    }
     if (hasNew) setMuted(false)
-  }, [alerts])
+  }, [alerts, bookingAlerts])
 
   // Relógio local de 1s para o contador ao vivo de atraso.
   useEffect(() => {
@@ -227,6 +264,46 @@ export default function AlertModal() {
     }
   }, [reasons])
 
+  const handleBookingAction = useCallback(
+    async (
+      bookingId: string,
+      action: 'checkin' | 'no_show' | 'cancel',
+      mode: BookingAlertItem['mode'],
+      stationIds: string[]
+    ) => {
+      const api = window.gamerxp
+      if (!api) return
+
+      const key = `${bookingId}:${action}`
+      setBookingBusyKeys((prev) => ({ ...prev, [key]: true }))
+      setBookingErrors((prev) => omitKey(prev, bookingId))
+
+      try {
+        if (action === 'checkin') {
+          await api.checkInBooking({
+            bookingId,
+            stationIds: mode === 'specific_stations' ? stationIds : []
+          })
+        } else if (action === 'no_show') {
+          await api.markBookingNoShow(bookingId)
+        } else {
+          await api.cancelBooking(bookingId)
+        }
+        setBookingAlerts((prev) => prev.filter((alert) => alert.bookingId !== bookingId))
+      } catch (err) {
+        setBookingErrors((prev) => ({
+          ...prev,
+          [bookingId]: describeError(err, 'Não foi possível concluir a ação sobre o agendamento.')
+        }))
+      } finally {
+        setBookingBusyKeys((prev) => omitKey(prev, key))
+      }
+    },
+    []
+  )
+
+  const totalAlerts = alerts.length + bookingAlerts.length
+
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
       <header className="flex h-16 shrink-0 items-center gap-3 border-b border-rose-500/40 bg-gradient-to-r from-rose-950/80 via-rose-950/40 to-slate-950 px-5">
@@ -243,7 +320,7 @@ export default function AlertModal() {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <span className="rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-100">
-            {alerts.length} {alerts.length === 1 ? 'alerta' : 'alertas'} na fila
+            {totalAlerts} {totalAlerts === 1 ? 'alerta' : 'alertas'} na fila
           </span>
           <button
             type="button"
@@ -261,7 +338,7 @@ export default function AlertModal() {
         </div>
       </header>
 
-      {muted && alerts.length > 0 && (
+      {muted && totalAlerts > 0 && (
         <div className="flex shrink-0 items-center gap-2 border-b border-amber-400/40 bg-amber-500/15 px-5 py-2 text-xs font-semibold text-amber-100">
           <TriangleAlert size={14} className="shrink-0 text-amber-300" />
           <span>Som silenciado — confirme todos os alertas abaixo para fechar esta janela</span>
@@ -275,18 +352,189 @@ export default function AlertModal() {
           </div>
         )}
 
-        {alerts.length === 0 ? (
+        {totalAlerts === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-400">
               <ShieldAlert size={22} />
             </div>
             <p className="text-sm font-semibold text-slate-200">Nenhum alerta pendente</p>
             <p className="max-w-sm text-xs leading-relaxed text-slate-400">
-              Esta janela fecha automaticamente quando não há sessões com tempo esgotado aguardando decisão.
+              Esta janela fecha automaticamente quando não há sessões vencidas nem reservas aguardando decisão.
             </p>
           </div>
         ) : (
-          <ul className="space-y-3">
+          <>
+            {bookingAlerts.length > 0 && (
+              <section className={cn('space-y-3', alerts.length > 0 && 'mb-5')}>
+                {alerts.length > 0 && (
+                  <p className="gx-section-title flex items-center gap-1.5 px-1">
+                    <CalendarClock size={12} className="text-amber-300" />
+                    Agendamentos aguardando decisão
+                  </p>
+                )}
+                <ul className="space-y-3">
+                  {bookingAlerts.map((alert) => {
+                    const late = alert.status === 'late_unacked'
+                    const busyCheckIn = Boolean(bookingBusyKeys[`${alert.bookingId}:checkin`])
+                    const busyNoShow = Boolean(bookingBusyKeys[`${alert.bookingId}:no_show`])
+                    const busyCancel = Boolean(bookingBusyKeys[`${alert.bookingId}:cancel`])
+                    const busyAny = busyCheckIn || busyNoShow || busyCancel
+                    const itemError = bookingErrors[alert.bookingId]
+                    const delayMs = Math.max(
+                      0,
+                      now - (late ? alert.startsAt + BOOKING_LATE_ALERT_MS : alert.endsAt)
+                    )
+                    const scopeLabel =
+                      alert.mode === 'specific_stations'
+                        ? alert.stationIds.join(', ') || 'Estações reservadas'
+                        : `${alert.quantity} × ${alert.category ? CATEGORY_LABELS[alert.category] : 'Estação'}`
+
+                    return (
+                      <li
+                        key={alert.bookingId}
+                        className={cn(
+                          'rounded-xl border p-4 shadow-lg shadow-black/40',
+                          late
+                            ? 'border-amber-500/45 bg-gradient-to-br from-amber-950/45 via-slate-900 to-slate-900'
+                            : 'border-rose-500/45 bg-gradient-to-br from-rose-950/45 via-slate-900 to-slate-900'
+                        )}
+                      >
+                        <div className="flex items-start gap-3">
+                          <div
+                            className={cn(
+                              'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
+                              late ? 'bg-amber-500/20 text-amber-200' : 'bg-rose-500/20 text-rose-200'
+                            )}
+                          >
+                            <CalendarClock size={18} />
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="truncate text-base font-bold leading-tight text-slate-50">
+                                {alert.customerName}
+                              </p>
+                              <span
+                                className={cn(
+                                  'rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+                                  late
+                                    ? 'border-amber-400/40 bg-amber-500/15 text-amber-100'
+                                    : 'border-rose-400/40 bg-rose-500/15 text-rose-100'
+                                )}
+                              >
+                                {late ? 'Atraso ≥ 15 min' : 'Janela expirada'}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-300">
+                              <Monitor size={12} className="shrink-0 text-slate-400" />
+                              <span className="truncate font-medium">{scopeLabel}</span>
+                            </p>
+                            <p className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400">
+                              <Clock size={12} className="shrink-0" />
+                              reserva {formatTime(alert.startsAt)} – {formatTime(alert.endsAt)}
+                            </p>
+                          </div>
+
+                          <div
+                            className={cn(
+                              'shrink-0 rounded-lg border px-3 py-1.5 text-right',
+                              late
+                                ? 'border-amber-400/40 bg-amber-500/15'
+                                : 'border-rose-500/40 bg-rose-500/15'
+                            )}
+                          >
+                            <p className="flex items-center justify-end gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                              <Timer size={11} /> {late ? 'Atraso' : 'Expirada há'}
+                            </p>
+                            <p className="text-2xl font-black leading-none tabular-nums text-slate-50">
+                              {formatDelay(delayMs)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {late && (
+                            <button
+                              type="button"
+                              disabled={busyAny}
+                              onClick={() =>
+                                void handleBookingAction(
+                                  alert.bookingId,
+                                  'checkin',
+                                  alert.mode,
+                                  alert.stationIds
+                                )
+                              }
+                              className={cn(
+                                'inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 transition-colors hover:bg-emerald-400',
+                                busyAny && 'cursor-not-allowed opacity-50'
+                              )}
+                            >
+                              {busyCheckIn ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                              Check-in
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={busyAny}
+                            onClick={() =>
+                              void handleBookingAction(
+                                alert.bookingId,
+                                'no_show',
+                                alert.mode,
+                                alert.stationIds
+                              )
+                            }
+                            className={cn(
+                              'inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-100 transition-colors hover:bg-amber-500/25',
+                              busyAny && 'cursor-not-allowed opacity-50'
+                            )}
+                          >
+                            {busyNoShow ? <Loader2 size={14} className="animate-spin" /> : <UserX size={14} />}
+                            No-Show
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyAny}
+                            onClick={() =>
+                              void handleBookingAction(
+                                alert.bookingId,
+                                'cancel',
+                                alert.mode,
+                                alert.stationIds
+                              )
+                            }
+                            className={cn(
+                              'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-600 bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-slate-700/80',
+                              busyAny && 'cursor-not-allowed opacity-50'
+                            )}
+                          >
+                            {busyCancel ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />}
+                            Cancelar
+                          </button>
+                        </div>
+
+                        {itemError && (
+                          <div className="mt-2 flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-100">
+                            <CircleAlert size={13} className="shrink-0" /> {itemError}
+                          </div>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </section>
+            )}
+
+            {alerts.length > 0 && (
+              <section className="space-y-3">
+                {bookingAlerts.length > 0 && (
+                  <p className="gx-section-title flex items-center gap-1.5 px-1">
+                    <Flag size={12} className="text-rose-300" />
+                    Sessões com tempo esgotado
+                  </p>
+                )}
+                <ul className="space-y-3">
             {alerts.map((alert) => {
               const busy = Boolean(busyIds[alert.sessionId])
               const itemError = itemErrors[alert.sessionId]
@@ -480,7 +728,10 @@ export default function AlertModal() {
                 </li>
               )
             })}
-          </ul>
+                </ul>
+              </section>
+            )}
+          </>
         )}
       </main>
 

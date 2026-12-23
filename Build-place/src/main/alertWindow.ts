@@ -1,24 +1,44 @@
-// Janela de alerta bloqueante (corujão): sempre no monitor primário, sempre no topo.
+// Janela de alerta bloqueante (sessões vencidas + agendamentos sem decisão):
+// sempre no monitor primário, sempre no topo.
 import { BrowserWindow, screen } from 'electron'
 import { join } from 'node:path'
 import { IPC_CHANNELS } from '../shared/ipc'
 import type { AlertQueueItem } from '../shared/types'
+import type { BookingAlertItem } from '../shared/place'
 
 const ALERT_WINDOW_WIDTH = 720
 const ALERT_WINDOW_HEIGHT = 560
 
 export class AlertWindowManager {
   private win: BrowserWindow | null = null
-  private currentAlerts: AlertQueueItem[] = []
+  private sessionAlerts: AlertQueueItem[] = []
+  private bookingAlerts: BookingAlertItem[] = []
   private allowClose = false
   private lastAlertSignature = ''
 
+  // Compatibilidade: sincroniza apenas alertas de sessão mantendo os de reserva.
   syncAlerts(alerts: AlertQueueItem[], mainWindow: BrowserWindow | null): void {
-    if (alerts.length > 0) {
-      this.currentAlerts = alerts
+    this.syncAllAlerts(alerts, this.bookingAlerts, mainWindow)
+  }
 
-      const signature = alerts
-        .map((alert) => alert.sessionId)
+  // Sincroniza apenas alertas de agendamento mantendo os de sessão.
+  syncBookingAlerts(alerts: BookingAlertItem[], mainWindow: BrowserWindow | null): void {
+    this.syncAllAlerts(this.sessionAlerts, alerts, mainWindow)
+  }
+
+  syncAllAlerts(
+    sessionAlerts: AlertQueueItem[],
+    bookingAlerts: BookingAlertItem[],
+    mainWindow: BrowserWindow | null
+  ): void {
+    this.sessionAlerts = [...sessionAlerts]
+    this.bookingAlerts = [...bookingAlerts]
+
+    if (this.totalAlerts() > 0) {
+      const signature = [
+        ...this.sessionAlerts.map((alert) => `session:${alert.sessionId}`),
+        ...this.bookingAlerts.map((alert) => `booking:${alert.bookingId}:${alert.status}`)
+      ]
         .sort()
         .join('|')
       const windowMissing = !this.win || this.win.isDestroyed()
@@ -55,7 +75,8 @@ export class AlertWindowManager {
         }
       }
     } else {
-      this.currentAlerts = []
+      this.sessionAlerts = []
+      this.bookingAlerts = []
       this.lastAlertSignature = ''
 
       if (mainWindow && !mainWindow.isDestroyed()) {
@@ -73,19 +94,24 @@ export class AlertWindowManager {
     }
   }
 
+  totalAlerts(): number {
+    return this.sessionAlerts.length + this.bookingAlerts.length
+  }
+
   forceClose(): void {
     this.allowClose = true
     if (this.win && !this.win.isDestroyed()) {
       this.win.destroy()
     }
     this.win = null
-    this.currentAlerts = []
+    this.sessionAlerts = []
+    this.bookingAlerts = []
     this.lastAlertSignature = ''
     this.allowClose = false
   }
 
   private createWindow(): void {
-    // Centraliza EXCLUSIVAMENTE no monitor primário (nunca no monitor do corujão).
+    // Centraliza EXCLUSIVAMENTE no monitor primário (nunca no monitor do HUD).
     const { workArea } = screen.getPrimaryDisplay()
     const width = ALERT_WINDOW_WIDTH
     const height = ALERT_WINDOW_HEIGHT
@@ -130,7 +156,7 @@ export class AlertWindowManager {
 
     // Bloqueia fechamento acidental (Alt+F4, clique fechando, etc.).
     win.on('close', (event) => {
-      if (!this.allowClose && this.currentAlerts.length > 0) {
+      if (!this.allowClose && this.totalAlerts() > 0) {
         event.preventDefault()
       }
     })
@@ -163,6 +189,7 @@ export class AlertWindowManager {
     const win = this.win
     if (!win || win.isDestroyed()) return
     if (win.webContents.isLoading()) return
-    win.webContents.send(IPC_CHANNELS.EVENTS_ALERTS_UPDATE, this.currentAlerts)
+    win.webContents.send(IPC_CHANNELS.EVENTS_ALERTS_UPDATE, this.sessionAlerts)
+    win.webContents.send(IPC_CHANNELS.EVENTS_BOOKING_ALERTS_UPDATE, this.bookingAlerts)
   }
 }

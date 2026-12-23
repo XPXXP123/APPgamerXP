@@ -6,9 +6,10 @@ import type {
   AlertQueueItem,
   ClientSession,
   SessionsTickPayload,
+  SessionMode,
   SessionStatus
 } from '../../shared/types'
-import { GamerXpDatabase } from '../db'
+import { GamerXpDatabase, getEndOfLocalDayMs } from '../db'
 import { TimerEngine } from '../timerEngine'
 
 const MINUTE = 60 * 1000
@@ -40,12 +41,15 @@ function seedSession(input: {
   expectedEndAt: number
   status?: SessionStatus
   pausedRemainingMs?: number | null
+  mode?: SessionMode
+  durationMs?: number
 }): ClientSession {
   const station = db!.listStations()[0]
   const created = db!.createSession({
     customerName: input.customerName ?? 'Cliente',
     stationId: input.stationId ?? station.id,
-    durationMs: MINUTE
+    durationMs: input.durationMs ?? MINUTE,
+    mode: input.mode
   })
   return db!.updateSession({
     ...created,
@@ -55,14 +59,18 @@ function seedSession(input: {
   })
 }
 
-function createEngine(targetDb: GamerXpDatabase): TimerEngine {
+function createEngine(
+  targetDb: GamerXpDatabase,
+  onDayRolloverCheck?: (nowMs: number) => void
+): TimerEngine {
   engine = new TimerEngine({
     db: targetDb,
     now: clock,
     // Intervalo longo: os testes controlam o relógio e chamam tick()/sync() manualmente.
     tickIntervalMs: 60 * MINUTE,
     onSessionsTick: (payload) => sessionsTicks.push(payload),
-    onAlertsChange: (alerts) => alertsEvents.push(alerts)
+    onAlertsChange: (alerts) => alertsEvents.push(alerts),
+    onDayRolloverCheck
   })
   return engine
 }
@@ -242,5 +250,76 @@ describe('TimerEngine', () => {
     )
 
     transactionSpy.mockRestore()
+  })
+
+  it('chama onDayRolloverCheck antes da expiração e não expira sessão Ilimitado', async () => {
+    const database = await openDb()
+    const stations = database.listStations()
+    const timed = seedSession({
+      customerName: 'Com contagem',
+      stationId: stations[0].id,
+      expectedEndAt: BASE_NOW + MINUTE
+    })
+    const unlimited = seedSession({
+      customerName: 'Ilimitado',
+      stationId: stations[1].id,
+      mode: 'unlimited',
+      durationMs: 0,
+      expectedEndAt: BASE_NOW + 60 * MINUTE
+    })
+
+    const hookCalls: Array<{ now: number; timedStatus: SessionStatus | undefined }> = []
+    const timer = createEngine(database, (nowMs) => {
+      hookCalls.push({ now: nowMs, timedStatus: database.getSession(timed.id)?.status })
+    })
+
+    nowValue = BASE_NOW + 2 * MINUTE
+    timer.tick()
+
+    // Hook rodou antes da varredura: a sessão com contagem ainda estava ativa.
+    expect(hookCalls).toEqual([{ now: nowValue, timedStatus: 'active' }])
+    expect(database.getSession(timed.id)?.status).toBe('expired_unacked')
+    expect(database.getSession(unlimited.id)?.status).toBe('active')
+    expect(lastAlerts().map((alert) => alert.sessionId)).toEqual([timed.id])
+  })
+
+  it('encerra sessões sem contagem na virada do dia com day_rollover (sem alerta)', async () => {
+    const database = await openDb()
+    const stations = database.listStations()
+    const endOfDay = getEndOfLocalDayMs(BASE_NOW)
+    const unlimited = seedSession({
+      customerName: 'Ilimitado',
+      stationId: stations[0].id,
+      mode: 'unlimited',
+      durationMs: 0,
+      expectedEndAt: endOfDay
+    })
+    const subscriberFree = seedSession({
+      customerName: 'Assinante Livre',
+      stationId: stations[1].id,
+      mode: 'subscriber',
+      durationMs: 0,
+      expectedEndAt: endOfDay
+    })
+    const timed = seedSession({
+      customerName: 'Com contagem',
+      stationId: stations[2].id,
+      expectedEndAt: BASE_NOW + MINUTE
+    })
+
+    const timer = createEngine(database)
+    nowValue = endOfDay
+    timer.tick()
+
+    expect(database.getSession(unlimited.id)).toMatchObject({
+      status: 'finished',
+      finishReason: 'day_rollover'
+    })
+    expect(database.getSession(subscriberFree.id)).toMatchObject({
+      status: 'finished',
+      finishReason: 'day_rollover'
+    })
+    expect(database.getSession(timed.id)?.status).toBe('expired_unacked')
+    expect(lastAlerts().map((alert) => alert.sessionId)).toEqual([timed.id])
   })
 })
