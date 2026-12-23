@@ -1,5 +1,7 @@
 # GamerXP — Passo a Passo Operacional de Produção (100% Local)
 
+> **Aviso (v0.2.0):** `F0`–`F5` (v0.1.0) foram concluídas aqui; os próximos passos **v0.2.0 (`F6`–`F10`)** estão em [`../PASSO_A_PASSO_ATUALIZACAO_V2.md`](../PASSO_A_PASSO_ATUALIZACAO_V2.md).
+
 > **Como usar os dois `.md` juntos:**
 > - **`PASSO_A_PASSO_PRODUCAO.md` *(este arquivo)*:** roteiro prático de execução etapa por etapa (`F0` → `F5`), indicando **qual seção ler** em `DOCUMENTACAO_GAMERXP.md`, **qual subagente OpenCode acionar**, **quais arquivos são exclusivos** e **como validar localmente**.
 > - **[DOCUMENTACAO_GAMERXP.md](file:///C:/Users/gamer/OneDrive/Documentos/gamerxp/DOCUMENTACAO_GAMERXP.md):** manual técnico completo + **Seção 4 (Checklist Mestre para marcar `[x]`)** + **Seção 7 (Central de Comentários e Handoff entre IAs e Subagentes)** para que nenhuma etapa fique desconexa ou perdida.
@@ -193,3 +195,4 @@ git checkout -- caminho/do/arquivo.ts
 > - **Se `electron --version` imprimir `v22.19.0`:** limpe a variável herdada rodando `Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue` antes do comando.
 > - **OneDrive:** se notar lentidão durante `npm.cmd run dist:win`, pause a sincronização do OneDrive por alguns minutos enquanto gera o instalador `.exe`.
 > - **Segurança:** `git remote -v` deve continuar vazio — nada sai deste computador.
+> - **Próximos passos v0.2.0 (`F6`–`F10`):** ver [`../PASSO_A_PASSO_ATUALIZACAO_V2.md`](../PASSO_A_PASSO_ATUALIZACAO_V2.md).

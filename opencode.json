@@ -14,12 +14,12 @@
       ]
     },
     "builder-core": {
-      "description": "Implementa logica critica: Electron Main, SQLite (sql.js), IPC, timers e alertas",
+      "description": "Implementa logica critica do monorepo: Electron Main, SQLite (sql.js), IPC, timers e alertas em Build-place/ e servicos/APIs em build-mobile/",
       "mode": "subagent",
       "model": "opencode/subq-savant-1.4-free"
     },
     "builder-ui": {
-      "description": "Implementa componentes React/Tailwind e templates de HUD isolados",
+      "description": "Implementa componentes React/Tailwind e templates de HUD isolados em Build-place/ e build-mobile/",
       "mode": "subagent",
       "model": "opencode/hy4-flash-free",
       "permissions": [

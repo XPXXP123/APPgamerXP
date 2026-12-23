@@ -1,5 +1,7 @@
 # GamerXP — Documentação Mestre, Arquitetura, Passo a Passo e Guia de Subagentes OpenCode
 
+> **Aviso (v0.2.0):** Este arquivo documenta o histórico **v0.1.0 (`F0`–`F5`)**. A atualização **v0.2.0 (`Build-place` + `build-mobile` + Agendamentos + Logo Oficial, Fases `F6`–`F10`)** está documentada em [`../DOCUMENTACAO_ATUALIZACAO_V2.md`](../DOCUMENTACAO_ATUALIZACAO_V2.md) e [`../PASSO_A_PASSO_ATUALIZACAO_V2.md`](../PASSO_A_PASSO_ATUALIZACAO_V2.md).
+
 > **Resumo executivo:** Aplicativo desktop **100% local para Windows**, executado **exclusivamente no PC do funcionário** da LAN House (sem instalar cliente nos PCs dos jogadores, consoles, VRs ou Kart/Kard). Reúne dois módulos centrais:
 > 1. **Gestão de Tempo de Clientes** — controle de entrada/saída, alerta **persistente e bloqueante** (não fecha até o funcionário clicar em um botão) e **botão de incidente** para falhas técnicas com reposição do tempo inicial.
 > 2. **Aba Especial "Corujão" (HUD Broadcast)** — painel de controle no monitor do funcionário que envia placar, equipes e histórico de rounds em tempo real para um **monitor auxiliar/TV**, com templates prontos de jogos clássicos (Valorant, CS2, LoL, Rocket League, R6, EA FC, Jogos de Luta e Genérico) e assets offline.
@@ -894,3 +896,9 @@ Em vez de pedir tudo na mesma conversa (o que explode o contexto):
   - `MEDIA #4`: relógio de `BrawlhallaHud` passou a usar `scaledTitleFontSize` (`3.4cqw`) em vez de `scaledScoreFontSize`.
   - `BAIXA #1–#5`: sanitização de controle em `sanitizeCustomFontName`, `quickScore`/controle rápido do Fortnite ligado a `fnPointsA`/`fnPointsB`, limpeza de `hudCustomFont` ao escolher preset, checkpoints alinhados em `max={6}`, fixtures corrigidas e novos testes (`tickClock` regressivo + `groupId`/`startedAt` no backup JSON).
 - **Validação & Build:** `npm.cmd run typecheck` (exit `0`), `npm.cmd run test` (**6 arquivos / 72 testes passando**), `npm.cmd run build` (exit `0`, `ABS_ASSETS_IN_BUNDLE=0`, `WOFF2_COUNT=26`), `npm.cmd run dist:win` (exit `0`, `release/GamerXP Setup 0.1.0.exe` — `106.949.046` B).
+
+### #009 — Abertura da Documentação v0.2.0 (Ecossistema Build-place + build-mobile)
+- **Data/Hora:** 2026-12-20
+- **Agente / Modelo:** Orquestrador + Lane C (configs OpenCode da raiz, `.gitignore` da raiz e sincronização dos docs legados de `Build-place/`)
+- **Escopo:** Abertura da documentação da **v0.2.0**: migração da raiz para o monorepo (`Build-place/` para o app desktop/servidor Electron e `build-mobile/` para o app React + Vite + Tailwind + Capacitor/PWA), logo oficial salva em `assets/brand/gamerxp-logo.png` (raiz do monorepo) e configs OpenCode na raiz (`opencode.json`, `.opencode/agents/*.md` e `.gitignore` cobrindo `Build-place/` e `build-mobile/`).
+- **Ponteiro:** A documentação completa da v0.2.0 (Agendamentos + Logo Oficial, Fases `F6`–`F10`) está em [`../DOCUMENTACAO_ATUALIZACAO_V2.md`](../DOCUMENTACAO_ATUALIZACAO_V2.md); a **Seção 9** desse arquivo continua o log a partir de `#009+`. Passo a passo em [`../PASSO_A_PASSO_ATUALIZACAO_V2.md`](../PASSO_A_PASSO_ATUALIZACAO_V2.md).
