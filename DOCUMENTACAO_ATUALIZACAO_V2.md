@@ -1923,7 +1923,7 @@ Lanes **A**, **A2** e **B** **não** podem rodar em paralelo quando tocarem arqu
 
 ## 8. Roadmap e Checklist Mestre Verificável (F6.1–F10.3)
 
-> **Estado:** **17/25 IDs concluídos** (`F6.1`–`F8.4`, revisão `#015`); 8 pendentes (`F9.1`–`F10.3`). Todos os `[ ]` serão marcados com `[x]` **somente** após a verificação correspondente passar.
+> **Estado:** **22/25 IDs concluídos** (`F6.1`–`F9.5`, revisão `#016`); 3 pendentes (`F10.1`–`F10.3`). Todos os `[ ]` serão marcados com `[x]` **somente** após a verificação correspondente passar.
 > **Novos IDs v0.2.0:** `F7.6`–`F7.9` adicionados na Fase 7 (modo `Ilimitado`, histórico diário `.csv` e sistema de assinantes), preservando os 21 IDs originais intactos.
 
 ### Fase 6 — Monorepo, Identidade Visual e Limpeza de Posicionamento
@@ -2041,31 +2041,31 @@ Lanes **A**, **A2** e **B** **não** podem rodar em paralelo quando tocarem arqu
 
 ### Fase 9 — App do Gestor (`build-mobile`)
 
-- [ ] **`F9.1` — Scaffolding + logo**
-  - [ ] React 19 + Vite + TS + Tailwind v4 + Zustand + Capacitor + PWA configurados.
-  - [ ] Ícones `192/512` e splash a partir de `assets/brand/gamerxp-logo.png` com padding de 12%.
+- [x] **`F9.1` — Scaffolding + logo**
+  - [x] React 19 + Vite + TS + Tailwind v4 + Zustand + Capacitor + PWA configurados.
+  - [x] Ícones `192/512` e splash a partir de `assets/brand/gamerxp-logo.png` com padding de 12%.
   - **Aceite:** `npm.cmd run dev` abre; `npm.cmd run build` gera `dist/` com manifest e SW.
 
-- [ ] **`F9.2` — `placeClient.ts` + SSE + conectividade + cache**
-  - [ ] Cliente REST multi-Place com timeout e tratamento de `ApiError`.
-  - [ ] SSE via `fetch` streaming (Seção 2.3.4), reconexão com `Last-Event-ID`.
-  - [ ] Detector online/offline (`ping 10s`, `timeout 25s`) e cache local do snapshot.
+- [x] **`F9.2` — `placeClient.ts` + SSE + conectividade + cache**
+  - [x] Cliente REST multi-Place com timeout e tratamento de `ApiError`.
+  - [x] SSE via `fetch` streaming (Seção 2.3.4), reconexão com `Last-Event-ID`.
+  - [x] Detector online/offline (`ping 10s`, `timeout 25s`) e cache local do snapshot.
   - **Aceite:** derrubar o Wi-Fi → banner offline em ≤ 25 s; religar → volta a online sem reload.
 
-- [ ] **`F9.3` — Hub `Places` + pareamento**
-  - [ ] Lista de Places com status, resumo e swipe-to-delete.
-  - [ ] Pareamento por QR (câmera) e manual (host/porta/código).
+- [x] **`F9.3` — Hub `Places` + pareamento**
+  - [x] Lista de Places com status, resumo e swipe-to-delete.
+  - [x] Pareamento por QR (câmera) e manual (host/porta/código).
   - **Aceite:** parear 2 Places e alternar entre elas.
 
-- [ ] **`F9.4` — Telas `Tempo`, `Agenda`, `Histórico/Incidentes`**
-  - [ ] Contadores locais por segundo (com suporte visual a **`Ilimitado`** crescente e **`Assinante`** em `TimeView`), filtros por categoria e timeline de reservas.
-  - [ ] `HistoryView` exibindo incidentes, sessões encerradas, **histórico diário `.csv` verificado** (`GET /api/v1/history/days` e `/:date`) e **resumo de assinantes do dia** (`GET /api/v1/subscribers`).
-  - [ ] Todas somente leitura.
+- [x] **`F9.4` — Telas `Tempo`, `Agenda`, `Histórico/Incidentes`**
+  - [x] Contadores locais por segundo (com suporte visual a **`Ilimitado`** crescente e **`Assinante`** em `TimeView`), filtros por categoria e timeline de reservas.
+  - [x] `HistoryView` exibindo incidentes, sessões encerradas, **histórico diário `.csv` verificado** (`GET /api/v1/history/days` e `/:date`) e **resumo de assinantes do dia** (`GET /api/v1/subscribers`).
+  - [x] Todas somente leitura.
   - **Aceite:** dados idênticos ao `Build-place` em teste lado a lado.
 
-- [ ] **`F9.5` — Revisão independente e testes**
-  - [ ] `reviewer` sem achados críticos; testes de `parsePairing`, `sse` e `connectivity`.
-  - [ ] `typecheck` + `build` verdes.
+- [x] **`F9.5` — Revisão independente e testes**
+  - [x] `reviewer` sem achados críticos; testes de `parsePairing`, `sse` e `connectivity`.
+  - [x] `typecheck` + `build` verdes.
   - **Aceite:** build de produção sem warnings; revisão aprovada.
 
 ### Fase 10 — Builds Finais e Validação Ponta a Ponta
@@ -2243,14 +2243,30 @@ Lanes **A**, **A2** e **B** **não** podem rodar em paralelo quando tocarem arqu
 - **Pendências / Riscos:** nenhum. `package.json` permanece em `0.1.0` até `F10.1`.
 - **Próximo passo:** iniciar **`[F9.1]` — scaffold do app mobile (`build-mobile/`) com Vite + React + Tailwind + Capacitor**.
 
+#### `#016` — Conclusão da Fase 9 (`F9.1`–`F9.5`) via subagentes OpenCode free
+
+- **Data:** 2026-12-23
+- **Autor:** Orquestrador + subagentes OpenCode free (Lane `F9.5-docs` — atualização documental)
+- **Escopo:** app do gestor em `build-mobile/` (scaffold Vite + React + TS + Tailwind + Capacitor, `storage.ts`, `placeClient.ts`, Hub/`PlacesDrawer`, `PairPlaceModal` e as 4 abas mobile), `DOCUMENTACAO_ATUALIZACAO_V2.md` e `PASSO_A_PASSO_ATUALIZACAO_V2.md`.
+- **Objetivo:** concluir e registrar a Fase 9 completa (`F9.1`–`F9.5`) — `build-mobile/` completo e somente leitura, consumindo o micro-servidor Multi-Place da `Build-place` via REST + SSE — com revisão independente `F9.5` aprovada.
+- **Feito:**
+  - **`F9.1` (scaffold):** `build-mobile/` completo com Vite + React + TS + Tailwind + Capacitor (+ PWA), ícones/logo derivados de `assets/brand/gamerxp-logo.png` com padding de 12% e `npm.cmd run build` gerando `dist/` com manifest e SW.
+  - **`F9.2` (cliente + cache):** `storage.ts` (persistência por `placeId`), `placeClient.ts` com REST + SSE via `fetch` streaming com header `Authorization: Bearer <token>` e backoff/reconexão (token nunca na URL), detector online/offline e cache offline de snapshot por `placeId`.
+  - **`F9.3` (Hub + pareamento):** Hub multi-Place com status Online/Offline, `PlacesDrawer` para alternar entre Places e `PairPlaceModal` (pareamento por QR e manual host/porta/código).
+  - **`F9.4` (4 abas mobile, somente leitura):** `LiveView`, `BookingsView`, `SubscribersView` e `HistoryView` mobile-first (incl. suporte visual a sessões `Ilimitado`/`Assinante`, `.csv` diário verificado e resumo de assinantes do dia, read-only).
+  - **`F9.5` (revisão independente):** revisão independente de segurança de token, cleanup de SSE e experiência offline aprovada, sem achados de severidade ALTA abertos.
+- **Verificação:** `npm.cmd run typecheck` (exit `0`), `npm.cmd test` (`24/24` testes verdes), `npm.cmd run build` (exit `0`) e revisão independente `F9.5` aprovada.
+- **Pendências / Riscos:** nenhum. `package.json` da `Build-place` permanece em `0.1.0` até `F10.1`; geração do APK em `F10.2` depende do setup portátil de Android SDK/JDK descrito na Seção 6.7.
+- **Próximo passo:** iniciar a **Fase 10 (`F10.1`–`F10.3`)** — bump para `v0.2.0`, instalador Windows da `Build-place` e notas de pré-requisitos Android SDK/JDK para o APK da `build-mobile`.
+
 ---
 
 ### 9.4. Handoff resumido
 
 | Item | Estado |
 | :--- | :--- |
-| Documento mestre v0.2.0 | ✅ atualizado (`DOCUMENTACAO_ATUALIZACAO_V2.md`, revisão `#015`) |
+| Documento mestre v0.2.0 | ✅ atualizado (`DOCUMENTACAO_ATUALIZACAO_V2.md`, revisão `#016`) |
 | Seções 1–9 | ✅ completas |
-| IDs de checklist | ✅ 17/25 concluídos (`F6.1`–`F8.4`); 8 pendentes (`F9.1`–`F10.3`) |
-| Código alterado | ✅ Fase 8 concluída (`F8.1`–`F8.4`) com revisão independente `F8.4` aprovada (`166/166` testes verdes, `typecheck` e `build` exit `0`) |
-| Próxima fase | `[F9.1]` — scaffold do app mobile (`build-mobile/`) com Vite + React + Tailwind + Capacitor |
+| IDs de checklist | ✅ 22/25 concluídos (`F6.1`–`F9.5`); 3 pendentes (`F10.1`–`F10.3`) |
+| Código alterado | ✅ Fase 9 concluída (`F9.1`–`F9.5`) com revisão independente `F9.5` aprovada (`24/24` testes verdes, `typecheck` e `build` exit `0`) |
+| Próxima fase | Fase 10 (`F10.1`–`F10.3`) — bump `v0.2.0`, instalador Windows (`Build-place`) e notas de pré-requisitos Android SDK/JDK para APK (`build-mobile`) |
