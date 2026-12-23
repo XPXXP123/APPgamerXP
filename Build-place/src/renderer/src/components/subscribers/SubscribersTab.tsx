@@ -844,7 +844,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
         </div>
       ) : (
         <div className="gx-panel overflow-hidden">
-          <div className="hidden grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)_minmax(0,1.1fr)] gap-x-6 border-b border-ink-800 bg-ink-950/40 px-4 py-2 text-xs font-medium text-ink-500 xl:grid">
+          <div className="hidden grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)_minmax(0,1.1fr)] gap-x-6 border-b border-ink-800 bg-ink-950/40 px-4 py-2 text-xs font-medium text-ink-500 lg:grid">
             <span>Assinante</span>
             <span>Plano · validade</span>
             <span>Uso de hoje</span>
@@ -871,7 +871,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
 
               return (
                 <li key={sub.id} className={cn('px-4 py-3', item.isEnabledNow && 'bg-brand-500/[0.04]')}>
-                  <div className="grid gap-x-6 gap-y-3 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)_minmax(0,1.1fr)] xl:items-center">
+                  <div className="grid gap-x-6 gap-y-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate text-sm font-semibold text-ink-100">{sub.name}</p>

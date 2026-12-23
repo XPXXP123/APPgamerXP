@@ -3,7 +3,11 @@ import type {
   BookingStatus,
   ClientSession,
   DailyCsvFileStatus,
-  StationCategory
+  IncidentAction,
+  SessionMode,
+  SessionStatus,
+  StationCategory,
+  SubscriberStatus
 } from '../types/place'
 
 const pad = (value: number): string => String(Math.floor(value)).padStart(2, '0')
@@ -78,6 +82,38 @@ export const CSV_STATUS_LABELS: Record<DailyCsvFileStatus, string> = {
   valid: 'Válido',
   warnings: 'Avisos',
   corrupt: 'Corrompido'
+}
+
+export const SUBSCRIBER_STATUS_LABELS: Record<SubscriberStatus, string> = {
+  active: 'Ativa',
+  paused: 'Pausada',
+  expired: 'Vencida'
+}
+
+export const INCIDENT_ACTION_LABELS: Record<IncidentAction, string> = {
+  reset_initial_time: 'Repor tempo inicial',
+  pause: 'Pausa',
+  resume: 'Retomada',
+  station_swap: 'Troca de estação',
+  bonus_time: 'Tempo bônus'
+}
+
+export const SESSION_STATUS_LABELS: Record<SessionStatus, string> = {
+  active: 'Em andamento',
+  paused_incident: 'Pausada por incidente',
+  expired_unacked: 'Expirada sem confirmação',
+  finished: 'Encerrada'
+}
+
+export const SESSION_MODE_LABELS: Record<SessionMode, string> = {
+  timed: 'Tempo controlado',
+  unlimited: 'Ilimitada',
+  subscriber: 'Assinante'
+}
+
+/** Traduz um valor cru da API; valores desconhecidos aparecem como vieram. */
+export function enumLabel(labels: Record<string, string>, raw: string): string {
+  return labels[raw] ?? raw
 }
 
 export function errorMessage(error: unknown): string {

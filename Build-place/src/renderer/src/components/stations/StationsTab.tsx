@@ -402,7 +402,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                     }
                   : occupied
                     ? {
-                        card: 'border-amber-500/40 bg-amber-500/[0.07] hover:border-amber-400/60',
+                        card: 'border-ink-700 bg-ink-900 hover:border-ink-600',
                         marker: 'rounded-full bg-amber-400',
                         label: `Ocupada · ${occupied}`,
                         labelClass: 'text-amber-200'
@@ -534,7 +534,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                               }}
                               title="Cancelar remoção"
                               aria-label="Cancelar remoção"
-                              className={neutralButton}
+                              className={cn(neutralButton, 'ml-auto')}
                             >
                               <X size={15} />
                             </button>
@@ -548,7 +548,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                               }}
                               title="Remover"
                               aria-label={`Remover ${station.name}`}
-                              className={dangerButton}
+                              className={cn(dangerButton, 'ml-auto')}
                             >
                               <Trash2 size={15} />
                             </button>

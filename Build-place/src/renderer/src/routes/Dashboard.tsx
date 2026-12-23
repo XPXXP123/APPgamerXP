@@ -32,6 +32,7 @@ import StationsTab from '../components/stations/StationsTab'
 import HistoryTab from '../components/history/HistoryTab'
 import PlaceServerModal from '../components/place/PlaceServerModal'
 import BrandIntro from '../components/brand/BrandIntro'
+import ArenaStrip from '../components/shell/ArenaStrip'
 import ShellMetric from '../components/shell/ShellMetric'
 import ShellNav, { ShellNavCount, ShellNavItem } from '../components/shell/ShellNav'
 
@@ -288,6 +289,7 @@ export default function Dashboard() {
   return (
     <div className="gx-ui flex h-screen w-screen overflow-hidden">
       <ShellNav
+        markHidden={introVisible}
         footer={
           <button
             type="button"
@@ -348,44 +350,53 @@ export default function Dashboard() {
         ))}
       </ShellNav>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-20 shrink-0 items-center gap-6 border-b border-ink-800 px-6">
+      <div inert={introVisible} className="flex min-w-0 flex-1 flex-col">
+        <header
+          data-intro-reveal="header"
+          className="flex h-22 shrink-0 items-center gap-6 border-b border-ink-800 px-6"
+        >
           <div className="min-w-0 flex-1">
-            <h1 className="gx-title truncate text-2xl">{activeMeta.label}</h1>
-            <p className="truncate text-sm text-ink-400">{activeMeta.caption}</p>
+            <h1 className="gx-title truncate text-2xl" title={activeMeta.caption}>
+              {activeMeta.label}
+            </h1>
+            <dl aria-label="Resumo da operação" className="mt-1 flex flex-wrap gap-x-3.5">
+              <ShellMetric
+                label={activeSessions === 1 ? 'sessão ativa' : 'sessões ativas'}
+                value={String(activeSessions)}
+                highlight={activeSessions > 0}
+              />
+              <ShellMetric
+                label={alerts.length === 1 ? 'alerta' : 'alertas'}
+                value={String(alerts.length)}
+                highlight={alerts.length > 0}
+                highlightClassName="text-rose-300"
+              />
+              <ShellMetric
+                label={bookingAlerts.length === 1 ? 'reserva pendente' : 'reservas pendentes'}
+                value={String(bookingAlerts.length)}
+                highlight={bookingAlerts.length > 0}
+                highlightClassName="text-amber-300"
+              />
+              <ShellMetric
+                label="assinantes"
+                value={`${subscribersPlayingNow}/${subscribersActive}`}
+                hint="Jogando agora / ativos"
+                highlight={subscribersPlayingNow > 0}
+                highlightClassName="text-royal-300"
+              />
+            </dl>
           </div>
 
-          <dl aria-label="Resumo da operação" className="flex shrink-0 items-center gap-6">
-            <ShellMetric label="Sessões ativas" value={String(activeSessions)} highlight={activeSessions > 0} />
-            <ShellMetric
-              label="Alertas"
-              value={String(alerts.length)}
-              highlight={alerts.length > 0}
-              highlightClassName="text-rose-300"
-            />
-            <ShellMetric
-              label="Reservas pendentes"
-              value={String(bookingAlerts.length)}
-              highlight={bookingAlerts.length > 0}
-              highlightClassName="text-amber-300"
-            />
-            <ShellMetric
-              label="Assinantes"
-              value={`${subscribersPlayingNow}/${subscribersActive}`}
-              hint="Jogando agora / ativos"
-              highlight={subscribersPlayingNow > 0}
-              highlightClassName="text-royal-300"
-            />
-          </dl>
+          <ArenaStrip stations={stations} sessions={sessions} now={serverTime} />
 
           <button
             type="button"
             onClick={reload}
             title={loading ? 'Carregando dados...' : 'Atualizar dados'}
-            className="gx-btn min-w-9 shrink-0 px-2.5 xl:px-3.5"
+            className="gx-btn min-w-9 shrink-0 px-2.5"
           >
             <RefreshCw size={16} aria-hidden="true" className={loading ? 'animate-spin' : undefined} />
-            <span className="sr-only xl:not-sr-only">{loading ? 'Carregando dados...' : 'Atualizar dados'}</span>
+            <span className="sr-only">{loading ? 'Carregando dados...' : 'Atualizar dados'}</span>
           </button>
         </header>
 
@@ -403,7 +414,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        <main className="min-h-0 flex-1 overflow-y-auto p-6">
+        <main data-intro-reveal="main" className="min-h-0 flex-1 overflow-y-auto p-6">
           {activeTab === 'time' && (
             <TimeTab
               sessions={sessions}

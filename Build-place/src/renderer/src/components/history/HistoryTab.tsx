@@ -195,7 +195,7 @@ function DailyStatusBadge({ status }: { status: DailyCsvFileStatus }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1 rounded-control border px-2 py-0.5 text-xs font-medium',
         meta.className
       )}
     >
@@ -523,7 +523,7 @@ function DailyHistorySection() {
                               <td className="px-3 py-2 align-top">
                                 <span
                                   className={cn(
-                                    'inline-flex rounded-full border px-2 py-0.5 text-xs font-medium',
+                                    'inline-flex rounded-control border px-2 py-0.5 text-xs font-medium',
                                     typeMeta.className
                                   )}
                                 >
@@ -788,7 +788,7 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
                             <td className="px-3 py-2.5 align-top">
                               <span
                                 className={cn(
-                                  'inline-flex rounded-full border px-2 py-0.5 text-xs font-medium',
+                                  'inline-flex rounded-control border px-2 py-0.5 text-xs font-medium',
                                   meta.className
                                 )}
                               >
@@ -801,7 +801,7 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
                             <td className="max-w-xs px-3 py-2.5 align-top text-xs leading-relaxed text-ink-300">
                               {incident.reason || '—'}
                             </td>
-                            <td className="whitespace-nowrap px-3 py-2.5 align-top text-xs text-ink-300">
+                            <td className="px-3 py-2.5 align-top text-xs text-ink-300">
                               {showSwap ? (
                                 <span className="inline-flex items-center gap-1.5">
                                   <span className="text-ink-400">{previous ?? '—'}</span>
@@ -887,7 +887,7 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
                           <p className="truncate text-xs font-medium text-ink-100" title={session.customerName}>
                             {session.customerName}
                           </p>
-                          <span className="mt-1 inline-flex rounded-full border border-ink-700 bg-ink-800/60 px-2 py-0.5 text-xs text-ink-400">
+                          <span className="mt-1 inline-flex rounded-control border border-ink-700 bg-ink-800/60 px-2 py-0.5 text-xs text-ink-400">
                             Encerrada
                           </span>
                         </td>

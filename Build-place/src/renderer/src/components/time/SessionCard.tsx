@@ -93,7 +93,7 @@ function isCountdownless(session: ClientSession): boolean {
 
 /** Botões de +tempo: um bloco único, dividido por linhas. */
 export const TIME_BTN_CLASS =
-  'gx-btn min-w-14 rounded-none px-2.5 not-first:-ml-px first:rounded-l-control last:rounded-r-control hover:z-10 focus-visible:z-10'
+  'gx-btn min-w-14 rounded-none disabled:border-transparent disabled:bg-transparent px-2.5 not-first:-ml-px first:rounded-l-control last:rounded-r-control hover:z-10 focus-visible:z-10'
 
 /** Confirmação de encerramento: único botão vermelho cheio da tela. */
 export const CONFIRM_FINISH_CLASS =
@@ -114,54 +114,50 @@ export function StatusLabel({ status }: { status: SessionStatus }) {
 
 const CLOCK_META: Record<
   ClockTone,
-  { caption: string; icon: LucideIcon | null; plate: string; captionClass: string; track: string; bar: string }
+  { caption: string; icon: LucideIcon | null; plate: string; captionClass: string; bar: string; quiet?: boolean }
 > = {
   normal: {
     caption: 'Tempo restante',
     icon: null,
-    plate: 'bg-ink-950 text-ink-50',
+    plate: 'text-ink-50',
     captionClass: 'text-ink-400',
-    track: 'bg-ink-800',
-    bar: 'bg-brand-500'
+    bar: 'bg-brand-500',
+    quiet: true
   },
   caution: {
     caption: 'Tempo restante',
     icon: null,
-    plate: 'bg-ink-950 text-amber-300',
+    plate: 'text-amber-300',
     captionClass: 'text-amber-200',
-    track: 'bg-ink-800',
-    bar: 'bg-amber-400'
+    bar: 'bg-amber-400',
+    quiet: true
   },
   warn: {
     caption: 'Acabando',
     icon: Timer,
     plate: 'bg-amber-400 text-ink-950',
     captionClass: 'text-ink-950',
-    track: 'bg-ink-950/20',
-    bar: 'bg-ink-950'
+    bar: 'bg-amber-400'
   },
   expired: {
     caption: 'Vencido',
     icon: TriangleAlert,
     plate: 'bg-rose-400 text-ink-950',
     captionClass: 'text-ink-950',
-    track: 'bg-ink-950/20',
-    bar: 'bg-ink-950'
+    bar: 'bg-rose-400'
   },
   paused: {
     caption: 'Pausado',
     icon: Pause,
-    plate: 'bg-ink-950 text-amber-300',
+    plate: 'text-amber-300',
     captionClass: 'text-amber-200',
-    track: 'bg-ink-800',
     bar: 'bg-amber-500'
   },
   elapsed: {
     caption: 'Tempo decorrido',
     icon: InfinityIcon,
-    plate: 'bg-ink-950 text-royal-300',
+    plate: 'text-royal-300',
     captionClass: 'text-royal-200',
-    track: 'bg-ink-800',
     bar: 'bg-royal-500'
   }
 }
@@ -181,18 +177,25 @@ export function SessionClock({
   const meta = CLOCK_META[tone]
   const Icon = meta.icon
   return (
-    <div className={cn('gx-cut relative w-44 shrink-0 px-3 pb-3 pt-2.5', meta.plate)}>
-      <p className={cn('gx-clock whitespace-nowrap', value.length > 7 ? 'text-2xl' : 'text-4xl')}>{value}</p>
-      <div className={cn('mt-1.5 flex items-center justify-between gap-2 text-xs font-semibold', meta.captionClass)}>
-        <span className="inline-flex items-center gap-1">
+    <>
+      <div className={cn('gx-cut w-44 shrink-0 px-3 py-2', meta.plate)} title={pct === null ? undefined : `${Math.round(pct)}% restante`}>
+        <p className={cn('gx-clock whitespace-nowrap', value.length > 7 ? 'text-3xl' : 'text-4xl')}>{value}</p>
+        <p
+          className={cn(
+            meta.quiet ? 'sr-only' : 'mt-1 flex items-center gap-1 text-xs font-semibold',
+            meta.captionClass
+          )}
+        >
           {Icon && <Icon size={13} className={cn('shrink-0', tone === 'expired' && 'animate-pulse')} />}
           {meta.caption}
-        </span>
-        {pct !== null && <span title={progressLabel}>{Math.round(pct)}%</span>}
+        </p>
       </div>
-      {pct !== null && (
+      {/* A divisória da linha é o próprio cronômetro: esvazia da direita para a esquerda. */}
+      {pct === null ? (
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-ink-800" />
+      ) : (
         <div
-          className={cn('absolute inset-x-0 bottom-0 h-1', meta.track)}
+          className="absolute inset-x-0 bottom-0 h-0.5 bg-ink-800"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
@@ -205,7 +208,7 @@ export function SessionClock({
           />
         </div>
       )}
-    </div>
+    </>
   )
 }
 
@@ -383,9 +386,8 @@ export default function SessionCard({
   return (
     <li
       className={cn(
-        'px-4 py-2.5 transition-colors duration-150 @5xl:py-3',
-        clockTone === 'expired' && 'bg-rose-500/10',
-        clockTone === 'warn' && 'bg-amber-500/[0.07]'
+        'relative px-4 py-3 transition-colors duration-150 last:rounded-b-panel @5xl:py-3.5',
+        clockTone === 'expired' && 'bg-rose-500/10'
       )}
     >
       <div className="flex items-center gap-4">

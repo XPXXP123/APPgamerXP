@@ -614,11 +614,11 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
     <section
       className={cn(
         'grid grid-cols-[minmax(0,1fr)] items-start gap-4',
-        showForm && 'min-[1500px]:grid-cols-[minmax(0,1fr)_22rem]'
+        showForm && 'min-[1400px]:grid-cols-[minmax(0,1fr)_22rem]'
       )}
     >
       {showForm && (
-        <div className="gx-panel @container min-[1500px]:sticky min-[1500px]:top-0 min-[1500px]:max-h-[calc(100dvh-7.5rem)] min-[1500px]:overflow-y-auto min-[1500px]:col-start-2 min-[1500px]:row-start-1">
+        <div className="gx-panel @container min-[1400px]:sticky min-[1400px]:top-0 min-[1400px]:max-h-[calc(100dvh-7.5rem)] min-[1400px]:overflow-y-auto min-[1400px]:col-start-2 min-[1400px]:row-start-1">
           <div className="flex items-center gap-3 pl-4 pr-2 pt-2">
             <h2 className="gx-title shrink-0">Nova Entrada</h2>
             <p className="hidden truncate text-sm text-ink-400 @2xl:block">
@@ -660,7 +660,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                   multiMode ? '@2xl:order-last @2xl:basis-full' : '@2xl:w-80 @2xl:shrink-0'
                 )}
               >
-                <div className="flex flex-wrap items-center justify-between gap-x-3">
+                <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-3">
                   <span className="gx-section-title">
                     {multiMode ? 'Estações livres (Grupo) *' : 'Estação livre *'}
                   </span>
@@ -708,7 +708,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                 ) : freeStations.length === 0 ? (
                   <p className="mt-1 text-xs text-amber-300">Nenhuma estação livre no momento.</p>
                 ) : (
-                  <div className="mt-1 rounded-control border border-ink-700 bg-ink-950 p-2.5">
+                  <div className="mt-1 max-h-24 overflow-y-auto rounded-control border border-ink-700 bg-ink-950 p-2.5 min-[1400px]:max-h-none">
                     <div className="flex flex-col gap-2 @2xl:flex-row @2xl:flex-wrap @2xl:gap-x-5">
                       {CATEGORY_GROUPS.map((group) => {
                         const groupStations = freeStations.filter(
@@ -941,7 +941,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
         </div>
       )}
 
-      <div className="gx-panel @container min-w-0 min-[1500px]:col-start-1 min-[1500px]:row-start-1">
+      <div className="gx-panel @container min-w-0 min-[1400px]:col-start-1 min-[1400px]:row-start-1">
         <div className="flex flex-wrap items-center gap-x-3 border-b border-ink-800 pl-1.5 pr-2">
           <div className="flex" role="group" aria-label="Filtrar sessões">
             {FILTERS.map((item) => {
@@ -1039,7 +1039,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
             </p>
           </div>
         ) : (
-          <ul className="divide-y divide-ink-800">
+          <ul>
             {displayItems.map((item) =>
               item.kind === 'group' ? (
                 <CorujaoGroupCard

@@ -545,34 +545,9 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
         <StatCell icon={Clock} label="Total de Reservas" value={bookings.length} tone="text-ink-200" />
       </div>
 
-      <div className="gx-panel">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-800 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-ink-700 bg-ink-950 text-brand-300">
-              <CalendarClock size={16} />
-            </span>
-            <div className="min-w-0">
-              <h2 className="font-display text-sm font-semibold text-ink-50">Nova Reserva</h2>
-              <p className="truncate text-xs text-ink-500">
-                Estações específicas ou pool por categoria · mínimo 1h
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setShowForm((value) => !value)
-              setFormError(null)
-            }}
-            className={cn('gx-btn px-3 text-xs', showForm ? 'gx-btn-ghost' : 'gx-btn-primary')}
-          >
-            {showForm ? <X size={14} /> : <Plus size={14} />}
-            {showForm ? 'Ocultar formulário' : 'Nova reserva'}
-          </button>
-        </div>
-
-        {showForm && (
-          <div className="space-y-5 p-4 sm:p-5">
+      {showForm && (
+        <div className="gx-panel p-4 sm:p-5">
+          <div className="space-y-5">
             <FormGroup title="Cliente">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block">
@@ -827,8 +802,8 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
               </button>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="gx-panel">
         <div className="flex flex-wrap items-center gap-3 border-b border-ink-800 px-4 py-3">
@@ -851,7 +826,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
             ))}
           </div>
 
-          <label className="relative ml-auto flex min-w-[180px] flex-1 items-center sm:max-w-xs">
+          <label className="relative flex min-w-[180px] flex-1 items-center sm:max-w-xs">
             <Search size={13} className="pointer-events-none absolute left-2.5 text-ink-500" />
             <input
               value={search}
@@ -870,6 +845,17 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
               </button>
             )}
           </label>
+          <button
+            type="button"
+            onClick={() => {
+              setShowForm((value) => !value)
+              setFormError(null)
+            }}
+            className={cn('gx-btn ml-auto px-3 text-xs', showForm ? 'gx-btn-ghost' : 'gx-btn-primary')}
+          >
+            {showForm ? <X size={14} /> : <Plus size={14} />}
+            {showForm ? 'Ocultar formulário' : 'Nova reserva'}
+          </button>
         </div>
 
         <div>

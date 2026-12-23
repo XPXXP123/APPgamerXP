@@ -23,10 +23,14 @@ import type {
 } from '../types/place'
 import {
   CSV_STATUS_LABELS,
+  enumLabel,
   errorMessage,
   formatBytes,
   formatDateTime,
-  formatDurationMs
+  formatDurationMs,
+  INCIDENT_ACTION_LABELS,
+  SESSION_MODE_LABELS,
+  SESSION_STATUS_LABELS
 } from './format'
 import { Badge, EmptyState, type Tone } from './ui'
 
@@ -221,9 +225,15 @@ export function HistoryView({
                         {row.durationFormatted ? (
                           <span className="gx-clock text-brand-300">{row.durationFormatted}</span>
                         ) : null}
-                        {row.status ? <span>Status: {row.status}</span> : null}
-                        {row.sessionMode ? <span>Modo: {row.sessionMode}</span> : null}
-                        {row.incidentAction ? <span>Ação: {row.incidentAction}</span> : null}
+                        {row.status ? (
+                          <span>Status: {enumLabel(SESSION_STATUS_LABELS, row.status)}</span>
+                        ) : null}
+                        {row.sessionMode ? (
+                          <span>Modo: {enumLabel(SESSION_MODE_LABELS, row.sessionMode)}</span>
+                        ) : null}
+                        {row.incidentAction ? (
+                          <span>Ação: {enumLabel(INCIDENT_ACTION_LABELS, row.incidentAction)}</span>
+                        ) : null}
                       </div>
                       {row.reason || row.notes ? (
                         <p className="mt-1.5 text-xs leading-relaxed text-ink-400">

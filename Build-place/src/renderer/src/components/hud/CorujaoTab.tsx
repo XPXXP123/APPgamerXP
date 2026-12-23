@@ -281,55 +281,6 @@ function Section({
   )
 }
 
-/** Ação ao vivo do placar: número grande entre botões − / + de 36px. */
-function ScoreStep({
-  label,
-  value,
-  disabled,
-  onChange,
-  tone
-}: {
-  label: string
-  value: number
-  disabled: boolean
-  onChange: (next: number) => void
-  tone?: string
-}) {
-  return (
-    <div className="flex min-w-0 items-center gap-2">
-      <span className="w-16 shrink-0 truncate text-xs text-ink-400" title={label}>
-        {label}
-      </span>
-      <button
-        type="button"
-        className="gx-btn h-9 w-9 p-0 text-lg"
-        disabled={disabled || value <= 0}
-        aria-label={`Diminuir ${label}`}
-        onClick={() => onChange(value - 1)}
-      >
-        −
-      </button>
-      <span
-        className={cn(
-          'gx-clock min-w-10 text-center text-2xl text-ink-50',
-          tone
-        )}
-      >
-        {value}
-      </span>
-      <button
-        type="button"
-        className="gx-btn h-9 w-9 p-0 text-lg"
-        disabled={disabled}
-        aria-label={`Aumentar ${label}`}
-        onClick={() => onChange(value + 1)}
-      >
-        +
-      </button>
-    </div>
-  )
-}
-
 // ---------------------------------------------------------------------------
 // Componente
 // ---------------------------------------------------------------------------
@@ -850,9 +801,9 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
         </div>
 
         <div className="grid gap-2 sm:grid-cols-2">
-          <div className="flex items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-3 py-2">
             <span className="gx-section-title !mb-0">Placar</span>
-            <div className="flex items-center gap-1.5">
+            <div className="ml-auto flex items-center gap-1.5">
               <button
                 type="button"
                 className={BTN_SOFT}
@@ -881,9 +832,9 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-3 py-2">
             <span className="gx-section-title !mb-0">Placar da série</span>
-            <div className="flex items-center gap-1.5">
+            <div className="ml-auto flex items-center gap-1.5">
               <button
                 type="button"
                 className={BTN_SOFT}
@@ -1008,7 +959,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
             </span>
           }
         >
-          <div className="mx-auto max-w-5xl">
+          <div className="mx-auto max-w-[min(64rem,calc((100dvh-18rem)*16/9))]">
             {hud ? (
               <div className="gx-hud-isolate">
                 <HudStage
@@ -1131,36 +1082,6 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                   </button>
                 )
               })}
-            </div>
-          </Section>
-
-          <Section title="Placar ao vivo" caption="Ajuste rápido durante a partida">
-            <div className="space-y-3">
-              <ScoreStep
-                label={hud ? `A · ${hud.teamA.name}` : 'Equipe A'}
-                value={hud?.teamA.score ?? 0}
-                disabled={!hud}
-                tone="text-brand-300"
-                onChange={(next) => updateTeam('A', { score: next })}
-              />
-              <ScoreStep
-                label={hud ? `B · ${hud.teamB.name}` : 'Equipe B'}
-                value={hud?.teamB.score ?? 0}
-                disabled={!hud}
-                tone="text-royal-300"
-                onChange={(next) => updateTeam('B', { score: next })}
-              />
-              <div className="grid grid-cols-3 gap-1.5 border-t border-ink-800 pt-3">
-                <button type="button" className={BTN_SOFT} onClick={undo}>
-                  <Undo2 size={12} /> Desfazer
-                </button>
-                <button type="button" className={BTN_SOFT} onClick={redo}>
-                  <Redo2 size={12} /> Refazer
-                </button>
-                <button type="button" className={BTN_SOFT} disabled={!hud} onClick={swapSides}>
-                  <ArrowLeftRight size={12} /> Inverter
-                </button>
-              </div>
             </div>
           </Section>
         </div>

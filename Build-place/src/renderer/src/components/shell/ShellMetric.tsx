@@ -1,6 +1,6 @@
 import { cn } from '../../lib/cn'
 
-/** Número do resumo operacional no topo. Zero fica apagado; só o que pede ação ganha cor. */
+/** Item do resumo operacional sob o título. Zero fica apagado; só o que pede ação ganha cor. */
 export default function ShellMetric({
   label,
   value,
@@ -15,9 +15,9 @@ export default function ShellMetric({
   highlightClassName?: string
 }) {
   return (
-    <div className="flex flex-col-reverse gap-1" title={hint}>
-      <dt className="whitespace-nowrap text-xs text-ink-400">{label}</dt>
-      <dd className={cn('gx-clock text-2xl', highlight ? highlightClassName : 'text-ink-400')}>{value}</dd>
+    <div className="flex flex-row-reverse items-baseline gap-1.5 whitespace-nowrap" title={hint}>
+      <dt className="text-xs text-ink-400">{label}</dt>
+      <dd className={cn('text-sm font-bold', highlight ? highlightClassName : 'text-ink-400')}>{value}</dd>
     </div>
   )
 }

@@ -219,9 +219,8 @@ export default function CorujaoGroupCard({
   return (
     <li
       className={cn(
-        'px-4 py-2.5 transition-colors duration-150 @5xl:py-3',
-        clockTone === 'expired' && 'bg-rose-500/10',
-        clockTone === 'warn' && 'bg-amber-500/[0.07]'
+        'relative px-4 py-3 transition-colors duration-150 last:rounded-b-panel @5xl:py-3.5',
+        clockTone === 'expired' && 'bg-rose-500/10'
       )}
     >
       <div className="flex items-center gap-4">
@@ -235,7 +234,7 @@ export default function CorujaoGroupCard({
         <div className="flex min-w-0 flex-1 flex-col gap-x-6 gap-y-1 @5xl:flex-row @5xl:items-center">
           <div className="min-w-0 flex-1 space-y-0.5 @5xl:space-y-1">
             <p
-              className="truncate text-base font-semibold leading-tight text-ink-50"
+              className="line-clamp-2 text-base font-semibold leading-tight text-ink-50"
               title={primarySession.customerName}
             >
               {primarySession.customerName}
@@ -259,7 +258,7 @@ export default function CorujaoGroupCard({
                 <span className="font-medium text-amber-300">{pausedCount} pausada(s)</span>
               )}
             </div>
-            <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs font-medium">
+            <ul className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-xs font-medium @5xl:flex @5xl:flex-wrap @5xl:gap-x-3">
               {sortedSessions.map((member) => {
                 const station = stationMap.get(member.stationId)
                 const category = station ? CATEGORY_META[station.category] : null
@@ -283,7 +282,9 @@ export default function CorujaoGroupCard({
                       size={13}
                       className={cn('shrink-0', !memberExpired && !memberPaused && 'text-ink-400')}
                     />
-                    <span className="truncate">{station?.name ?? 'Estação desconhecida'}</span>
+                    <span className="truncate" title={station?.name}>
+                      {station?.name.split(' · ')[0] ?? 'Estação desconhecida'}
+                    </span>
                   </li>
                 )
               })}

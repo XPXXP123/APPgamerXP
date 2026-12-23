@@ -8,12 +8,14 @@ const HIT_1 = 430
 const HIT_2 = 990
 const SHIELD_SHUT = 1190
 const NAME_SET = 1370
-const FADE_AT = 1560
-const TOTAL = 1740
+/** Fim da luta: a logo voa do centro até o lugar dela no menu, e o painel aparece por baixo. */
+const FLY_AT = 1480
+const TOTAL = 2120
 const REDUCED_HOLD = 300
 
 const EASE_IN = 'cubic-bezier(0.55, 0, 0.9, 0.45)'
 const EASE_OUT = 'cubic-bezier(0.12, 0.75, 0.3, 1)'
+const EASE_FLY = 'cubic-bezier(0.62, 0, 0.16, 1)'
 const EASE_IN_OUT = 'cubic-bezier(0.45, 0, 0.55, 1)'
 
 type Pose = { at: number; x: number; y: number; turn: number; size: number; ease?: string }
@@ -142,9 +144,17 @@ const pct = (v: number, from: number, size: number): string => `${((v - from) / 
 const originOf = (w: Weapon): string => `${pct(w.x, MARK_VIEW.x, MARK_VIEW.w)} ${pct(w.y, MARK_VIEW.y, MARK_VIEW.h)}`
 const at = (ms: number): number => ms / TOTAL
 
-/** Abertura do painel: espada e machado se chocam, cruzam e viram a logo. */
+/** Partes do painel que entram durante o voo da logo, na ordem do atributo data-intro-reveal. */
+const REVEAL: Record<string, { at: number; from: string }> = {
+  nav: { at: FLY_AT + 400, from: 'translateY(14px)' },
+  header: { at: FLY_AT + 110, from: 'translateY(-10px)' },
+  main: { at: FLY_AT + 200, from: 'translateY(18px)' }
+}
+
+/** Abertura do painel: espada e machado se chocam, viram a logo e ela pousa no menu. */
 export default function BrandIntro({ onDone }: { onDone: () => void }) {
   const rootRef = useRef<HTMLDivElement>(null)
+  const flightRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const onDoneRef = useRef(onDone)
@@ -156,43 +166,62 @@ export default function BrandIntro({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     const root = rootRef.current
+    const flight = flightRef.current
     const stage = stageRef.current
     const canvas = canvasRef.current
-    if (!root || !stage || !canvas || finishedRef.current) return
+    if (!root || !flight || !stage || !canvas || finishedRef.current) return
 
     const finish = (): void => {
       if (finishedRef.current) return
       finishedRef.current = true
       onDoneRef.current()
     }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const animations: Animation[] = []
+    let raf = 0
+    // A animação avisa quando termina; o timer é só a garantia de que o painel sempre abre.
+    let timer = window.setTimeout(finish, reduced ? REDUCED_HOLD : TOTAL + 400)
+
+    /** Pular corta a luta e vai direto ao voo da logo; pular de novo abre o painel na hora. */
+    const skip = (): void => {
+      const now = Number(animations[0]?.currentTime ?? TOTAL)
+      if (now >= FLY_AT) {
+        finish()
+        return
+      }
+      animations.forEach((animation) => {
+        animation.currentTime = FLY_AT
+      })
+      window.clearTimeout(timer)
+      timer = window.setTimeout(finish, TOTAL - FLY_AT + 400)
+    }
     const onKey = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape' && e.key !== 'Enter' && e.key !== ' ') return
       // A tecla só pula a abertura; não pode acionar um botão que ainda está coberto.
       e.preventDefault()
       e.stopPropagation()
-      finish()
+      skip()
     }
     window.addEventListener('keydown', onKey, true)
-    root.addEventListener('click', finish)
-
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const timer = window.setTimeout(finish, reduced ? REDUCED_HOLD : TOTAL)
-    const animations: Animation[] = []
-    let raf = 0
+    // O destino do voo é medido uma vez; se a janela mudar de tamanho, abre o painel direto.
+    window.addEventListener('resize', finish)
+    root.addEventListener('click', skip)
 
     if (!reduced) {
       const unit = stage.clientWidth / MARK_VIEW.w
       const edge = Math.max(0, (root.clientWidth / unit - MARK_VIEW.w) / 2)
+      const animate = (el: Element, frames: Keyframe[], delay = 0): Animation => {
+        const animation = el.animate(frames, { duration: TOTAL, delay, fill: 'both' })
+        animations.push(animation)
+        return animation
+      }
       const play = (part: string, frames: Keyframe[], delay = 0): Animation[] =>
-        Array.from(root.querySelectorAll<HTMLElement>(`[data-part="${part}"]`), (el) => {
-          const animation = el.animate(frames, { duration: TOTAL, delay, fill: 'both' })
-          animations.push(animation)
-          return animation
-        })
+        Array.from(root.querySelectorAll<HTMLElement>(`[data-part="${part}"]`), (el) => animate(el, frames, delay))
 
       const sword = weaponFrames(swordPoses(edge), unit)
       const axe = weaponFrames(axePoses(edge), unit)
       const [clock] = play('sword', sword)
+      if (clock) clock.onfinish = finish
       play('axe', axe)
       // Rastro: a mesma arma, um pouco atrasada e quase transparente.
       play('sword-trail', sword, 24)
@@ -235,17 +264,39 @@ export default function BrandIntro({ onDone }: { onDone: () => void }) {
         { offset: 1, opacity: 1 }
       ])
       play('name', [
-        { offset: 0, opacity: 0, transform: 'scale(1.32)' },
-        { offset: at(SHIELD_SHUT + 10), opacity: 0, transform: 'scale(1.32)', easing: EASE_IN },
+        { offset: 0, opacity: 0, transform: 'scale(1.12)' },
+        { offset: at(SHIELD_SHUT + 10), opacity: 0, transform: 'scale(1.12)', easing: EASE_IN },
         { offset: at(NAME_SET - 40), opacity: 1, transform: 'scale(0.985)', easing: 'ease-out' },
         { offset: at(NAME_SET), opacity: 1, transform: 'scale(1)' },
         { offset: 1, opacity: 1, transform: 'scale(1)' }
       ])
-      play('root', [
+
+      // Voo: do centro da tela até o retângulo exato da logo do menu.
+      const anchor = document.querySelector('[data-brand-anchor]')?.getBoundingClientRect()
+      const from = flight.getBoundingClientRect()
+      if (anchor && from.width > 0) {
+        const landing = `translate(${anchor.left - from.left}px, ${anchor.top - from.top}px) scale(${anchor.width / from.width})`
+        play('flight', [
+          { offset: 0, transform: 'translate(0px, 0px) scale(1)' },
+          { offset: at(FLY_AT), transform: 'translate(0px, 0px) scale(1)', easing: EASE_FLY },
+          { offset: 1, transform: landing }
+        ])
+      }
+      play('backdrop', [
         { offset: 0, opacity: 1 },
-        { offset: at(FADE_AT), opacity: 1, easing: 'ease-in' },
+        { offset: at(FLY_AT + 60), opacity: 1, easing: EASE_IN_OUT },
+        { offset: at(FLY_AT + 480), opacity: 0 },
         { offset: 1, opacity: 0 }
       ])
+      document.querySelectorAll<HTMLElement>('[data-intro-reveal]').forEach((el) => {
+        const reveal = REVEAL[el.dataset.introReveal ?? '']
+        if (!reveal) return
+        animate(el, [
+          { offset: 0, opacity: 0, transform: reveal.from },
+          { offset: at(reveal.at), opacity: 0, transform: reveal.from, easing: EASE_OUT },
+          { offset: 1, opacity: 1, transform: 'translateY(0px)' }
+        ])
+      })
 
       const ctx = canvas.getContext('2d')
       if (ctx && clock) {
@@ -265,7 +316,8 @@ export default function BrandIntro({ onDone }: { onDone: () => void }) {
       window.clearTimeout(timer)
       cancelAnimationFrame(raf)
       window.removeEventListener('keydown', onKey, true)
-      root.removeEventListener('click', finish)
+      window.removeEventListener('resize', finish)
+      root.removeEventListener('click', skip)
       animations.forEach((animation) => animation.cancel())
     }
   }, [])
@@ -275,58 +327,61 @@ export default function BrandIntro({ onDone }: { onDone: () => void }) {
 
   return (
     <div ref={rootRef} className="gx-intro" data-part="root" aria-hidden="true">
-      <div ref={stageRef} className="gx-intro-stage" data-part="stage">
-        <div className="gx-intro-layer" data-part="half-left">
-          <svg viewBox={MARK_VIEWBOX} className="gx-intro-half-left">
-            <ShieldShape />
-          </svg>
+      <div className="gx-intro-backdrop" data-part="backdrop" />
+      <div ref={flightRef} className="gx-intro-flight" data-part="flight">
+        <div ref={stageRef} className="gx-intro-stage" data-part="stage">
+          <div className="gx-intro-layer" data-part="half-left">
+            <svg viewBox={MARK_VIEWBOX} className="gx-intro-half-left">
+              <ShieldShape />
+            </svg>
+          </div>
+          <div className="gx-intro-layer" data-part="half-right">
+            <svg viewBox={MARK_VIEWBOX} className="gx-intro-half-right">
+              <ShieldShape />
+            </svg>
+          </div>
+          <div className="gx-intro-layer" data-part="tagline">
+            <svg viewBox={MARK_VIEWBOX}>
+              <TaglineShape />
+            </svg>
+          </div>
+          <div className="gx-intro-layer" data-part="name" style={{ transformOrigin: '50% 42%' }}>
+            <svg viewBox={MARK_VIEWBOX}>
+              <WordmarkShape />
+            </svg>
+          </div>
+          <div
+            className="gx-intro-ring"
+            data-part="ring"
+            style={{ left: pct(SWORD_POSE.x, MARK_VIEW.x, MARK_VIEW.w), top: pct(SWORD_POSE.y, MARK_VIEW.y, MARK_VIEW.h) }}
+          />
+          <div className="gx-intro-layer" data-part="sword-trail" style={{ ...swordOrigin, opacity: 0.22 }}>
+            <svg viewBox={MARK_VIEWBOX}>
+              <SwordShape />
+            </svg>
+          </div>
+          <div className="gx-intro-layer" data-part="axe-trail" style={{ ...axeOrigin, opacity: 0.22 }}>
+            <svg viewBox={MARK_VIEWBOX}>
+              <AxeShape />
+            </svg>
+          </div>
+          <div className="gx-intro-layer" data-part="sword" style={swordOrigin}>
+            <svg viewBox={MARK_VIEWBOX}>
+              <SwordShape />
+            </svg>
+          </div>
+          <div className="gx-intro-layer" data-part="axe" style={axeOrigin}>
+            <svg viewBox={MARK_VIEWBOX}>
+              <AxeShape />
+            </svg>
+          </div>
+          <div
+            className="gx-intro-flash"
+            data-part="flash"
+            style={{ left: pct(CLASH.x, MARK_VIEW.x, MARK_VIEW.w), top: pct(CLASH.y, MARK_VIEW.y, MARK_VIEW.h) }}
+          />
+          <canvas ref={canvasRef} className="gx-intro-sparks" />
         </div>
-        <div className="gx-intro-layer" data-part="half-right">
-          <svg viewBox={MARK_VIEWBOX} className="gx-intro-half-right">
-            <ShieldShape />
-          </svg>
-        </div>
-        <div className="gx-intro-layer" data-part="tagline">
-          <svg viewBox={MARK_VIEWBOX}>
-            <TaglineShape />
-          </svg>
-        </div>
-        <div className="gx-intro-layer" data-part="name" style={{ transformOrigin: '50% 42%' }}>
-          <svg viewBox={MARK_VIEWBOX}>
-            <WordmarkShape />
-          </svg>
-        </div>
-        <div
-          className="gx-intro-ring"
-          data-part="ring"
-          style={{ left: pct(SWORD_POSE.x, MARK_VIEW.x, MARK_VIEW.w), top: pct(SWORD_POSE.y, MARK_VIEW.y, MARK_VIEW.h) }}
-        />
-        <div className="gx-intro-layer" data-part="sword-trail" style={{ ...swordOrigin, opacity: 0.22 }}>
-          <svg viewBox={MARK_VIEWBOX}>
-            <SwordShape />
-          </svg>
-        </div>
-        <div className="gx-intro-layer" data-part="axe-trail" style={{ ...axeOrigin, opacity: 0.22 }}>
-          <svg viewBox={MARK_VIEWBOX}>
-            <AxeShape />
-          </svg>
-        </div>
-        <div className="gx-intro-layer" data-part="sword" style={swordOrigin}>
-          <svg viewBox={MARK_VIEWBOX}>
-            <SwordShape />
-          </svg>
-        </div>
-        <div className="gx-intro-layer" data-part="axe" style={axeOrigin}>
-          <svg viewBox={MARK_VIEWBOX}>
-            <AxeShape />
-          </svg>
-        </div>
-        <div
-          className="gx-intro-flash"
-          data-part="flash"
-          style={{ left: pct(CLASH.x, MARK_VIEW.x, MARK_VIEW.w), top: pct(CLASH.y, MARK_VIEW.y, MARK_VIEW.h) }}
-        />
-        <canvas ref={canvasRef} className="gx-intro-sparks" />
       </div>
     </div>
   )

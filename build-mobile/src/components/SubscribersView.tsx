@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import type { UsePlaceActionsResult } from '../hooks/usePlaceActions'
 import type { PlaceSnapshot, SubscriberWithTodayUsage } from '../types/place'
-import { CATEGORY_LABELS, formatClock, formatDurationMs } from './format'
+import { CATEGORY_LABELS, formatClock, formatDurationMs, SUBSCRIBER_STATUS_LABELS } from './format'
 import {
   Badge,
   EmptyState,
@@ -172,7 +172,7 @@ export function SubscribersView({
                     </p>
                   </div>
                   <Badge tone={statusTone(item.subscriber.status)}>
-                    {item.subscriber.status}
+                    {SUBSCRIBER_STATUS_LABELS[item.subscriber.status]}
                   </Badge>
                 </div>
 
@@ -228,7 +228,7 @@ export function SubscribersView({
                 <div className="mt-2.5 flex items-center justify-between gap-2">
                   <p className="min-w-0 text-xs text-ink-500">
                     {item.subscriber.status !== 'active'
-                      ? `Assinatura ${item.subscriber.status}.`
+                      ? `Assinatura ${SUBSCRIBER_STATUS_LABELS[item.subscriber.status].toLowerCase()}.`
                       : !canEnable && !item.isEnabledNow
                         ? 'Sem estação livre na categoria permitida.'
                         : ''}

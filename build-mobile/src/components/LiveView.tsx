@@ -440,13 +440,11 @@ export function LiveView({
                     highlighted ? 'border-amber-400/80' : 'border-ink-700/60'
                   } ${state === 'inactive' ? 'opacity-60' : ''}`}
                 >
-                  <div className="flex items-center justify-between gap-1.5">
-                    <p className="truncate text-sm font-semibold text-ink-100">{station.name}</p>
-                    <span className="flex shrink-0 items-center gap-1 text-xs">
-                      <span className={`h-1.5 w-1.5 rounded-full ${dot[state]}`} aria-hidden />
-                      <span className={labelTone[state]}>{stationLabel(state)}</span>
-                    </span>
-                  </div>
+                  <p className="truncate text-sm font-semibold text-ink-100">{station.name}</p>
+                  <span className="mt-0.5 flex items-center gap-1 text-xs">
+                    <span className={`h-1.5 w-1.5 rounded-full ${dot[state]}`} aria-hidden />
+                    <span className={labelTone[state]}>{stationLabel(state)}</span>
+                  </span>
                   <p className="mt-0.5 text-xs text-ink-500">{CATEGORY_LABELS[station.category]}</p>
                   {session ? (
                     <p className="mt-1 flex items-center gap-1 text-xs text-ink-300">

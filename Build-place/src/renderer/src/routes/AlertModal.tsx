@@ -427,7 +427,7 @@ export default function AlertModal() {
                         clockLabel="Atraso"
                         clock={formatDelay(delayMs)}
                       >
-                        <div className="mt-3 grid grid-cols-[minmax(0,2.4fr)_repeat(3,minmax(0,1fr))] gap-2">
+                        <div className="mt-2 grid grid-cols-[minmax(0,2.4fr)_repeat(3,minmax(0,1fr))] gap-2">
                           <button
                             type="button"
                             disabled={busy}
@@ -484,7 +484,7 @@ export default function AlertModal() {
                         </button>
 
                         {incidentOpen && (
-                          <div className="mt-2 space-y-3 border-t border-ink-800 pt-3">
+                          <div className="mt-2 space-y-2 border-t border-ink-800 pt-2">
                             <p className="text-sm font-medium text-amber-200">
                               Motivo do incidente · repõe o tempo inicial da sessão
                             </p>
