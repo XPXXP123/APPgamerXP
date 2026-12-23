@@ -1,16 +1,16 @@
-// Primitivos visuais do tema dark/neon GamerXP.
+// Primitivos visuais do tema escuro GamerXP (tinta azul + ciano único acento).
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
 
 export type Tone = 'cyan' | 'green' | 'amber' | 'red' | 'violet' | 'slate'
 
 const TONE_CLASSES: Record<Tone, string> = {
-  cyan: 'border-gx-cyan/40 bg-gx-cyan/10 text-gx-cyan',
-  green: 'border-brand-400/40 bg-brand-400/10 text-brand-300',
-  amber: 'border-amber-400/40 bg-amber-400/10 text-amber-300',
-  red: 'border-rose-400/40 bg-rose-400/10 text-rose-300',
-  violet: 'border-royal-400/40 bg-royal-400/10 text-royal-300',
-  slate: 'border-ink-600/50 bg-ink-700/20 text-ink-300'
+  cyan: 'border-brand-400/50 bg-brand-400/10 text-brand-300',
+  green: 'border-brand-500/40 bg-brand-500/10 text-brand-200',
+  amber: 'border-amber-400/40 bg-amber-400/10 text-amber-200',
+  red: 'border-rose-400/40 bg-rose-400/10 text-rose-200',
+  violet: 'border-royal-400/40 bg-royal-400/10 text-royal-200',
+  slate: 'border-ink-600/60 bg-ink-800/40 text-ink-300'
 }
 
 export function Badge({
@@ -23,11 +23,7 @@ export function Badge({
   className?: string
 }) {
   return (
-    <span
-      className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${TONE_CLASSES[tone]} ${className}`}
-    >
-      {children}
-    </span>
+    <span className={`gx-badge ${TONE_CLASSES[tone]} ${className}`}>{children}</span>
   )
 }
 
@@ -38,13 +34,7 @@ export function Card({
   children: ReactNode
   className?: string
 }) {
-  return (
-    <section
-      className={`rounded-2xl border border-gx-line/80 bg-gx-panel p-4 shadow-[0_6px_24px_rgba(0,0,0,0.25)] ${className}`}
-    >
-      {children}
-    </section>
-  )
+  return <section className={`gx-panel p-4 ${className}`}>{children}</section>
 }
 
 export function EmptyState({
@@ -57,10 +47,10 @@ export function EmptyState({
   description: string
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-gx-line bg-gx-panel/40 px-6 py-10 text-center">
+    <div className="flex flex-col items-center gap-2 rounded-panel border border-dashed border-ink-700 px-6 py-10 text-center">
       <div className="text-ink-500">{icon}</div>
       <p className="text-sm font-semibold text-ink-200">{title}</p>
-      <p className="text-xs leading-relaxed text-ink-400">{description}</p>
+      <p className="max-w-xs text-xs leading-relaxed text-ink-400">{description}</p>
     </div>
   )
 }
@@ -79,28 +69,28 @@ export function ModalShell({
   children: ReactNode
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink-950/85 sm:items-center sm:p-4">
       <div
-        className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-gx-line bg-gx-panel shadow-neon sm:rounded-3xl"
+        className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-panel border border-ink-700 bg-ink-900 shadow-neon sm:rounded-panel"
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <div className="flex items-start gap-3 border-b border-gx-line/80 px-4 py-4">
+        <div className="flex items-start gap-3 border-b border-ink-700/70 px-4 pb-3 pt-4">
           <div className="min-w-0 flex-1">
-            <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
-              {title}
-            </h2>
-            {subtitle ? <p className="mt-0.5 text-xs text-ink-400">{subtitle}</p> : null}
+            <h2 className="gx-title text-lg">{title}</h2>
+            {subtitle ? (
+              <p className="mt-0.5 text-xs leading-relaxed text-ink-400">{subtitle}</p>
+            ) : null}
           </div>
           {dismissible ? (
             <button
               type="button"
               onClick={onClose}
               aria-label="Fechar"
-              className="rounded-lg border border-gx-line p-1.5 text-ink-400 transition hover:border-gx-cyan/50 hover:text-gx-cyan"
+              className="-mr-1 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-400 transition-colors hover:bg-ink-800 hover:text-brand-300"
             >
-              <X className="h-4 w-4" aria-hidden />
+              <X className="h-5 w-5" aria-hidden />
             </button>
           ) : null}
         </div>
@@ -110,10 +100,9 @@ export function ModalShell({
   )
 }
 
-export const INPUT_CLASS =
-  'w-full rounded-xl border border-gx-line bg-gx-card px-3 py-2.5 text-sm text-ink-100 placeholder:text-ink-500 outline-none transition focus:border-gx-cyan/70 focus:ring-1 focus:ring-gx-cyan/30'
+export const INPUT_CLASS = 'gx-field'
 
-export const LABEL_CLASS = 'mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-ink-400'
+export const LABEL_CLASS = 'mb-1.5 block text-xs font-medium text-ink-400'
 
 export function PrimaryButton({
   children,
@@ -121,11 +110,7 @@ export function PrimaryButton({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button
-      type="button"
-      {...props}
-      className={`flex w-full items-center justify-center gap-2 rounded-xl bg-gx-cyan px-3 py-2.5 text-sm font-bold text-gx-dark transition hover:bg-gx-glow disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
-    >
+    <button type="button" {...props} className={`gx-btn-primary ${className}`}>
       {children}
     </button>
   )
@@ -137,11 +122,7 @@ export function SecondaryButton({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button
-      type="button"
-      {...props}
-      className={`flex items-center justify-center gap-2 rounded-xl border border-gx-line bg-gx-card px-3 py-2.5 text-sm font-semibold text-ink-200 transition hover:border-gx-cyan/50 hover:text-gx-cyan disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
-    >
+    <button type="button" {...props} className={`gx-btn-ghost ${className}`}>
       {children}
     </button>
   )
@@ -149,7 +130,7 @@ export function SecondaryButton({
 
 export function ErrorBox({ message }: { message: string }) {
   return (
-    <p className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs leading-relaxed text-rose-200">
+    <p className="rounded-control border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs leading-relaxed text-rose-200">
       {message}
     </p>
   )

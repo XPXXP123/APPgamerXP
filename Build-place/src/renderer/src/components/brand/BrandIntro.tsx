@@ -1,0 +1,333 @@
+import { useEffect, useRef } from 'react'
+import { AxeShape, ShieldShape, SwordShape, TaglineShape, WordmarkShape } from './GamerXpMark'
+import { AXE_POSE, MARK_VIEW, MARK_VIEWBOX, SWORD_POSE } from './logoPaths'
+import './brand-intro.css'
+
+/* Roteiro, em ms. */
+const HIT_1 = 430
+const HIT_2 = 990
+const SHIELD_SHUT = 1190
+const NAME_SET = 1370
+const FADE_AT = 1560
+const TOTAL = 1740
+const REDUCED_HOLD = 300
+
+const EASE_IN = 'cubic-bezier(0.55, 0, 0.9, 0.45)'
+const EASE_OUT = 'cubic-bezier(0.12, 0.75, 0.3, 1)'
+const EASE_IN_OUT = 'cubic-bezier(0.45, 0, 0.55, 1)'
+
+type Pose = { at: number; x: number; y: number; turn: number; size: number; ease?: string }
+type Weapon = { x: number; y: number; angle: number }
+
+/**
+ * Pose em que o ponto `grip` do eixo da arma (em unidades da logo) fica no ponto (px, py) do palco.
+ * O resultado é relativo à pose final: x = y = turn = 0 e size = 1 é exatamente a arma da logo.
+ */
+function aim(
+  weapon: Weapon,
+  at: number,
+  size: number,
+  turn: number,
+  grip: number,
+  px: number,
+  py: number,
+  ease?: string
+): Pose {
+  const rad = ((weapon.angle + turn) * Math.PI) / 180
+  return { at, turn, size, x: px + Math.sin(rad) * grip * size - weapon.x, y: py - Math.cos(rad) * grip * size - weapon.y, ease }
+}
+
+/** Ponto do primeiro choque: o centro da tela. */
+const CLASH = { x: 140.5, y: 136 }
+
+/* As armas lutam perto da câmera (maiores) e recuam para o tamanho da logo no golpe final. */
+function swordPoses(edge: number): Pose[] {
+  return [
+    // Entra pela esquerda já armada para trás, segura um instante e dispara.
+    aim(SWORD_POSE, 0, 2.3, -176, 0, -edge - 90, 176),
+    aim(SWORD_POSE, 130, 2.3, -192, 0, -edge * 0.5, 168, EASE_OUT),
+    aim(SWORD_POSE, HIT_1, 2, -84, 24, CLASH.x, CLASH.y, EASE_IN),
+    // Trava curta do impacto, depois ricocheteia.
+    aim(SWORD_POSE, HIT_1 + 45, 2, -81, 24, CLASH.x + 2, CLASH.y + 1),
+    aim(SWORD_POSE, 690, 2, -150, 0, 42, 146, EASE_OUT),
+    aim(SWORD_POSE, 790, 2.1, -164, 0, 30, 132, EASE_IN_OUT),
+    // Segundo golpe: desce girando e crava na pose da logo.
+    { at: HIT_2, x: 0, y: 0, turn: 0, size: 1, ease: EASE_IN }
+  ]
+}
+
+function axePoses(edge: number): Pose[] {
+  return [
+    aim(AXE_POSE, 0, 2.3, 34, 0, 281 + edge + 90, 172),
+    aim(AXE_POSE, 130, 2.3, 48, 0, 281 + edge * 0.5, 162, EASE_OUT),
+    aim(AXE_POSE, HIT_1, 2, -88, -24, CLASH.x, CLASH.y, EASE_IN),
+    aim(AXE_POSE, HIT_1 + 45, 2, -91, -24, CLASH.x - 2, CLASH.y + 1),
+    aim(AXE_POSE, 690, 2, 30, 0, 238, 146, EASE_OUT),
+    aim(AXE_POSE, 790, 2.1, 46, 0, 250, 132, EASE_IN_OUT),
+    { at: HIT_2, x: 0, y: 0, turn: 0, size: 1, ease: EASE_IN }
+  ]
+}
+
+/** Converte as poses em keyframes. O easing de um keyframe vale para o trecho que sai dele. */
+function weaponFrames(poses: Pose[], unit: number): Keyframe[] {
+  const frames: Keyframe[] = poses.map((p, i) => ({
+    offset: p.at / TOTAL,
+    transform: `translate(${p.x * unit}px, ${p.y * unit}px) rotate(${p.turn}deg) scale(${p.size})`,
+    easing: poses[i + 1]?.ease ?? 'linear'
+  }))
+  frames.push({ offset: 1, transform: 'translate(0px, 0px) rotate(0deg) scale(1)' })
+  return frames
+}
+
+/** Tremor curto, que morre sozinho. */
+function shake(at: number, force: number): Keyframe[] {
+  const steps = [0, 1, -0.7, 0.42, -0.2, 0]
+  return steps.map((s, i) => ({
+    offset: (at + i * 26) / TOTAL,
+    transform: `translate(${s * force * 0.45}px, ${s * force}px)`
+  }))
+}
+
+type Spark = { t0: number; x: number; y: number; vx: number; vy: number; life: number; size: number; color: string }
+const SPARK_COLORS = ['#ffffff', '#cff6fe', '#6adef5', '#29d0e6']
+
+function makeSparks(): Spark[] {
+  const burst = (t0: number, x: number, y: number, count: number, speed: number): Spark[] =>
+    Array.from({ length: count }, (_, i) => {
+      // Mais faíscas para os lados e para cima, como metal raspando.
+      const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.5
+      const v = speed * (0.35 + Math.random() ** 1.6)
+      return {
+        t0: t0 + Math.random() * 18,
+        x,
+        y,
+        vx: Math.cos(angle) * v * 1.25,
+        vy: Math.sin(angle) * v - speed * 0.22,
+        life: 190 + Math.random() * 230,
+        size: 0.55 + Math.random() * 0.95,
+        color: SPARK_COLORS[i % SPARK_COLORS.length]
+      }
+    })
+  return [...burst(HIT_1, CLASH.x, CLASH.y, 30, 0.3), ...burst(HIT_2, SWORD_POSE.x, SWORD_POSE.y - 1, 44, 0.42)]
+}
+
+const SPARKS_VIEW = { x: MARK_VIEW.x - MARK_VIEW.w * 0.3, y: MARK_VIEW.y - MARK_VIEW.h * 0.3, w: MARK_VIEW.w * 1.6 }
+
+/** A posição depende só do tempo, então um quadro perdido não muda a trajetória. */
+function drawSparks(ctx: CanvasRenderingContext2D, sparks: Spark[], now: number): void {
+  const { width, height } = ctx.canvas
+  const k = width / SPARKS_VIEW.w
+  ctx.clearRect(0, 0, width, height)
+  ctx.lineCap = 'round'
+  const place = (s: Spark, t: number): [number, number] => {
+    const travel = 170 * (1 - Math.exp(-t / 170))
+    return [(s.x + s.vx * travel - SPARKS_VIEW.x) * k, (s.y + s.vy * travel + 0.00016 * t * t - SPARKS_VIEW.y) * k]
+  }
+  for (const s of sparks) {
+    const t = now - s.t0
+    if (t < 0 || t > s.life) continue
+    const left = 1 - t / s.life
+    ctx.globalAlpha = Math.min(1, left * 1.6)
+    ctx.strokeStyle = s.color
+    ctx.lineWidth = s.size * k * (0.4 + left * 0.6)
+    ctx.beginPath()
+    ctx.moveTo(...place(s, Math.max(0, t - 26)))
+    ctx.lineTo(...place(s, t))
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+}
+
+const pct = (v: number, from: number, size: number): string => `${((v - from) / size) * 100}%`
+const originOf = (w: Weapon): string => `${pct(w.x, MARK_VIEW.x, MARK_VIEW.w)} ${pct(w.y, MARK_VIEW.y, MARK_VIEW.h)}`
+const at = (ms: number): number => ms / TOTAL
+
+/** Abertura do painel: espada e machado se chocam, cruzam e viram a logo. */
+export default function BrandIntro({ onDone }: { onDone: () => void }) {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const onDoneRef = useRef(onDone)
+  const finishedRef = useRef(false)
+
+  useEffect(() => {
+    onDoneRef.current = onDone
+  }, [onDone])
+
+  useEffect(() => {
+    const root = rootRef.current
+    const stage = stageRef.current
+    const canvas = canvasRef.current
+    if (!root || !stage || !canvas || finishedRef.current) return
+
+    const finish = (): void => {
+      if (finishedRef.current) return
+      finishedRef.current = true
+      onDoneRef.current()
+    }
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' && e.key !== 'Enter' && e.key !== ' ') return
+      // A tecla só pula a abertura; não pode acionar um botão que ainda está coberto.
+      e.preventDefault()
+      e.stopPropagation()
+      finish()
+    }
+    window.addEventListener('keydown', onKey, true)
+    root.addEventListener('click', finish)
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const timer = window.setTimeout(finish, reduced ? REDUCED_HOLD : TOTAL)
+    const animations: Animation[] = []
+    let raf = 0
+
+    if (!reduced) {
+      const unit = stage.clientWidth / MARK_VIEW.w
+      const edge = Math.max(0, (root.clientWidth / unit - MARK_VIEW.w) / 2)
+      const play = (part: string, frames: Keyframe[], delay = 0): Animation[] =>
+        Array.from(root.querySelectorAll<HTMLElement>(`[data-part="${part}"]`), (el) => {
+          const animation = el.animate(frames, { duration: TOTAL, delay, fill: 'both' })
+          animations.push(animation)
+          return animation
+        })
+
+      const sword = weaponFrames(swordPoses(edge), unit)
+      const axe = weaponFrames(axePoses(edge), unit)
+      const [clock] = play('sword', sword)
+      play('axe', axe)
+      // Rastro: a mesma arma, um pouco atrasada e quase transparente.
+      play('sword-trail', sword, 24)
+      play('axe-trail', axe, 24)
+
+      play('stage', [
+        { offset: 0, transform: 'translate(0px, 0px)' },
+        ...shake(HIT_1, unit * 1.3),
+        ...shake(HIT_2, unit * 2.2),
+        { offset: 1, transform: 'translate(0px, 0px)' }
+      ])
+      play('flash', [
+        { offset: 0, opacity: 0, transform: 'translate(-50%, -50%) scale(0.35)' },
+        { offset: at(HIT_1 - 12), opacity: 0, transform: 'translate(-50%, -50%) scale(0.35)' },
+        { offset: at(HIT_1 + 22), opacity: 0.85, transform: 'translate(-50%, -50%) scale(0.8)', easing: 'ease-out' },
+        { offset: at(HIT_1 + 210), opacity: 0, transform: 'translate(-50%, -50%) scale(1.15)' },
+        { offset: 1, opacity: 0, transform: 'translate(-50%, -50%) scale(1.15)' }
+      ])
+      play('ring', [
+        { offset: 0, opacity: 0, transform: 'translate(-50%, -50%) scale(0.1)' },
+        { offset: at(HIT_2 - 1), opacity: 0, transform: 'translate(-50%, -50%) scale(0.1)' },
+        { offset: at(HIT_2), opacity: 0.8, transform: 'translate(-50%, -50%) scale(0.1)', easing: EASE_OUT },
+        { offset: at(HIT_2 + 260), opacity: 0, transform: 'translate(-50%, -50%) scale(1.5)' },
+        { offset: 1, opacity: 0, transform: 'translate(-50%, -50%) scale(1.5)' }
+      ])
+
+      const half = (side: number): Keyframe[] => [
+        { offset: 0, opacity: 0, transform: `translateX(${side * 34}%)` },
+        { offset: at(HIT_2 + 30), opacity: 0, transform: `translateX(${side * 34}%)`, easing: EASE_IN },
+        { offset: at(HIT_2 + 100), opacity: 1, transform: `translateX(${side * 24}%)`, easing: EASE_IN },
+        { offset: at(SHIELD_SHUT), opacity: 1, transform: 'translateX(0%)' },
+        { offset: 1, opacity: 1, transform: 'translateX(0%)' }
+      ]
+      play('half-left', half(-1))
+      play('half-right', half(1))
+      play('tagline', [
+        { offset: 0, opacity: 0 },
+        { offset: at(SHIELD_SHUT), opacity: 0 },
+        { offset: at(SHIELD_SHUT + 110), opacity: 1 },
+        { offset: 1, opacity: 1 }
+      ])
+      play('name', [
+        { offset: 0, opacity: 0, transform: 'scale(1.32)' },
+        { offset: at(SHIELD_SHUT + 10), opacity: 0, transform: 'scale(1.32)', easing: EASE_IN },
+        { offset: at(NAME_SET - 40), opacity: 1, transform: 'scale(0.985)', easing: 'ease-out' },
+        { offset: at(NAME_SET), opacity: 1, transform: 'scale(1)' },
+        { offset: 1, opacity: 1, transform: 'scale(1)' }
+      ])
+      play('root', [
+        { offset: 0, opacity: 1 },
+        { offset: at(FADE_AT), opacity: 1, easing: 'ease-in' },
+        { offset: 1, opacity: 0 }
+      ])
+
+      const ctx = canvas.getContext('2d')
+      if (ctx && clock) {
+        const density = Math.min(window.devicePixelRatio || 1, 1.5)
+        canvas.width = Math.round(canvas.clientWidth * density)
+        canvas.height = Math.round(canvas.clientHeight * density)
+        const sparks = makeSparks()
+        const loop = (): void => {
+          drawSparks(ctx, sparks, Number(clock.currentTime ?? 0))
+          raf = requestAnimationFrame(loop)
+        }
+        raf = requestAnimationFrame(loop)
+      }
+    }
+
+    return () => {
+      window.clearTimeout(timer)
+      cancelAnimationFrame(raf)
+      window.removeEventListener('keydown', onKey, true)
+      root.removeEventListener('click', finish)
+      animations.forEach((animation) => animation.cancel())
+    }
+  }, [])
+
+  const swordOrigin = { transformOrigin: originOf(SWORD_POSE) }
+  const axeOrigin = { transformOrigin: originOf(AXE_POSE) }
+
+  return (
+    <div ref={rootRef} className="gx-intro" data-part="root" aria-hidden="true">
+      <div ref={stageRef} className="gx-intro-stage" data-part="stage">
+        <div className="gx-intro-layer" data-part="half-left">
+          <svg viewBox={MARK_VIEWBOX} className="gx-intro-half-left">
+            <ShieldShape />
+          </svg>
+        </div>
+        <div className="gx-intro-layer" data-part="half-right">
+          <svg viewBox={MARK_VIEWBOX} className="gx-intro-half-right">
+            <ShieldShape />
+          </svg>
+        </div>
+        <div className="gx-intro-layer" data-part="tagline">
+          <svg viewBox={MARK_VIEWBOX}>
+            <TaglineShape />
+          </svg>
+        </div>
+        <div className="gx-intro-layer" data-part="name" style={{ transformOrigin: '50% 42%' }}>
+          <svg viewBox={MARK_VIEWBOX}>
+            <WordmarkShape />
+          </svg>
+        </div>
+        <div
+          className="gx-intro-ring"
+          data-part="ring"
+          style={{ left: pct(SWORD_POSE.x, MARK_VIEW.x, MARK_VIEW.w), top: pct(SWORD_POSE.y, MARK_VIEW.y, MARK_VIEW.h) }}
+        />
+        <div className="gx-intro-layer" data-part="sword-trail" style={{ ...swordOrigin, opacity: 0.22 }}>
+          <svg viewBox={MARK_VIEWBOX}>
+            <SwordShape />
+          </svg>
+        </div>
+        <div className="gx-intro-layer" data-part="axe-trail" style={{ ...axeOrigin, opacity: 0.22 }}>
+          <svg viewBox={MARK_VIEWBOX}>
+            <AxeShape />
+          </svg>
+        </div>
+        <div className="gx-intro-layer" data-part="sword" style={swordOrigin}>
+          <svg viewBox={MARK_VIEWBOX}>
+            <SwordShape />
+          </svg>
+        </div>
+        <div className="gx-intro-layer" data-part="axe" style={axeOrigin}>
+          <svg viewBox={MARK_VIEWBOX}>
+            <AxeShape />
+          </svg>
+        </div>
+        <div
+          className="gx-intro-flash"
+          data-part="flash"
+          style={{ left: pct(CLASH.x, MARK_VIEW.x, MARK_VIEW.w), top: pct(CLASH.y, MARK_VIEW.y, MARK_VIEW.h) }}
+        />
+        <canvas ref={canvasRef} className="gx-intro-sparks" />
+      </div>
+    </div>
+  )
+}

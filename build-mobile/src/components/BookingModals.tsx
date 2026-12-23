@@ -154,7 +154,7 @@ export function NewBookingModal({
               type="datetime-local"
               value={startsAtText}
               onChange={(event) => setStartsAtText(event.target.value)}
-              className={`${INPUT_CLASS} text-xs`}
+              className={`${INPUT_CLASS} px-2 text-xs`}
             />
           </div>
           <div>
@@ -166,17 +166,17 @@ export function NewBookingModal({
               type="datetime-local"
               value={endsAtText}
               onChange={(event) => setEndsAtText(event.target.value)}
-              className={`${INPUT_CLASS} text-xs`}
+              className={`${INPUT_CLASS} px-2 text-xs`}
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 rounded-xl border border-gx-line bg-gx-card p-1">
+        <div className="grid grid-cols-2 gap-1 rounded-control border border-ink-700 bg-ink-950/60 p-1">
           <button
             type="button"
             onClick={() => setMode('specific_stations')}
-            className={`rounded-lg py-2 text-xs font-semibold transition ${
-              mode === 'specific_stations' ? 'bg-gx-cyan/15 text-gx-cyan' : 'text-ink-400'
+            className={`min-h-11 rounded-control px-1 text-xs font-semibold transition-colors ${
+              mode === 'specific_stations' ? 'bg-brand-400/15 text-brand-300' : 'text-ink-400'
             }`}
           >
             Estações específicas
@@ -184,8 +184,8 @@ export function NewBookingModal({
           <button
             type="button"
             onClick={() => setMode('category_pool')}
-            className={`rounded-lg py-2 text-xs font-semibold transition ${
-              mode === 'category_pool' ? 'bg-gx-cyan/15 text-gx-cyan' : 'text-ink-400'
+            className={`min-h-11 rounded-control px-1 text-xs font-semibold transition-colors ${
+              mode === 'category_pool' ? 'bg-brand-400/15 text-brand-300' : 'text-ink-400'
             }`}
           >
             Pool por categoria
@@ -205,16 +205,16 @@ export function NewBookingModal({
                       key={station.id}
                       type="button"
                       onClick={() => toggleStation(station.id)}
-                      className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs transition ${
+                      className={`flex min-h-11 items-center gap-2 rounded-control border px-2.5 py-2 text-left text-xs transition-colors ${
                         selected
-                          ? 'border-gx-cyan/60 bg-gx-cyan/10 text-gx-cyan'
-                          : 'border-gx-line bg-gx-card text-ink-300'
+                          ? 'border-brand-400/60 bg-brand-400/10 text-brand-300'
+                          : 'border-ink-700 bg-ink-800/40 text-ink-300'
                       }`}
                     >
                       <CheckCircle2 className={`h-3.5 w-3.5 shrink-0 ${selected ? 'opacity-100' : 'opacity-30'}`} aria-hidden />
                       <span className="min-w-0 truncate">
                         <span className="block truncate font-semibold">{station.name}</span>
-                        <span className="block text-[10px] text-ink-500">
+                        <span className="block text-xs text-ink-500">
                           {CATEGORY_LABELS[station.category]}
                         </span>
                       </span>
@@ -269,7 +269,7 @@ export function NewBookingModal({
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
             placeholder="Observações para o atendimento"
-            className={INPUT_CLASS}
+            className={`${INPUT_CLASS} py-2`}
           />
         </div>
 
@@ -369,9 +369,10 @@ export function CheckInModal({
       onClose={onClose}
     >
       <div className="space-y-4">
-        <div className="rounded-xl border border-gx-line bg-gx-card p-3 text-xs text-ink-300">
+        <div className="rounded-control border border-ink-700 bg-ink-800/40 p-3 text-xs text-ink-300">
           <p>
-            Duração prevista: <span className="font-semibold text-white">{formatDurationMs(booking.endsAt - nowMs)}</span>
+            Duração prevista:{' '}
+            <span className="gx-clock text-sm text-brand-300">{formatDurationMs(booking.endsAt - nowMs)}</span>
           </p>
           {nowMs - booking.startsAt > BOOKING_LATE_ALERT_MS ? (
             <p className="mt-1 text-amber-300">Check-in tardio: a sessão usa o tempo restante da reserva.</p>
@@ -385,7 +386,7 @@ export function CheckInModal({
               {booking.stationIds.map((id) => (
                 <span
                   key={id}
-                  className="rounded-lg border border-gx-cyan/40 bg-gx-cyan/10 px-2.5 py-1.5 text-xs font-semibold text-gx-cyan"
+                  className="rounded-control border border-brand-400/40 bg-brand-400/10 px-2.5 py-1.5 text-xs font-semibold text-brand-300"
                 >
                   {stationById.get(id)?.name ?? id}
                 </span>
@@ -407,14 +408,14 @@ export function CheckInModal({
                     type="button"
                     disabled={blocked}
                     onClick={() => toggle(station.id)}
-                    className={`rounded-xl border px-2.5 py-2 text-left text-xs transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                    className={`min-h-11 rounded-control border px-2.5 py-2 text-left text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                       isSelected
-                        ? 'border-gx-cyan/60 bg-gx-cyan/10 text-gx-cyan'
-                        : 'border-gx-line bg-gx-card text-ink-300'
+                        ? 'border-brand-400/60 bg-brand-400/10 text-brand-300'
+                        : 'border-ink-700 bg-ink-800/40 text-ink-300'
                     }`}
                   >
                     <span className="block truncate font-semibold">{station.name}</span>
-                    <span className="block text-[10px] text-ink-500">
+                    <span className="block text-xs text-ink-500">
                       {blocked ? 'Ocupada / reservada' : 'Livre'}
                     </span>
                   </button>
@@ -424,7 +425,7 @@ export function CheckInModal({
           </div>
         )}
 
-        <p className="text-[11px] text-ink-500">
+        <p className="text-xs text-ink-500">
           Status atual: {BOOKING_STATUS_LABELS[booking.status]}
         </p>
         {error ? <ErrorBox message={error} /> : null}

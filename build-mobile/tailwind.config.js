@@ -11,18 +11,26 @@ export default {
         gx: {
           dark: '#060d15',
           panel: '#0c1824',
-          card: '#112130',
-          line: '#172938',
+          card: '#172938',
+          line: '#263b4c',
           cyan: '#33cbe9',
           blue: '#437fea',
           glow: '#6adef5'
         }
       },
+      borderRadius: {
+        panel: '6px',
+        control: '4px'
+      },
       boxShadow: {
-        neon: '0 0 24px rgba(34, 211, 238, 0.22)'
+        neon: '0 0 20px rgba(51, 203, 233, 0.18)'
       },
       fontFamily: {
-        display: ['Rajdhani', 'ui-sans-serif', 'system-ui', 'sans-serif']
+        display: ['Chakra Petch', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        body: ['Archivo', 'ui-sans-serif', 'system-ui', 'sans-serif']
+      },
+      transitionTimingFunction: {
+        gx: 'cubic-bezier(0.2, 0.8, 0.2, 1)'
       }
     }
   },

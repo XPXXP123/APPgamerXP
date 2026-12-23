@@ -1,15 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  CalendarClock,
   CheckCircle2,
   CircleAlert,
-  Clock,
-  Flag,
   Loader2,
   Monitor,
   Plus,
   ShieldAlert,
-  Timer,
   TriangleAlert,
   UserX,
   Volume2,
@@ -60,6 +56,63 @@ function describeError(error: unknown, fallback: string): string {
     return error.message.replace(/^Error invoking remote method '[^']+':\s*/i, '').replace(/^Error:\s*/i, '')
   }
   return fallback
+}
+
+type AlertTone = 'urgent' | 'attention'
+
+/** Bloco de um alerta: quem, onde e há quanto tempo, legível de longe; ações logo abaixo. */
+function AlertEntry({
+  tone,
+  name,
+  tag,
+  place,
+  detail,
+  clockLabel,
+  clock,
+  children
+}: {
+  tone: AlertTone
+  name: string
+  tag?: string
+  place: string
+  detail: string
+  clockLabel: string
+  clock: string
+  children: ReactNode
+}) {
+  const accent = tone === 'urgent' ? 'text-rose-300' : 'text-amber-300'
+  return (
+    <li className="px-5 py-3">
+      <div className="flex items-start gap-5">
+        <div className="min-w-0 flex-1">
+          <p title={name} className="line-clamp-2 break-words font-display text-3xl font-bold leading-tight text-ink-50">
+            {name}
+          </p>
+          <p title={place} className="mt-1 flex items-center gap-2 text-xl font-semibold text-ink-100">
+            <Monitor size={20} aria-hidden="true" className="shrink-0 text-ink-400" />
+            <span className="truncate">{place}</span>
+          </p>
+          <p className="mt-1 text-sm text-ink-300">
+            {tag && <span className={cn('mr-2 font-semibold', accent)}>{tag}</span>}
+            {detail}
+          </p>
+        </div>
+        <div className="shrink-0 text-right">
+          <p className="text-sm font-medium text-ink-300">{clockLabel}</p>
+          <p className={cn('gx-clock mt-1 text-6xl', accent)}>{clock}</p>
+        </div>
+      </div>
+      {children}
+    </li>
+  )
+}
+
+function EntryError({ message }: { message: string }) {
+  return (
+    <p role="alert" className="mt-3 flex items-center gap-2 text-sm font-medium text-rose-200">
+      <CircleAlert size={16} aria-hidden="true" className="shrink-0 text-rose-300" /> {message}
+    </p>
+  )
 }
 
 export default function AlertModal() {
@@ -305,74 +358,210 @@ export default function AlertModal() {
   const totalAlerts = alerts.length + bookingAlerts.length
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-ink-950 text-ink-100">
-      <header className="flex h-16 shrink-0 items-center gap-3 border-b border-rose-500/40 bg-gradient-to-r from-rose-950/80 via-rose-950/40 to-ink-950 px-5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-rose-500/20 text-rose-300">
-          <TriangleAlert size={22} />
-        </div>
+    <div className="gx-ui flex h-screen w-screen flex-col overflow-hidden">
+      <header className="flex h-16 shrink-0 items-center gap-3 border-b border-rose-500/50 bg-rose-950 px-5">
+        <TriangleAlert size={28} aria-hidden="true" className="shrink-0 text-rose-300" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-base font-bold tracking-tight text-rose-50">
-            Tempo Esgotado — Aguardando Confirmação
-          </h1>
-          <p className="truncate text-[11px] text-rose-200/70">
-            Janela bloqueante · confirme todos os alertas para fechá-la
+          <h1 className="gx-title truncate">Tempo Esgotado — Aguardando Confirmação</h1>
+          <p className="truncate text-xs text-rose-100">
+            <span className="font-bold">
+              {totalAlerts} {totalAlerts === 1 ? 'alerta' : 'alertas'} na fila
+            </span>{' '}
+            · confirme todos os alertas para fechá-la
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-100">
-            {totalAlerts} {totalAlerts === 1 ? 'alerta' : 'alertas'} na fila
-          </span>
-          <button
-            type="button"
-            onClick={() => setMuted((prev) => !prev)}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors',
-              muted
-                ? 'border-amber-400/50 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25'
-                : 'border-ink-600 bg-ink-800/80 text-ink-100 hover:bg-ink-700/80'
-            )}
-          >
-            {muted ? <Volume2 size={14} /> : <VolumeX size={14} />}
-            {muted ? 'Reativar Som' : 'Silenciar Som'}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setMuted((prev) => !prev)}
+          className={cn('gx-btn shrink-0', muted && 'border-amber-400 text-amber-200')}
+        >
+          {muted ? <Volume2 size={16} aria-hidden="true" /> : <VolumeX size={16} aria-hidden="true" />}
+          {muted ? 'Reativar Som' : 'Silenciar Som'}
+        </button>
       </header>
 
       {muted && totalAlerts > 0 && (
-        <div className="flex shrink-0 items-center gap-2 border-b border-amber-400/40 bg-amber-500/15 px-5 py-2 text-xs font-semibold text-amber-100">
-          <TriangleAlert size={14} className="shrink-0 text-amber-300" />
-          <span>Som silenciado — confirme todos os alertas abaixo para fechar esta janela</span>
-        </div>
+        <p className="flex shrink-0 items-center gap-2 border-b border-amber-500/40 bg-amber-950 px-5 py-2 text-sm font-medium text-amber-100">
+          <VolumeX size={16} aria-hidden="true" className="shrink-0 text-amber-300" />
+          Som silenciado — confirme todos os alertas abaixo para fechar esta janela
+        </p>
       )}
 
-      <main className="min-h-0 flex-1 overflow-y-auto p-4">
+      <main className="min-h-0 flex-1 overflow-y-auto">
         {error && (
-          <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-100">
-            <CircleAlert size={14} className="shrink-0" /> {error}
-          </div>
+          <p className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-5 py-2.5 text-sm text-amber-100">
+            <CircleAlert size={16} aria-hidden="true" className="shrink-0 text-amber-300" /> {error}
+          </p>
         )}
 
         {totalAlerts === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-ink-700 bg-ink-900 text-ink-400">
-              <ShieldAlert size={22} />
-            </div>
-            <p className="text-sm font-semibold text-ink-200">Nenhum alerta pendente</p>
-            <p className="max-w-sm text-xs leading-relaxed text-ink-400">
+          <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+            <ShieldAlert size={32} aria-hidden="true" className="text-ink-400" />
+            <p className="gx-title">Nenhum alerta pendente</p>
+            <p className="max-w-sm text-sm leading-relaxed text-ink-300">
               Esta janela fecha automaticamente quando não há sessões vencidas nem reservas aguardando decisão.
             </p>
           </div>
         ) : (
           <>
-            {bookingAlerts.length > 0 && (
-              <section className={cn('space-y-3', alerts.length > 0 && 'mb-5')}>
-                {alerts.length > 0 && (
-                  <p className="gx-section-title flex items-center gap-1.5 px-1">
-                    <CalendarClock size={12} className="text-amber-300" />
-                    Agendamentos aguardando decisão
-                  </p>
+            {alerts.length > 0 && (
+              <section aria-label="Sessões com tempo esgotado">
+                {bookingAlerts.length > 0 && (
+                  <h2 className="px-5 pt-3 text-sm font-semibold text-rose-200">Sessões com tempo esgotado</h2>
                 )}
-                <ul className="space-y-3">
+                <ul className="divide-y divide-ink-700">
+                  {alerts.map((alert) => {
+                    const busy = Boolean(busyIds[alert.sessionId])
+                    const itemError = itemErrors[alert.sessionId]
+                    const incidentOpen = Boolean(incidentOpenIds[alert.sessionId])
+                    const reason = reasons[alert.sessionId] ?? ''
+                    const delayMs = Math.max(0, now - alert.expectedEndAt)
+
+                    return (
+                      <AlertEntry
+                        key={alert.sessionId}
+                        tone="urgent"
+                        name={alert.customerName}
+                        place={`${alert.stationName} • ${CATEGORY_LABELS[alert.stationCategory]}`}
+                        detail={`expirado às ${formatTime(alert.expectedEndAt)}`}
+                        clockLabel="Atraso"
+                        clock={formatDelay(delayMs)}
+                      >
+                        <div className="mt-3 grid grid-cols-[minmax(0,2.4fr)_repeat(3,minmax(0,1fr))] gap-2">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleAck(alert.sessionId, 'finish')}
+                            className="gx-btn gx-btn-primary min-h-13 text-lg"
+                          >
+                            {busy ? (
+                              <Loader2 size={20} aria-hidden="true" className="animate-spin" />
+                            ) : (
+                              <CheckCircle2 size={20} aria-hidden="true" />
+                            )}
+                            Confirmar e Encerrar
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleAck(alert.sessionId, 'extend', EXTEND_15_MIN)}
+                            className="gx-btn min-h-13 gap-1 px-2 text-lg"
+                          >
+                            <Plus size={18} aria-hidden="true" /> 15 min
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleAck(alert.sessionId, 'extend', EXTEND_30_MIN)}
+                            className="gx-btn min-h-13 gap-1 px-2 text-lg"
+                          >
+                            <Plus size={18} aria-hidden="true" /> 30 min
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleAck(alert.sessionId, 'extend', EXTEND_60_MIN)}
+                            className="gx-btn min-h-13 gap-1 px-2 text-lg"
+                          >
+                            <Plus size={18} aria-hidden="true" /> 1 hora
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={busy}
+                          aria-expanded={incidentOpen}
+                          onClick={() =>
+                            setIncidentOpenIds((prev) => ({
+                              ...prev,
+                              [alert.sessionId]: !prev[alert.sessionId]
+                            }))
+                          }
+                          className="gx-btn gx-btn-ghost -ml-3.5 mt-1 text-amber-200"
+                        >
+                          <Wrench size={16} aria-hidden="true" />
+                          Incidente (Repor Tempo Inicial)
+                        </button>
+
+                        {incidentOpen && (
+                          <div className="mt-2 space-y-3 border-t border-ink-800 pt-3">
+                            <p className="text-sm font-medium text-amber-200">
+                              Motivo do incidente · repõe o tempo inicial da sessão
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {QUICK_REASONS.map((quickReason) => {
+                                const selected = reason === quickReason
+                                return (
+                                  <button
+                                    key={quickReason}
+                                    type="button"
+                                    disabled={busy}
+                                    aria-pressed={selected}
+                                    onClick={() =>
+                                      setReasons((prev) => ({ ...prev, [alert.sessionId]: quickReason }))
+                                    }
+                                    className={cn('gx-btn', selected && 'border-amber-400 bg-amber-950 text-amber-100')}
+                                  >
+                                    {quickReason}
+                                  </button>
+                                )
+                              })}
+                            </div>
+                            <input
+                              type="text"
+                              value={reason}
+                              disabled={busy}
+                              maxLength={200}
+                              aria-label="Motivo do incidente"
+                              placeholder="Descreva o incidente ou escolha um motivo acima"
+                              onChange={(event) =>
+                                setReasons((prev) => ({ ...prev, [alert.sessionId]: event.target.value }))
+                              }
+                              className="gx-field min-h-11 text-base disabled:opacity-50"
+                            />
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={busy || reason.trim().length === 0}
+                                onClick={() => void handleIncident(alert.sessionId)}
+                                className="gx-btn min-h-11 border-amber-400 bg-amber-400 text-base text-ink-950 enabled:hover:border-amber-300 enabled:hover:bg-amber-300"
+                              >
+                                {busy ? (
+                                  <Loader2 size={18} aria-hidden="true" className="animate-spin" />
+                                ) : (
+                                  <Wrench size={18} aria-hidden="true" />
+                                )}
+                                Confirmar Incidente
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => setIncidentOpenIds((prev) => omitKey(prev, alert.sessionId))}
+                                className="gx-btn gx-btn-ghost min-h-11 text-base"
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {itemError && <EntryError message={itemError} />}
+                      </AlertEntry>
+                    )
+                  })}
+                </ul>
+              </section>
+            )}
+
+            {bookingAlerts.length > 0 && (
+              <section
+                aria-label="Agendamentos aguardando decisão"
+                className={cn(alerts.length > 0 && 'border-t border-ink-700')}
+              >
+                {alerts.length > 0 && (
+                  <h2 className="px-5 pt-3 text-sm font-semibold text-amber-200">Agendamentos aguardando decisão</h2>
+                )}
+                <ul className="divide-y divide-ink-700">
                   {bookingAlerts.map((alert) => {
                     const late = alert.status === 'late_unacked'
                     const busyCheckIn = Boolean(bookingBusyKeys[`${alert.bookingId}:checkin`])
@@ -390,87 +579,31 @@ export default function AlertModal() {
                         : `${alert.quantity} × ${alert.category ? CATEGORY_LABELS[alert.category] : 'Estação'}`
 
                     return (
-                      <li
+                      <AlertEntry
                         key={alert.bookingId}
-                        className={cn(
-                          'rounded-xl border p-4 shadow-lg shadow-black/40',
-                          late
-                            ? 'border-amber-500/45 bg-gradient-to-br from-amber-950/45 via-ink-900 to-ink-900'
-                            : 'border-rose-500/45 bg-gradient-to-br from-rose-950/45 via-ink-900 to-ink-900'
-                        )}
+                        tone={late ? 'attention' : 'urgent'}
+                        name={alert.customerName}
+                        tag={late ? 'Atraso ≥ 15 min' : 'Janela expirada'}
+                        place={scopeLabel}
+                        detail={`reserva ${formatTime(alert.startsAt)} – ${formatTime(alert.endsAt)}`}
+                        clockLabel={late ? 'Atraso' : 'Expirada há'}
+                        clock={formatDelay(delayMs)}
                       >
-                        <div className="flex items-start gap-3">
-                          <div
-                            className={cn(
-                              'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
-                              late ? 'bg-amber-500/20 text-amber-200' : 'bg-rose-500/20 text-rose-200'
-                            )}
-                          >
-                            <CalendarClock size={18} />
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="truncate text-base font-bold leading-tight text-ink-50">
-                                {alert.customerName}
-                              </p>
-                              <span
-                                className={cn(
-                                  'rounded-full border px-2 py-0.5 text-[10px] font-semibold',
-                                  late
-                                    ? 'border-amber-400/40 bg-amber-500/15 text-amber-100'
-                                    : 'border-rose-400/40 bg-rose-500/15 text-rose-100'
-                                )}
-                              >
-                                {late ? 'Atraso ≥ 15 min' : 'Janela expirada'}
-                              </span>
-                            </div>
-                            <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-ink-300">
-                              <Monitor size={12} className="shrink-0 text-ink-400" />
-                              <span className="truncate font-medium">{scopeLabel}</span>
-                            </p>
-                            <p className="mt-1 flex items-center gap-1.5 text-[11px] text-ink-400">
-                              <Clock size={12} className="shrink-0" />
-                              reserva {formatTime(alert.startsAt)} – {formatTime(alert.endsAt)}
-                            </p>
-                          </div>
-
-                          <div
-                            className={cn(
-                              'shrink-0 rounded-lg border px-3 py-1.5 text-right',
-                              late
-                                ? 'border-amber-400/40 bg-amber-500/15'
-                                : 'border-rose-500/40 bg-rose-500/15'
-                            )}
-                          >
-                            <p className="flex items-center justify-end gap-1 text-[10px] font-semibold uppercase tracking-wider text-ink-300">
-                              <Timer size={11} /> {late ? 'Atraso' : 'Expirada há'}
-                            </p>
-                            <p className="text-2xl font-black leading-none tabular-nums text-ink-50">
-                              {formatDelay(delayMs)}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="mt-3 flex flex-wrap gap-2">
+                        <div className="mt-3 flex gap-2">
                           {late && (
                             <button
                               type="button"
                               disabled={busyAny}
                               onClick={() =>
-                                void handleBookingAction(
-                                  alert.bookingId,
-                                  'checkin',
-                                  alert.mode,
-                                  alert.stationIds
-                                )
+                                void handleBookingAction(alert.bookingId, 'checkin', alert.mode, alert.stationIds)
                               }
-                              className={cn(
-                                'inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3 py-2 text-xs font-bold text-ink-950 transition-colors hover:bg-brand-400',
-                                busyAny && 'cursor-not-allowed opacity-50'
-                              )}
+                              className="gx-btn gx-btn-primary min-h-13 flex-1 text-lg"
                             >
-                              {busyCheckIn ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                              {busyCheckIn ? (
+                                <Loader2 size={20} aria-hidden="true" className="animate-spin" />
+                              ) : (
+                                <CheckCircle2 size={20} aria-hidden="true" />
+                              )}
                               Check-in
                             </button>
                           )}
@@ -478,256 +611,38 @@ export default function AlertModal() {
                             type="button"
                             disabled={busyAny}
                             onClick={() =>
-                              void handleBookingAction(
-                                alert.bookingId,
-                                'no_show',
-                                alert.mode,
-                                alert.stationIds
-                              )
+                              void handleBookingAction(alert.bookingId, 'no_show', alert.mode, alert.stationIds)
                             }
-                            className={cn(
-                              'inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-100 transition-colors hover:bg-amber-500/25',
-                              busyAny && 'cursor-not-allowed opacity-50'
-                            )}
+                            className="gx-btn min-h-13 flex-1 text-lg"
                           >
-                            {busyNoShow ? <Loader2 size={14} className="animate-spin" /> : <UserX size={14} />}
+                            {busyNoShow ? (
+                              <Loader2 size={20} aria-hidden="true" className="animate-spin" />
+                            ) : (
+                              <UserX size={20} aria-hidden="true" />
+                            )}
                             No-Show
                           </button>
                           <button
                             type="button"
                             disabled={busyAny}
                             onClick={() =>
-                              void handleBookingAction(
-                                alert.bookingId,
-                                'cancel',
-                                alert.mode,
-                                alert.stationIds
-                              )
+                              void handleBookingAction(alert.bookingId, 'cancel', alert.mode, alert.stationIds)
                             }
-                            className={cn(
-                              'inline-flex items-center justify-center gap-1.5 rounded-lg border border-ink-600 bg-ink-800/80 px-3 py-2 text-xs font-semibold text-ink-200 transition-colors hover:bg-ink-700/80',
-                              busyAny && 'cursor-not-allowed opacity-50'
-                            )}
+                            className="gx-btn gx-btn-ghost ml-4 min-h-13 text-base text-rose-200"
                           >
-                            {busyCancel ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />}
+                            {busyCancel ? (
+                              <Loader2 size={18} aria-hidden="true" className="animate-spin" />
+                            ) : (
+                              <X size={18} aria-hidden="true" />
+                            )}
                             Cancelar
                           </button>
                         </div>
 
-                        {itemError && (
-                          <div className="mt-2 flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-100">
-                            <CircleAlert size={13} className="shrink-0" /> {itemError}
-                          </div>
-                        )}
-                      </li>
+                        {itemError && <EntryError message={itemError} />}
+                      </AlertEntry>
                     )
                   })}
-                </ul>
-              </section>
-            )}
-
-            {alerts.length > 0 && (
-              <section className="space-y-3">
-                {bookingAlerts.length > 0 && (
-                  <p className="gx-section-title flex items-center gap-1.5 px-1">
-                    <Flag size={12} className="text-rose-300" />
-                    Sessões com tempo esgotado
-                  </p>
-                )}
-                <ul className="space-y-3">
-            {alerts.map((alert) => {
-              const busy = Boolean(busyIds[alert.sessionId])
-              const itemError = itemErrors[alert.sessionId]
-              const incidentOpen = Boolean(incidentOpenIds[alert.sessionId])
-              const reason = reasons[alert.sessionId] ?? ''
-              const delayMs = Math.max(0, now - alert.expectedEndAt)
-
-              return (
-                <li
-                  key={alert.sessionId}
-                  className="rounded-xl border border-rose-500/40 bg-gradient-to-br from-rose-950/45 via-ink-900 to-ink-900 p-4 shadow-lg shadow-black/40"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-rose-500/20 text-rose-200">
-                      <Flag size={18} />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-base font-bold leading-tight text-rose-50">
-                        {alert.customerName}
-                      </p>
-                      <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-ink-300">
-                        <Monitor size={12} className="shrink-0 text-ink-400" />
-                        <span className="truncate font-medium">{alert.stationName}</span>
-                        <span className="text-ink-500">•</span>
-                        <span className="shrink-0">{CATEGORY_LABELS[alert.stationCategory]}</span>
-                      </p>
-                      <p className="mt-1 flex items-center gap-1.5 text-[11px] text-rose-200/80">
-                        <Clock size={12} className="shrink-0" /> expirado às {formatTime(alert.expectedEndAt)}
-                      </p>
-                    </div>
-
-                    <div className="shrink-0 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-right">
-                      <p className="flex items-center justify-end gap-1 text-[10px] font-semibold uppercase tracking-wider text-rose-200/80">
-                        <Timer size={11} /> Atraso
-                      </p>
-                      <p className="text-2xl font-black leading-none tabular-nums text-rose-100">
-                        {formatDelay(delayMs)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleAck(alert.sessionId, 'finish')}
-                      className={cn(
-                        'col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3 py-2.5 text-sm font-bold text-ink-950 transition-colors hover:bg-brand-400',
-                        busy && 'cursor-not-allowed opacity-50'
-                      )}
-                    >
-                      {busy ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
-                      Confirmar e Encerrar
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleAck(alert.sessionId, 'extend', EXTEND_15_MIN)}
-                      className={cn(
-                        'inline-flex items-center justify-center gap-1 rounded-lg border border-rose-400/50 bg-rose-500/15 px-2 py-2.5 text-xs font-semibold text-rose-50 transition-colors hover:bg-rose-500/30',
-                        busy && 'cursor-not-allowed opacity-50'
-                      )}
-                    >
-                      <Plus size={13} /> 15 min
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleAck(alert.sessionId, 'extend', EXTEND_30_MIN)}
-                      className={cn(
-                        'inline-flex items-center justify-center gap-1 rounded-lg border border-rose-400/50 bg-rose-500/15 px-2 py-2.5 text-xs font-semibold text-rose-50 transition-colors hover:bg-rose-500/30',
-                        busy && 'cursor-not-allowed opacity-50'
-                      )}
-                    >
-                      <Plus size={13} /> 30 min
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void handleAck(alert.sessionId, 'extend', EXTEND_60_MIN)}
-                      className={cn(
-                        'inline-flex items-center justify-center gap-1 rounded-lg border border-rose-400/50 bg-rose-500/15 px-2 py-2.5 text-xs font-semibold text-rose-50 transition-colors hover:bg-rose-500/30',
-                        busy && 'cursor-not-allowed opacity-50'
-                      )}
-                    >
-                      <Plus size={13} /> 1 hora
-                    </button>
-                  </div>
-
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        setIncidentOpenIds((prev) => ({
-                          ...prev,
-                          [alert.sessionId]: !prev[alert.sessionId]
-                        }))
-                      }
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-100 transition-colors hover:bg-amber-500/20',
-                        busy && 'cursor-not-allowed opacity-50'
-                      )}
-                    >
-                      <Wrench size={13} />
-                      Incidente (Repor Tempo Inicial)
-                    </button>
-                  </div>
-
-                  {incidentOpen && (
-                    <div className="mt-3 space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-200/90">
-                        Motivo do incidente · repõe o tempo inicial da sessão
-                      </p>
-
-                      <div className="flex flex-wrap gap-1.5">
-                        {QUICK_REASONS.map((quickReason) => {
-                          const selected = reason === quickReason
-                          return (
-                            <button
-                              key={quickReason}
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                setReasons((prev) => ({ ...prev, [alert.sessionId]: quickReason }))
-                              }
-                              className={cn(
-                                'rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
-                                selected
-                                  ? 'border-amber-300 bg-amber-400/25 text-amber-50'
-                                  : 'border-amber-500/30 bg-ink-900/60 text-amber-100/85 hover:bg-amber-500/15',
-                                busy && 'cursor-not-allowed opacity-50'
-                              )}
-                            >
-                              {quickReason}
-                            </button>
-                          )
-                        })}
-                      </div>
-
-                      <input
-                        type="text"
-                        value={reason}
-                        disabled={busy}
-                        maxLength={200}
-                        placeholder="Descreva o incidente ou escolha um motivo acima"
-                        onChange={(event) =>
-                          setReasons((prev) => ({ ...prev, [alert.sessionId]: event.target.value }))
-                        }
-                        className="w-full rounded-md border border-amber-500/30 bg-ink-950/80 px-3 py-2 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-amber-400/70 disabled:opacity-50"
-                      />
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={busy || reason.trim().length === 0}
-                          onClick={() => void handleIncident(alert.sessionId)}
-                          className={cn(
-                            'inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-ink-950 transition-colors hover:bg-amber-300',
-                            (busy || reason.trim().length === 0) && 'cursor-not-allowed opacity-50'
-                          )}
-                        >
-                          {busy ? <Loader2 size={14} className="animate-spin" /> : <Wrench size={14} />}
-                          Confirmar Incidente
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => setIncidentOpenIds((prev) => omitKey(prev, alert.sessionId))}
-                          className={cn(
-                            'rounded-lg border border-ink-600 bg-ink-800/70 px-3 py-2 text-xs font-semibold text-ink-200 transition-colors hover:bg-ink-700/70',
-                            busy && 'cursor-not-allowed opacity-50'
-                          )}
-                        >
-                          Cancelar
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {itemError && (
-                    <div className="mt-2 flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-100">
-                      <CircleAlert size={13} className="shrink-0" /> {itemError}
-                    </div>
-                  )}
-                </li>
-              )
-            })}
                 </ul>
               </section>
             )}
@@ -735,7 +650,7 @@ export default function AlertModal() {
         )}
       </main>
 
-      <footer className="flex h-8 shrink-0 items-center justify-between gap-3 border-t border-ink-800 bg-ink-900/70 px-5 text-[10px] text-ink-400">
+      <footer className="flex h-8 shrink-0 items-center justify-between gap-3 border-t border-ink-800 px-5 text-xs text-ink-400">
         <span className="truncate">Janela bloqueante · monitor primário · sempre no topo</span>
         <span className="shrink-0">Alarme sonoro · GamerXP</span>
       </footer>

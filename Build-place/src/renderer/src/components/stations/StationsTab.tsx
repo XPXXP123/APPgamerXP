@@ -48,34 +48,30 @@ function friendlyMessage(error: unknown, fallback: string): string {
   return fallback
 }
 
-function KpiCard({
-  icon: Icon,
-  label,
-  value,
-  tone
-}: {
-  icon: LucideIcon
-  label: string
-  value: number
-  tone: string
-}) {
+function Stat({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
-    <div className="gx-card flex items-center gap-3">
-      <div className={cn('flex h-10 w-10 items-center justify-center rounded-lg bg-ink-800/70', tone)}>
-        <Icon size={18} />
-      </div>
-      <div className="min-w-0">
-        <p className={cn('text-2xl font-semibold leading-none tabular-nums', tone)}>{value}</p>
-        <p className="mt-1 truncate text-xs text-ink-500">{label}</p>
-      </div>
+    <div className="flex items-baseline gap-2">
+      <span className={cn('font-display text-2xl font-bold leading-none tabular-nums', tone)}>
+        {value}
+      </span>
+      <span className="text-xs text-ink-400">{label}</span>
     </div>
+  )
+}
+
+function LegendItem({ label, swatch }: { label: string; swatch: string }) {
+  return (
+    <li className="inline-flex items-center gap-1.5">
+      <span aria-hidden className={cn('h-2.5 w-2.5 shrink-0', swatch)} />
+      {label}
+    </li>
   )
 }
 
 function EmptyState({ title, message }: { title: string; message: string }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-ink-800 bg-ink-900 text-ink-500">
+      <div className="flex h-12 w-12 items-center justify-center rounded-panel border border-ink-800 bg-ink-900 text-ink-500">
         <Monitor size={22} />
       </div>
       <p className="text-sm font-medium text-ink-300">{title}</p>
@@ -248,20 +244,29 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
     }
   }
 
+  const iconButton =
+    'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border transition disabled:cursor-not-allowed disabled:opacity-40'
+  const neutralButton = `${iconButton} border-ink-700 text-ink-400 hover:border-ink-600 hover:text-ink-100`
+  const primaryButton = `${iconButton} border-brand-400/40 bg-brand-500/10 text-brand-300 hover:bg-brand-500/20`
+  const dangerButton = `${iconButton} border-rose-500/30 text-rose-300 hover:border-rose-400/60 hover:bg-rose-500/10`
+
   return (
-    <section className="space-y-5">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard icon={Monitor} label="Total" value={kpis.total} tone="text-ink-200" />
-        <KpiCard icon={Power} label="Ativas" value={kpis.ativas} tone="text-brand-300" />
-        <KpiCard icon={AlertCircle} label="Ocupadas" value={kpis.ocupadas} tone="text-amber-300" />
-        <KpiCard icon={Check} label="Livres" value={kpis.livres} tone="text-tide-300" />
+    <section className="space-y-4">
+      {/* Resumo compacto da frota */}
+      <div className="gx-panel gx-cut flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-3">
+        <Stat label="estações" value={kpis.total} tone="text-ink-100" />
+        <Stat label="ativas" value={kpis.ativas} tone="text-brand-300" />
+        <Stat label="ocupadas" value={kpis.ocupadas} tone="text-amber-300" />
+        <Stat label="livres" value={kpis.livres} tone="text-tide-300" />
       </div>
 
       <div className="gx-panel">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-800 px-5 py-4">
-          <div>
-            <h2 className="text-sm font-semibold">Estações cadastradas</h2>
-            <p className="text-xs text-ink-500">Frota local de PCs, consoles, VR, VR/Console e kart/kard</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-800 px-5 py-3">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h2 className="gx-title text-base">Mapa do salão</h2>
+            <p className="text-xs text-ink-400">
+              Frota local de PCs, consoles, VR, VR/Console e kart/kard
+            </p>
           </div>
           <button
             type="button"
@@ -269,16 +274,16 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
               setShowForm((open) => !open)
               setCreateError(null)
             }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-brand-500/30 bg-brand-500/10 px-3 py-1.5 text-xs font-medium text-brand-300 transition hover:bg-brand-500/20"
+            className="gx-btn gx-btn-primary"
           >
             {showForm ? <X size={14} /> : <Plus size={14} />}
             {showForm ? 'Fechar' : 'Nova Estação'}
           </button>
         </div>
 
-        <div className="space-y-4 p-5">
+        <div className="space-y-4 p-4 md:p-5">
           {showForm && (
-            <form onSubmit={handleCreate} className="gx-card space-y-3">
+            <form onSubmit={handleCreate} className="gx-panel space-y-3 bg-ink-950/60 p-4">
               <p className="gx-section-title">Nova estação</p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="flex flex-col gap-1.5">
@@ -290,7 +295,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                       setCreateError(null)
                     }}
                     placeholder="Ex.: PC-01"
-                    className="w-full rounded-md border border-ink-700 bg-ink-950/60 px-3 py-2 text-sm text-ink-100 outline-none transition placeholder:text-ink-500 focus:border-brand-500/50"
+                    className="gx-field"
                   />
                 </label>
                 <label className="flex flex-col gap-1.5">
@@ -298,7 +303,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                   <select
                     value={formCategory}
                     onChange={(event) => setFormCategory(event.target.value as StationCategory)}
-                    className="w-full rounded-md border border-ink-700 bg-ink-950/60 px-3 py-2 text-sm text-ink-100 outline-none transition focus:border-brand-500/50"
+                    className="gx-field"
                   >
                     {(Object.keys(CATEGORY_META) as StationCategory[]).map((key) => (
                       <option key={key} value={key}>
@@ -329,37 +334,45 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                     setShowForm(false)
                     setCreateError(null)
                   }}
-                  className="rounded-md border border-ink-700 px-3 py-1.5 text-xs text-ink-300 transition hover:border-ink-600"
+                  className="gx-btn gx-btn-ghost"
                 >
                   Cancelar
                 </button>
-                <button
-                  type="submit"
-                  disabled={busy === 'create'}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-brand-500/30 bg-brand-500/10 px-3 py-1.5 text-xs font-medium text-brand-300 transition hover:bg-brand-500/20 disabled:opacity-50"
-                >
+                <button type="submit" disabled={busy === 'create'} className="gx-btn gx-btn-primary">
                   <Check size={14} /> {busy === 'create' ? 'Salvando...' : 'Criar estação'}
                 </button>
               </div>
             </form>
           )}
 
-          <div className="flex flex-wrap gap-2">
-            {FILTERS.map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setFilter(key)}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition',
-                  filter === key
-                    ? 'border-brand-500/30 bg-brand-500/10 text-brand-300'
-                    : 'border-ink-800 bg-ink-900/40 text-ink-400 hover:border-ink-700 hover:text-ink-200'
-                )}
-              >
-                <Icon size={13} /> {label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar estações por categoria">
+              {FILTERS.map(({ key, label, icon: Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setFilter(key)}
+                  aria-pressed={filter === key}
+                  className={cn(
+                    'inline-flex min-h-9 items-center gap-1.5 rounded-control border px-3 text-xs font-medium transition',
+                    filter === key
+                      ? 'border-brand-400/40 bg-brand-500/10 text-brand-300'
+                      : 'border-ink-800 bg-transparent text-ink-400 hover:border-ink-700 hover:text-ink-200'
+                  )}
+                >
+                  <Icon size={13} /> {label}
+                </button>
+              ))}
+            </div>
+
+            <ul className="hidden flex-wrap items-center gap-3 text-xs text-ink-400 md:flex">
+              <LegendItem label="Livre" swatch="rounded-[1px] bg-tide-400" />
+              <LegendItem label="Ocupada" swatch="rounded-full bg-amber-400" />
+              <LegendItem
+                label="Inativa"
+                swatch="rounded-full border border-dashed border-ink-500"
+              />
+            </ul>
           </div>
 
           {filtered.length === 0 ? (
@@ -368,7 +381,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
               message="Use “Nova Estação” para cadastrar as máquinas da LAN House e acompanhar sua disponibilidade."
             />
           ) : (
-            <ul className="space-y-2">
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
               {filtered.map((station) => {
                 const meta = CATEGORY_META[station.category]
                 const Icon = meta.icon
@@ -378,159 +391,182 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                 const rowBusy = busy === station.id
                 const error = rowError[station.id]
 
+                // Estado por forma + texto + cor: livre = contorno sólido e marcador quadrado,
+                // ocupada = contorno âmbar e marcador circular cheio, inativa = contorno tracejado.
+                const state = !station.active
+                  ? {
+                      card: 'border-dashed border-ink-700 bg-ink-950/50 hover:border-ink-600',
+                      marker: 'rounded-full border border-dashed border-ink-500',
+                      label: 'Inativa',
+                      labelClass: 'text-ink-400'
+                    }
+                  : occupied
+                    ? {
+                        card: 'border-amber-500/40 bg-amber-500/[0.07] hover:border-amber-400/60',
+                        marker: 'rounded-full bg-amber-400',
+                        label: `Ocupada · ${occupied}`,
+                        labelClass: 'text-amber-200'
+                      }
+                    : {
+                        card: 'border-ink-700 bg-ink-900 hover:border-tide-500/50',
+                        marker: 'rounded-[1px] bg-tide-400',
+                        label: 'Livre',
+                        labelClass: 'text-tide-300'
+                      }
+
                 return (
                   <li
                     key={station.id}
-                    className="rounded-lg border border-ink-800 bg-ink-900/40 px-4 py-3 transition hover:border-ink-700"
+                    className={cn(
+                      'flex min-h-[8rem] min-w-0 flex-col gap-2 rounded-panel border p-3 transition-colors',
+                      state.card
+                    )}
                   >
-                    <div className="flex flex-wrap items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-ink-800 text-brand-300">
-                        <Icon size={17} />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-ink-400">
+                        <Icon size={13} className="shrink-0" />
+                        <span className="truncate">{meta.label}</span>
+                      </span>
+                      <span aria-hidden className={cn('h-2.5 w-2.5 shrink-0', state.marker)} />
+                    </div>
+
+                    {isEditing ? (
+                      <div className="space-y-1.5">
+                        <input
+                          value={editName}
+                          aria-label="Nome da estação"
+                          onChange={(event) => setEditName(event.target.value)}
+                          className="gx-field min-h-8 px-2 py-1 text-sm"
+                        />
+                        <select
+                          value={editCategory}
+                          aria-label="Categoria da estação"
+                          onChange={(event) => setEditCategory(event.target.value as StationCategory)}
+                          className="gx-field min-h-8 px-2 py-1 text-xs"
+                        >
+                          {(Object.keys(CATEGORY_META) as StationCategory[]).map((key) => (
+                            <option key={key} value={key}>
+                              {CATEGORY_META[key].label}
+                            </option>
+                          ))}
+                        </select>
                       </div>
+                    ) : (
+                      <div className="min-w-0">
+                        <p
+                          className="truncate font-display text-sm font-bold text-ink-50"
+                          title={station.name}
+                        >
+                          {station.name}
+                        </p>
+                        <p className={cn('truncate text-xs', state.labelClass)} title={state.label}>
+                          {state.label}
+                        </p>
+                      </div>
+                    )}
 
+                    <div className="mt-auto flex items-center gap-1 border-t border-ink-800/70 pt-2">
                       {isEditing ? (
-                        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                          <input
-                            value={editName}
-                            onChange={(event) => setEditName(event.target.value)}
-                            className="min-w-[10rem] flex-1 rounded-md border border-ink-700 bg-ink-950/60 px-2 py-1.5 text-sm outline-none focus:border-brand-500/50"
-                          />
-                          <select
-                            value={editCategory}
-                            onChange={(event) => setEditCategory(event.target.value as StationCategory)}
-                            className="rounded-md border border-ink-700 bg-ink-950/60 px-2 py-1.5 text-sm outline-none focus:border-brand-500/50"
+                        <>
+                          <button
+                            type="button"
+                            disabled={rowBusy}
+                            onClick={() => void handleSaveEdit(station)}
+                            title="Salvar alterações"
+                            aria-label="Salvar alterações"
+                            className={primaryButton}
                           >
-                            {(Object.keys(CATEGORY_META) as StationCategory[]).map((key) => (
-                              <option key={key} value={key}>
-                                {CATEGORY_META[key].label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                            <Check size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={rowBusy}
+                            onClick={() => {
+                              setEditingId(null)
+                              clearErrorFor(station.id)
+                            }}
+                            title="Cancelar edição"
+                            aria-label="Cancelar edição"
+                            className={neutralButton}
+                          >
+                            <X size={15} />
+                          </button>
+                        </>
                       ) : (
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">{station.name}</p>
-                          <p className="truncate text-xs text-ink-500">{meta.label}</p>
-                        </div>
-                      )}
-
-                      <span
-                        className={cn(
-                          'shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium',
-                          station.active
-                            ? 'border-brand-500/30 bg-brand-500/10 text-brand-300'
-                            : 'border-ink-700 bg-ink-800/60 text-ink-400'
-                        )}
-                      >
-                        {station.active ? 'Ativa' : 'Inativa'}
-                      </span>
-                      <span
-                        className={cn(
-                          'shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium',
-                          occupied
-                            ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
-                            : 'border-tide-500/30 bg-tide-500/10 text-tide-300'
-                        )}
-                      >
-                        {occupied ? `Ocupada · ${occupied}` : 'Livre'}
-                      </span>
-
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        {isEditing ? (
-                          <>
-                            <button
-                              type="button"
-                              disabled={rowBusy}
-                              onClick={() => void handleSaveEdit(station)}
-                              title="Salvar alterações"
-                              className="rounded-md border border-brand-500/30 bg-brand-500/10 p-1.5 text-brand-300 transition hover:bg-brand-500/20 disabled:opacity-50"
-                            >
-                              <Check size={15} />
-                            </button>
+                        <>
+                          <button
+                            type="button"
+                            disabled={rowBusy}
+                            onClick={() => startEdit(station)}
+                            title="Editar"
+                            aria-label={`Editar ${station.name}`}
+                            className={neutralButton}
+                          >
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={rowBusy || (station.active && Boolean(occupied))}
+                            onClick={() => void handleToggle(station)}
+                            title={
+                              station.active && occupied
+                                ? 'Estação ocupada — encerre ou troque a sessão antes de desativar'
+                                : station.active
+                                  ? 'Desativar'
+                                  : 'Ativar'
+                            }
+                            aria-label={
+                              station.active
+                                ? `Desativar ${station.name}`
+                                : `Ativar ${station.name}`
+                            }
+                            className={station.active ? neutralButton : primaryButton}
+                          >
+                            {station.active ? <PowerOff size={15} /> : <Power size={15} />}
+                          </button>
+                          {isConfirming ? (
                             <button
                               type="button"
                               disabled={rowBusy}
                               onClick={() => {
-                                setEditingId(null)
+                                setConfirmDeleteId(null)
                                 clearErrorFor(station.id)
                               }}
-                              title="Cancelar edição"
-                              className="rounded-md border border-ink-700 p-1.5 text-ink-400 transition hover:border-ink-600 disabled:opacity-50"
+                              title="Cancelar remoção"
+                              aria-label="Cancelar remoção"
+                              className={neutralButton}
                             >
                               <X size={15} />
                             </button>
-                          </>
-                        ) : (
-                          <>
+                          ) : (
                             <button
                               type="button"
                               disabled={rowBusy}
-                              onClick={() => startEdit(station)}
-                              title="Editar"
-                              className="rounded-md border border-ink-700 p-1.5 text-ink-400 transition hover:border-ink-600 hover:text-ink-200 disabled:opacity-50"
+                              onClick={() => {
+                                clearErrorFor(station.id)
+                                setConfirmDeleteId(station.id)
+                              }}
+                              title="Remover"
+                              aria-label={`Remover ${station.name}`}
+                              className={dangerButton}
                             >
-                              <Pencil size={15} />
+                              <Trash2 size={15} />
                             </button>
-                            <button
-                              type="button"
-                              disabled={rowBusy || (station.active && Boolean(occupied))}
-                              onClick={() => void handleToggle(station)}
-                              title={
-                                station.active && occupied
-                                  ? 'Estação ocupada — encerre ou troque a sessão antes de desativar'
-                                  : station.active
-                                    ? 'Desativar'
-                                    : 'Ativar'
-                              }
-                              className={cn(
-                                'rounded-md border p-1.5 transition disabled:opacity-50',
-                                station.active
-                                  ? 'border-ink-700 text-ink-400 hover:border-ink-600 hover:text-ink-200'
-                                  : 'border-brand-500/30 bg-brand-500/10 text-brand-300 hover:bg-brand-500/20'
-                              )}
-                            >
-                              {station.active ? <PowerOff size={15} /> : <Power size={15} />}
-                            </button>
-                            {isConfirming ? (
-                              <button
-                                type="button"
-                                disabled={rowBusy}
-                                onClick={() => {
-                                  setConfirmDeleteId(null)
-                                  clearErrorFor(station.id)
-                                }}
-                                title="Cancelar remoção"
-                                className="rounded-md border border-ink-700 p-1.5 text-ink-400 transition hover:border-ink-600 disabled:opacity-50"
-                              >
-                                <X size={15} />
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled={rowBusy}
-                                onClick={() => {
-                                  clearErrorFor(station.id)
-                                  setConfirmDeleteId(station.id)
-                                }}
-                                title="Remover"
-                                className="rounded-md border border-ink-700 p-1.5 text-ink-400 transition hover:border-rose-500/40 hover:text-rose-300 disabled:opacity-50"
-                              >
-                                <Trash2 size={15} />
-                              </button>
-                            )}
-                          </>
-                        )}
-                      </div>
+                          )}
+                        </>
+                      )}
                     </div>
 
                     {isConfirming && (
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <span className="text-xs text-amber-200/80">Remover “{station.name}”?</span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="min-w-0 flex-1 basis-full truncate text-xs text-amber-200/80">
+                          Remover “{station.name}”?
+                        </span>
                         <button
                           type="button"
                           disabled={rowBusy}
                           onClick={() => void handleDelete(station)}
-                          className="inline-flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-50"
+                          className="gx-btn gx-btn-danger min-h-8 flex-1 px-2 text-xs"
                         >
                           <Check size={13} /> Confirmar?
                         </button>
@@ -541,15 +577,16 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                             setConfirmDeleteId(null)
                             clearErrorFor(station.id)
                           }}
-                          className="rounded-md border border-ink-700 px-2.5 py-1 text-[11px] text-ink-300 transition hover:border-ink-600 disabled:opacity-50"
+                          className="gx-btn gx-btn-ghost min-h-8 px-2 text-xs"
                         >
                           Cancelar
                         </button>
                       </div>
                     )}
+
                     {error && (
-                      <p className="mt-2 flex items-center gap-1.5 text-xs text-rose-300">
-                        <AlertCircle size={13} className="shrink-0" /> {error}
+                      <p className="flex items-start gap-1.5 text-xs leading-snug text-rose-300">
+                        <AlertCircle size={13} className="mt-0.5 shrink-0" /> {error}
                       </p>
                     )}
                   </li>

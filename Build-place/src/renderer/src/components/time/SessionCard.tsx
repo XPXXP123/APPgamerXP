@@ -3,7 +3,6 @@ import {
   ArrowRightLeft,
   CalendarClock,
   CircleAlert,
-  Clock,
   Crown,
   Flag,
   Gamepad2,
@@ -11,6 +10,8 @@ import {
   Headset,
   Infinity as InfinityIcon,
   Monitor,
+  Pause,
+  Timer,
   TriangleAlert,
   Wrench,
   type LucideIcon
@@ -27,11 +28,11 @@ const CATEGORY_META: Record<StationCategory, { label: string; icon: LucideIcon }
   kart_kard: { label: 'Kart / Kard', icon: Flag }
 }
 
-const STATUS_META: Record<SessionStatus, { label: string; className: string }> = {
-  active: { label: 'Ativa', className: 'border-brand-500/30 bg-brand-500/10 text-brand-300' },
-  paused_incident: { label: 'Em incidente', className: 'border-amber-500/30 bg-amber-500/10 text-amber-300' },
-  expired_unacked: { label: 'Vencida', className: 'border-rose-500/30 bg-rose-500/10 text-rose-300' },
-  finished: { label: 'Encerrada', className: 'border-ink-700 bg-ink-800/60 text-ink-400' }
+const STATUS_META: Record<SessionStatus, { label: string; dotClass: string; textClass: string }> = {
+  active: { label: 'Ativa', dotClass: 'bg-brand-400', textClass: 'text-ink-300' },
+  paused_incident: { label: 'Em incidente', dotClass: 'bg-amber-400', textClass: 'text-amber-300' },
+  expired_unacked: { label: 'Vencida', dotClass: 'bg-rose-400', textClass: 'text-rose-300' },
+  finished: { label: 'Encerrada', dotClass: 'bg-ink-500', textClass: 'text-ink-400' }
 }
 
 const MINUTE_MS = 60_000
@@ -87,6 +88,124 @@ function isCountdownless(session: ClientSession): boolean {
   return (
     session.mode === 'unlimited' ||
     (session.mode === 'subscriber' && session.initialDurationMs === 0)
+  )
+}
+
+/** Botões de +tempo: um bloco único, dividido por linhas. */
+export const TIME_BTN_CLASS =
+  'gx-btn min-w-14 rounded-none px-2.5 not-first:-ml-px first:rounded-l-control last:rounded-r-control hover:z-10 focus-visible:z-10'
+
+/** Confirmação de encerramento: único botão vermelho cheio da tela. */
+export const CONFIRM_FINISH_CLASS =
+  'gx-btn border-rose-400 bg-rose-400 text-ink-950 hover:not-disabled:border-rose-300 hover:not-disabled:bg-rose-300'
+
+export type ClockTone = 'normal' | 'caution' | 'warn' | 'expired' | 'paused' | 'elapsed'
+
+/** Ponto + rótulo do status da sessão. */
+export function StatusLabel({ status }: { status: SessionStatus }) {
+  const meta = STATUS_META[status]
+  return (
+    <span className={cn('inline-flex shrink-0 items-center gap-1.5', meta.textClass)}>
+      <span className={cn('h-1.5 w-1.5 rounded-full', meta.dotClass)} />
+      {meta.label}
+    </span>
+  )
+}
+
+const CLOCK_META: Record<
+  ClockTone,
+  { caption: string; icon: LucideIcon | null; plate: string; captionClass: string; track: string; bar: string }
+> = {
+  normal: {
+    caption: 'Tempo restante',
+    icon: null,
+    plate: 'bg-ink-950 text-ink-50',
+    captionClass: 'text-ink-400',
+    track: 'bg-ink-800',
+    bar: 'bg-brand-500'
+  },
+  caution: {
+    caption: 'Tempo restante',
+    icon: null,
+    plate: 'bg-ink-950 text-amber-300',
+    captionClass: 'text-amber-200',
+    track: 'bg-ink-800',
+    bar: 'bg-amber-400'
+  },
+  warn: {
+    caption: 'Acabando',
+    icon: Timer,
+    plate: 'bg-amber-400 text-ink-950',
+    captionClass: 'text-ink-950',
+    track: 'bg-ink-950/20',
+    bar: 'bg-ink-950'
+  },
+  expired: {
+    caption: 'Vencido',
+    icon: TriangleAlert,
+    plate: 'bg-rose-400 text-ink-950',
+    captionClass: 'text-ink-950',
+    track: 'bg-ink-950/20',
+    bar: 'bg-ink-950'
+  },
+  paused: {
+    caption: 'Pausado',
+    icon: Pause,
+    plate: 'bg-ink-950 text-amber-300',
+    captionClass: 'text-amber-200',
+    track: 'bg-ink-800',
+    bar: 'bg-amber-500'
+  },
+  elapsed: {
+    caption: 'Tempo decorrido',
+    icon: InfinityIcon,
+    plate: 'bg-ink-950 text-royal-300',
+    captionClass: 'text-royal-200',
+    track: 'bg-ink-800',
+    bar: 'bg-royal-500'
+  }
+}
+
+/** Relógio da sessão. A placa só é preenchida quando exige ação (acabando ou vencido). */
+export function SessionClock({
+  tone,
+  value,
+  pct,
+  progressLabel
+}: {
+  tone: ClockTone
+  value: string
+  pct: number | null
+  progressLabel: string
+}) {
+  const meta = CLOCK_META[tone]
+  const Icon = meta.icon
+  return (
+    <div className={cn('gx-cut relative w-44 shrink-0 px-3 pb-3 pt-2.5', meta.plate)}>
+      <p className={cn('gx-clock whitespace-nowrap', value.length > 7 ? 'text-2xl' : 'text-4xl')}>{value}</p>
+      <div className={cn('mt-1.5 flex items-center justify-between gap-2 text-xs font-semibold', meta.captionClass)}>
+        <span className="inline-flex items-center gap-1">
+          {Icon && <Icon size={13} className={cn('shrink-0', tone === 'expired' && 'animate-pulse')} />}
+          {meta.caption}
+        </span>
+        {pct !== null && <span title={progressLabel}>{Math.round(pct)}%</span>}
+      </div>
+      {pct !== null && (
+        <div
+          className={cn('absolute inset-x-0 bottom-0 h-1', meta.track)}
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(pct)}
+          aria-label={progressLabel}
+        >
+          <div
+            className={cn('h-full w-full origin-left transition-transform duration-200 ease-gx', meta.bar)}
+            style={{ transform: `scaleX(${pct / 100})` }}
+          />
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -148,7 +267,6 @@ export default function SessionCard({
 
   const category = station ? CATEGORY_META[station.category] : null
   const StationIcon = category?.icon ?? Monitor
-  const status = STATUS_META[session.status]
 
   // Espelha domainService.projectedExtensionStart: consulta a capacidade a partir
   // do fim projetado da sessão para não invadir reservas futuras.
@@ -217,23 +335,22 @@ export default function SessionCard({
       : `Reservado às ${formatTime(nextReservationAt ?? extensionStartAt)} · máx ${formatCap(maxExtendMs)}`
     : null
 
-  let barClass = 'bg-ink-500'
-  if (expired) barClass = 'bg-rose-600'
-  else if (isPaused) barClass = 'bg-amber-500/70'
-  else if (remainingMs > CAUTION_MS) barClass = 'bg-brand-500'
-  else if (remainingMs > WARN_MS) barClass = 'bg-amber-400'
-  else barClass = 'bg-rose-500 animate-pulse'
-
-  const remainingLabel = expired ? `+${formatMMSS(overdueMs)} vencido` : formatRemaining(remainingMs)
-  const remainingTone = expired
-    ? 'text-rose-400'
-    : isPaused
-      ? 'text-amber-300'
-      : remainingMs <= WARN_MS
-        ? 'text-rose-300'
-        : remainingMs <= CAUTION_MS
-          ? 'text-amber-300'
-          : 'text-brand-300'
+  const clockTone: ClockTone = isUnlimited
+    ? 'elapsed'
+    : expired
+      ? 'expired'
+      : isPaused
+        ? 'paused'
+        : remainingMs <= WARN_MS
+          ? 'warn'
+          : remainingMs <= CAUTION_MS
+            ? 'caution'
+            : 'normal'
+  const clockValue = isUnlimited
+    ? formatRemaining(elapsedMs)
+    : expired
+      ? `+${formatMMSS(overdueMs)}`
+      : formatRemaining(remainingMs)
 
   async function runAction(
     key: string,
@@ -264,130 +381,90 @@ export default function SessionCard({
   }
 
   return (
-    <li className="gx-card transition hover:border-ink-700">
-      <div className="flex flex-col gap-4 lg:flex-row">
-        <div className="min-w-0 flex-1 space-y-3">
-          <div className="flex flex-wrap items-start gap-3">
-            <div
-              className={cn(
-                'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
-                isSubscriber
-                  ? 'bg-royal-500/15 text-royal-300 ring-1 ring-royal-500/20'
-                  : 'bg-brand-500/10 text-brand-300'
-              )}
-            >
-              {isSubscriber ? <Crown size={18} /> : <Clock size={18} />}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="truncate text-sm font-semibold text-ink-100">{session.customerName}</p>
-                {isUnlimited && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-royal-500/35 bg-royal-500/10 px-2 py-0.5 text-[10px] font-medium text-royal-300">
-                    <InfinityIcon size={10} />
-                    Ilimitado
-                  </span>
-                )}
-                {isSubscriber && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/45 bg-gradient-to-r from-royal-500/20 to-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
-                    <Crown size={10} className="text-amber-300" />
-                    Assinante
-                  </span>
-                )}
-                <span
-                  className={cn(
-                    'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium',
-                    status.className
-                  )}
-                >
-                  {status.label}
-                </span>
-              </div>
-              <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-ink-400">
-                <StationIcon size={13} className="shrink-0 text-tide-300" />
-                <span className="truncate">{station?.name ?? 'Estação desconhecida'}</span>
-                {category && <span className="shrink-0 text-ink-500">· {category.label}</span>}
+    <li
+      className={cn(
+        'px-4 py-2.5 transition-colors duration-150 @5xl:py-3',
+        clockTone === 'expired' && 'bg-rose-500/10',
+        clockTone === 'warn' && 'bg-amber-500/[0.07]'
+      )}
+    >
+      <div className="flex items-center gap-4">
+        <SessionClock
+          tone={clockTone}
+          value={clockValue}
+          pct={isUnlimited ? null : pct}
+          progressLabel="Progresso do tempo restante"
+        />
+
+        <div className="flex min-w-0 flex-1 flex-col gap-x-6 gap-y-1 @5xl:flex-row @5xl:items-center">
+          <div className="min-w-0 flex-1 space-y-0.5 @5xl:space-y-1">
+            <div className="flex min-w-0 items-center gap-2">
+              <p className="truncate text-base font-semibold leading-tight text-ink-50" title={session.customerName}>
+                {session.customerName}
               </p>
-              {reservationBadgeText && (
-                <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-tide-500/30 bg-tide-500/10 px-2 py-0.5 text-[10px] font-medium text-tide-200">
-                  <CalendarClock size={10} className="shrink-0" />
-                  {reservationBadgeText}
-                </p>
+              {isUnlimited && (
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-royal-300">
+                  <InfinityIcon size={13} /> Ilimitado
+                </span>
+              )}
+              {isSubscriber && (
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-royal-300">
+                  <Crown size={13} /> Assinante
+                </span>
               )}
             </div>
+            <div className="flex min-w-0 items-center gap-x-2 text-sm @5xl:gap-x-3">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <StationIcon size={15} className="shrink-0 text-ink-400" />
+                <span className="truncate font-semibold text-ink-100" title={station?.name}>
+                  {station?.name ?? 'Estação desconhecida'}
+                </span>
+                {category && <span className="shrink-[999] truncate text-xs text-ink-400" title={category.label}>
+                    {category.label}
+                  </span>}
+              </span>
+              <span className="shrink-0 text-xs">
+                <StatusLabel status={session.status} />
+              </span>
+            </div>
+            {session.notes && (
+              <p className="truncate text-xs text-ink-400" title={session.notes}>
+                “{session.notes}”
+              </p>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
-            <div>
-              <p className="gx-section-title">Início</p>
-              <p className="mt-0.5 font-mono text-sm tabular-nums text-ink-200">
+          <dl className="flex shrink-0 flex-wrap gap-x-3 gap-y-0.5 text-xs text-ink-400 @5xl:w-44 @5xl:flex-col">
+            <div className="flex gap-1.5">
+              <dt>Início</dt>
+              <dd className="font-medium text-ink-200">
                 {formatTime(session.startedAt)}
-              </p>
-              {session.startedAt !== session.originalStartedAt && (
-                <p className="mt-0.5 text-[10px] text-ink-500">
-                  Original {formatTime(session.originalStartedAt)}
-                </p>
-              )}
-            </div>
-            <div>
-              <p className="gx-section-title">{isUnlimited ? 'Término' : 'Término previsto'}</p>
-              <p
-                className={cn(
-                  'mt-0.5 text-sm tabular-nums text-ink-200',
-                  !isUnlimited && 'font-mono'
-                )}
-              >
-                {isUnlimited ? 'Manual · Virada 00:00' : formatTime(session.expectedEndAt)}
-              </p>
-            </div>
-            <div className="col-span-2 sm:col-span-2">
-              <p className="gx-section-title">{isUnlimited ? 'Tempo decorrido' : 'Tempo restante'}</p>
-              <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                <span
-                  className={cn(
-                    'font-mono text-lg font-semibold tabular-nums',
-                    isUnlimited ? 'text-royal-300' : remainingTone
-                  )}
-                >
-                  {isUnlimited ? formatRemaining(elapsedMs) : remainingLabel}
-                </span>
-                {!isUnlimited && isPaused && (
-                  <span className="gx-badge border-amber-500/30 bg-amber-500/10 text-amber-300">
-                    Pausado
+                {session.startedAt !== session.originalStartedAt && (
+                  <span className="ml-1.5 font-normal text-ink-400">
+                    Original {formatTime(session.originalStartedAt)}
                   </span>
                 )}
-                {expired && <CircleAlert size={14} className="shrink-0 text-rose-400" />}
-              </div>
+              </dd>
             </div>
-          </div>
-
-          {!isUnlimited && (
-            <div>
-              <div className="mb-1 flex items-center justify-between text-[10px] text-ink-500">
-                <span>Progresso do tempo</span>
-                <span className="tabular-nums">{Math.round(pct)}%</span>
-              </div>
-              <div
-                className="h-1.5 w-full overflow-hidden rounded-full bg-ink-800"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(pct)}
-                aria-label="Progresso do tempo restante"
-              >
-                <div className={cn('h-full rounded-full transition-all', barClass)} style={{ width: `${pct}%` }} />
-              </div>
+            <div className="flex gap-1.5">
+              <dt>{isUnlimited ? 'Término' : 'Término previsto'}</dt>
+              <dd className="font-medium text-ink-200">
+                {isUnlimited ? 'Manual · Virada 00:00' : formatTime(session.expectedEndAt)}
+              </dd>
             </div>
-          )}
-
-          {session.notes && (
-            <p className="line-clamp-2 text-[11px] italic text-ink-500">“{session.notes}”</p>
-          )}
+            {reservationBadgeText && (
+              <div className="flex items-start gap-1 text-tide-300">
+                <dt className="sr-only">Reserva</dt>
+                <CalendarClock size={13} className="mt-px shrink-0" />
+                <dd>{reservationBadgeText}</dd>
+              </div>
+            )}
+          </dl>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-ink-800 pt-3 lg:w-48 lg:flex-col lg:items-stretch lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
-          <p className="gx-section-title hidden lg:block">Ações rápidas</p>
+        <div className="flex w-70 shrink-0 flex-wrap items-center justify-end gap-y-1.5 @6xl:w-auto @6xl:flex-nowrap">
           {!isUnlimited && (
-            <div className="flex w-full flex-wrap gap-1.5">
+            <div className="flex @6xl:mr-2" role="group" aria-label="Adicionar tempo">
               {[
                 { label: '+15m', key: 'ext15', ms: 15 * MINUTE_MS },
                 { label: '+30m', key: 'ext30', ms: 30 * MINUTE_MS },
@@ -405,7 +482,7 @@ export default function SessionCard({
                         : undefined
                     }
                     onClick={() => extend(option.ms, option.key)}
-                    className="flex-1 rounded-md border border-ink-700 bg-ink-800/60 px-2 py-1.5 text-[11px] font-medium text-ink-300 transition hover:border-brand-500/40 hover:text-brand-300 disabled:cursor-not-allowed disabled:opacity-50"
+                    className={TIME_BTN_CLASS}
                   >
                     {busy === option.key ? '...' : option.label}
                   </button>
@@ -414,41 +491,38 @@ export default function SessionCard({
             </div>
           )}
 
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={() => {
-              setShowSwap((open) => {
-                const next = !open
-                if (next) {
-                  setConfirmFinish(false)
-                  setTargetStationId('')
-                  setError(null)
-                }
-                return next
-              })
-            }}
-            aria-expanded={showSwap}
-            className={cn(
-              'flex w-full items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50',
-              showSwap
-                ? 'border-tide-400/60 bg-tide-500/20 text-tide-200'
-                : 'border-tide-500/40 bg-tide-500/10 text-tide-300 hover:bg-tide-500/20'
-            )}
-          >
-            <ArrowRightLeft size={14} /> Trocar máquina
-          </button>
-
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={() => onOpenIncident(session)}
-            className="flex w-full items-center justify-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Wrench size={14} /> Incidente
-          </button>
-
-          {!confirmFinish ? (
+          <div className="contents">
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => onOpenIncident(session)}
+              className="gx-btn gx-btn-ghost px-2.5"
+            >
+              <Wrench size={15} /> Incidente
+            </button>
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => {
+                setShowSwap((open) => {
+                  const next = !open
+                  if (next) {
+                    setConfirmFinish(false)
+                    setTargetStationId('')
+                    setError(null)
+                  }
+                  return next
+                })
+              }}
+              aria-expanded={showSwap}
+              className={cn('gx-btn gx-btn-ghost whitespace-nowrap px-2.5', showSwap && 'bg-ink-800 text-ink-50')}
+            >
+              <ArrowRightLeft size={15} /> Trocar máquina
+            </button>
+            <span
+              aria-hidden="true"
+              className={cn('mx-1.5 h-5 w-px bg-ink-700', isUnlimited && 'hidden @6xl:block')}
+            />
             <button
               type="button"
               disabled={busy !== null}
@@ -456,59 +530,58 @@ export default function SessionCard({
                 setShowSwap(false)
                 setConfirmFinish(true)
               }}
-              className="flex w-full items-center justify-center gap-1.5 rounded-md border border-rose-500/30 bg-rose-500/5 px-3 py-2 text-xs font-medium text-rose-300/80 transition hover:bg-rose-500/10 hover:text-rose-200 disabled:cursor-not-allowed disabled:opacity-50"
+              aria-expanded={confirmFinish}
+              className={cn('gx-btn px-2.5', expired || confirmFinish ? 'gx-btn-danger' : 'gx-btn-ghost')}
             >
-              <TriangleAlert size={13} /> Encerrar
+              Encerrar
             </button>
-          ) : (
-            <div className="w-full space-y-1.5 rounded-md border border-rose-500/30 bg-rose-500/5 p-1.5">
-              <p className="flex items-center gap-1 px-1 text-[10px] font-medium text-rose-200">
-                <CircleAlert size={12} /> Encerrar esta sessão?
-              </p>
-              <div className="flex gap-1.5">
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() =>
-                    void runAction(
-                      'finish',
-                      () => window.gamerxp.finishSession(session.id),
-                      () => setConfirmFinish(false)
-                    )
-                  }
-                  className="flex-1 rounded bg-rose-500 px-2 py-1.5 text-[11px] font-semibold text-ink-950 transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {busy === 'finish' ? '...' : 'Confirmar'}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() => setConfirmFinish(false)}
-                  className="flex-1 rounded border border-ink-700 bg-ink-800 px-2 py-1.5 text-[11px] font-medium text-ink-300 transition hover:border-ink-600"
-                >
-                  Cancelar
-                </button>
-              </div>
-            </div>
-          )}
+          </div>
         </div>
       </div>
 
-      {showSwap && (
-        <div className="mt-3 rounded-lg border border-tide-500/25 bg-ink-950/60 p-3">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-tide-200">
-            <ArrowRightLeft size={13} className="shrink-0 text-tide-300" />
-            <span>Trocar máquina</span>
-            <span className="text-[11px] font-normal text-ink-500">
-              {isUnlimited
-                ? '(mantém tempo decorrido e status, sem incidente)'
-                : '(mantém tempo restante e status, sem incidente)'}
-            </span>
-          </div>
+      {confirmFinish && (
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-ink-700 pt-3">
+          <p className="mr-1 flex items-center gap-1.5 text-sm font-medium text-rose-200">
+            <CircleAlert size={15} className="shrink-0" /> Encerrar esta sessão?
+          </p>
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => setConfirmFinish(false)}
+            className="gx-btn"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() =>
+              void runAction(
+                'finish',
+                () => window.gamerxp.finishSession(session.id),
+                () => setConfirmFinish(false)
+              )
+            }
+            className={CONFIRM_FINISH_CLASS}
+          >
+            {busy === 'finish' ? '...' : 'Confirmar'}
+          </button>
+        </div>
+      )}
 
+      {showSwap && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-ink-700 pt-3">
+          <p className="text-sm font-medium text-ink-100">
+            Trocar máquina
+            <span className="block text-xs font-normal text-ink-400">
+              {isUnlimited
+                ? 'Mantém tempo decorrido e status, sem incidente'
+                : 'Mantém tempo restante e status, sem incidente'}
+            </span>
+          </p>
           {availableStations.length === 0 ? (
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-amber-300/90">
+            <>
+              <p className="flex-1 text-sm text-amber-300">
                 Nenhuma estação livre disponível para troca no momento.
               </p>
               <button
@@ -518,13 +591,13 @@ export default function SessionCard({
                   setTargetStationId('')
                   setError(null)
                 }}
-                className="rounded-md border border-ink-700 bg-ink-800 px-3 py-1.5 text-[11px] font-medium text-ink-300 transition hover:border-ink-600"
+                className="gx-btn"
               >
                 Cancelar
               </button>
-            </div>
+            </>
           ) : (
-            <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="flex min-w-72 flex-1 items-center gap-2">
               <select
                 value={effectiveTargetStationId}
                 onChange={(event) => {
@@ -532,7 +605,7 @@ export default function SessionCard({
                   setError(null)
                 }}
                 aria-label="Selecionar nova estação"
-                className="min-w-0 flex-1 rounded-md border border-ink-700 bg-ink-900 px-3 py-1.5 text-xs text-ink-100 outline-none focus:border-tide-500/50"
+                className="gx-field min-w-0 flex-1"
               >
                 <option value="">Selecione a nova estação...</option>
                 {CATEGORY_GROUPS.map((group) => {
@@ -551,49 +624,47 @@ export default function SessionCard({
                   )
                 })}
               </select>
-              <div className="flex shrink-0 gap-1.5">
-                <button
-                  type="button"
-                  disabled={!effectiveTargetStationId || busy !== null}
-                  onClick={() =>
-                    void runAction(
-                      'swap',
-                      () =>
-                        window.gamerxp.changeSessionStation({
-                          sessionId: session.id,
-                          newStationId: effectiveTargetStationId
-                        }),
-                      () => {
-                        setShowSwap(false)
-                        setTargetStationId('')
-                      }
-                    )
-                  }
-                  className="rounded-md bg-tide-500 px-3 py-1.5 text-[11px] font-semibold text-ink-950 transition hover:bg-tide-400 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {busy === 'swap' ? '...' : 'Confirmar'}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() => {
-                    setShowSwap(false)
-                    setTargetStationId('')
-                    setError(null)
-                  }}
-                  className="rounded-md border border-ink-700 bg-ink-800 px-3 py-1.5 text-[11px] font-medium text-ink-300 transition hover:border-ink-600 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Cancelar
-                </button>
-              </div>
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => {
+                  setShowSwap(false)
+                  setTargetStationId('')
+                  setError(null)
+                }}
+                className="gx-btn"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={!effectiveTargetStationId || busy !== null}
+                onClick={() =>
+                  void runAction(
+                    'swap',
+                    () =>
+                      window.gamerxp.changeSessionStation({
+                        sessionId: session.id,
+                        newStationId: effectiveTargetStationId
+                      }),
+                    () => {
+                      setShowSwap(false)
+                      setTargetStationId('')
+                    }
+                  )
+                }
+                className="gx-btn gx-btn-primary"
+              >
+                {busy === 'swap' ? '...' : 'Confirmar'}
+              </button>
             </div>
           )}
         </div>
       )}
 
       {error && (
-        <p className="mt-2 flex items-center gap-1.5 border-t border-rose-500/10 pt-2 text-[11px] text-rose-300">
-          <CircleAlert size={12} className="shrink-0" /> {error}
+        <p role="alert" className="mt-2 flex items-center gap-1.5 text-sm text-rose-300">
+          <CircleAlert size={14} className="shrink-0" /> {error}
         </p>
       )}
     </li>

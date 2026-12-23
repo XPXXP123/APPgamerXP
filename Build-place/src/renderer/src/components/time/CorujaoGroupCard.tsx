@@ -11,12 +11,13 @@ import {
   Infinity as InfinityIcon,
   Layers,
   Monitor,
-  TriangleAlert,
+  Pause,
   Wrench,
   type LucideIcon
 } from 'lucide-react'
 import type { ClientSession, SessionStatus, Station, StationCategory } from '@shared/types'
 import { cn } from '../../lib/cn'
+import { CONFIRM_FINISH_CLASS, SessionClock, StatusLabel, TIME_BTN_CLASS, type ClockTone } from './SessionCard'
 
 const CATEGORY_META: Record<StationCategory, { label: string; icon: LucideIcon }> = {
   pc: { label: 'PC', icon: Monitor },
@@ -33,13 +34,6 @@ const CATEGORY_GROUPS: ReadonlyArray<{ key: StationCategory; label: string }> = 
   { key: 'vr_console', label: 'VR/Console' },
   { key: 'kart_kard', label: 'Kart / Kard' }
 ]
-
-const STATUS_META: Record<SessionStatus, { label: string; className: string }> = {
-  active: { label: 'Ativa', className: 'border-brand-500/30 bg-brand-500/10 text-brand-300' },
-  paused_incident: { label: 'Em incidente', className: 'border-amber-500/30 bg-amber-500/10 text-amber-300' },
-  expired_unacked: { label: 'Vencida', className: 'border-rose-500/30 bg-rose-500/10 text-rose-300' },
-  finished: { label: 'Encerrada', className: 'border-ink-700 bg-ink-800/60 text-ink-400' }
-}
 
 const MINUTE_MS = 60_000
 const WARN_MS = 5 * MINUTE_MS
@@ -147,7 +141,6 @@ export default function CorujaoGroupCard({
       urgencyRank(member.status) < urgencyRank(current) ? member.status : current,
     sortedSessions[0].status
   )
-  const statusMeta = STATUS_META[mostUrgentStatus]
   const isUnlimitedGroup = sortedSessions.some(isCountdownless)
 
   const nonPausedSessions = sortedSessions.filter((member) => member.status !== 'paused_incident')
@@ -180,23 +173,22 @@ export default function CorujaoGroupCard({
   const overdueMs = Math.max(0, serverTime - earliestEndAt)
   const pct = clamp((remainingMs / Math.max(1, earliestEndSession.initialDurationMs)) * 100, 0, 100)
 
-  let barClass = 'bg-ink-500'
-  if (expired) barClass = 'bg-rose-600'
-  else if (isAllPaused) barClass = 'bg-amber-500/70'
-  else if (remainingMs > CAUTION_MS) barClass = 'bg-brand-500'
-  else if (remainingMs > WARN_MS) barClass = 'bg-amber-400'
-  else barClass = 'bg-rose-500 animate-pulse'
-
-  const remainingLabel = expired ? `+${formatMMSS(overdueMs)} vencido` : formatRemaining(remainingMs)
-  const remainingTone = expired
-    ? 'text-rose-400'
-    : isAllPaused
-      ? 'text-amber-300'
-      : remainingMs <= WARN_MS
-        ? 'text-rose-300'
-        : remainingMs <= CAUTION_MS
-          ? 'text-amber-300'
-          : 'text-brand-300'
+  const clockTone: ClockTone = isUnlimitedGroup
+    ? 'elapsed'
+    : expired
+      ? 'expired'
+      : isAllPaused
+        ? 'paused'
+        : remainingMs <= WARN_MS
+          ? 'warn'
+          : remainingMs <= CAUTION_MS
+            ? 'caution'
+            : 'normal'
+  const clockValue = isUnlimitedGroup
+    ? formatRemaining(elapsedMs)
+    : expired
+      ? `+${formatMMSS(overdueMs)}`
+      : formatRemaining(remainingMs)
 
   async function runAction(
     key: string,
@@ -225,160 +217,108 @@ export default function CorujaoGroupCard({
   }
 
   return (
-    <li className="gx-card border-royal-500/30 bg-gradient-to-br from-royal-950/20 via-ink-900/60 to-ink-900/50 transition hover:border-royal-400/45">
-      <div className="flex flex-col gap-4 lg:flex-row">
-        <div className="min-w-0 flex-1 space-y-3">
-          <div className="flex flex-wrap items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-royal-500/30 bg-royal-500/15 text-royal-300">
-              {isUnlimitedGroup ? <InfinityIcon size={18} /> : <Layers size={18} />}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="truncate text-sm font-semibold text-ink-100">
-                  {primarySession.customerName}
-                </p>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-royal-500/40 bg-royal-500/15 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-royal-200">
-                  {isUnlimitedGroup ? (
-                    <InfinityIcon size={11} className="text-brand-300" />
-                  ) : (
-                    <Layers size={11} className="text-brand-300" />
-                  )}
-                  {isUnlimitedGroup ? 'ILIMITADO' : 'GRUPO'} · {sortedSessions.length} MÁQUINAS
-                </span>
-                <span
-                  className={cn(
-                    'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium',
-                    statusMeta.className
-                  )}
-                >
-                  {statusMeta.label}
-                </span>
-              </div>
+    <li
+      className={cn(
+        'px-4 py-2.5 transition-colors duration-150 @5xl:py-3',
+        clockTone === 'expired' && 'bg-rose-500/10',
+        clockTone === 'warn' && 'bg-amber-500/[0.07]'
+      )}
+    >
+      <div className="flex items-center gap-4">
+        <SessionClock
+          tone={clockTone}
+          value={clockValue}
+          pct={isUnlimitedGroup ? null : pct}
+          progressLabel="Progresso do tempo restante do grupo"
+        />
 
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {sortedSessions.map((member) => {
-                  const station = stationMap.get(member.stationId)
-                  const category = station ? CATEGORY_META[station.category] : null
-                  const StationIcon = category?.icon ?? Monitor
-                  const memberUnlimited = isCountdownless(member)
-                  const memberExpired =
-                    !memberUnlimited &&
-                    (member.status === 'expired_unacked' ||
-                      (member.status !== 'paused_incident' && member.expectedEndAt <= serverTime))
-                  const memberPaused = member.status === 'paused_incident'
-
-                  return (
-                    <span
-                      key={member.id}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium',
-                        memberExpired
-                          ? 'border-rose-500/35 bg-rose-500/10 text-rose-200'
-                          : memberPaused
-                            ? 'border-amber-500/35 bg-amber-500/10 text-amber-200'
-                            : 'border-ink-700/80 bg-ink-900/80 text-ink-200'
-                      )}
-                    >
-                      <StationIcon
-                        size={12}
-                        className={cn(
-                          'shrink-0',
-                          memberExpired
-                            ? 'text-rose-300'
-                            : memberPaused
-                              ? 'text-amber-300'
-                              : 'text-brand-300'
-                        )}
-                      />
-                      <span>{station?.name ?? 'Estação desconhecida'}</span>
-                    </span>
-                  )
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
-            <div>
-              <p className="gx-section-title">Início</p>
-              <p className="mt-0.5 font-mono text-sm tabular-nums text-ink-200">
-                {formatTime(earliestStartAt)}
-              </p>
-              {hasModifiedStart && (
-                <p className="mt-0.5 text-[10px] text-ink-500">
-                  Original {formatTime(earliestOriginalStartAt)}
-                </p>
+        <div className="flex min-w-0 flex-1 flex-col gap-x-6 gap-y-1 @5xl:flex-row @5xl:items-center">
+          <div className="min-w-0 flex-1 space-y-0.5 @5xl:space-y-1">
+            <p
+              className="truncate text-base font-semibold leading-tight text-ink-50"
+              title={primarySession.customerName}
+            >
+              {primarySession.customerName}
+            </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1.5 text-sm font-semibold',
+                  isUnlimitedGroup ? 'text-royal-300' : 'text-ink-100'
+                )}
+              >
+                {isUnlimitedGroup ? (
+                  <InfinityIcon size={15} className="shrink-0" />
+                ) : (
+                  <Layers size={15} className="shrink-0 text-ink-400" />
+                )}
+                {isUnlimitedGroup ? 'Ilimitado' : 'Grupo'} · {sortedSessions.length} máquinas
+              </span>
+              <StatusLabel status={mostUrgentStatus} />
+              {!isUnlimitedGroup && !isAllPaused && pausedCount > 0 && (
+                <span className="font-medium text-amber-300">{pausedCount} pausada(s)</span>
               )}
             </div>
-            <div>
-              <p className="gx-section-title">{isUnlimitedGroup ? 'Término' : 'Término previsto'}</p>
-              <p
-                className={cn(
-                  'mt-0.5 text-sm tabular-nums text-ink-200',
-                  !isUnlimitedGroup && 'font-mono'
-                )}
-              >
-                {isUnlimitedGroup ? 'Manual · Virada 00:00' : formatTime(earliestEndAt)}
+            <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs font-medium">
+              {sortedSessions.map((member) => {
+                const station = stationMap.get(member.stationId)
+                const category = station ? CATEGORY_META[station.category] : null
+                const StationIcon = category?.icon ?? Monitor
+                const memberUnlimited = isCountdownless(member)
+                const memberExpired =
+                  !memberUnlimited &&
+                  (member.status === 'expired_unacked' ||
+                    (member.status !== 'paused_incident' && member.expectedEndAt <= serverTime))
+                const memberPaused = member.status === 'paused_incident'
+                const MemberIcon = memberExpired ? CircleAlert : memberPaused ? Pause : StationIcon
+                return (
+                  <li
+                    key={member.id}
+                    className={cn(
+                      'inline-flex min-w-0 items-center gap-1',
+                      memberExpired ? 'text-rose-300' : memberPaused ? 'text-amber-300' : 'text-ink-200'
+                    )}
+                  >
+                    <MemberIcon
+                      size={13}
+                      className={cn('shrink-0', !memberExpired && !memberPaused && 'text-ink-400')}
+                    />
+                    <span className="truncate">{station?.name ?? 'Estação desconhecida'}</span>
+                  </li>
+                )
+              })}
+            </ul>
+            {uniqueNotes.length > 0 && (
+              <p className="truncate text-xs text-ink-400" title={uniqueNotes.join(' · ')}>
+                “{uniqueNotes.join(' · ')}”
               </p>
-            </div>
-            <div className="col-span-2 sm:col-span-2">
-              <p className="gx-section-title">
-                {isUnlimitedGroup ? 'Tempo decorrido' : 'Tempo restante'}
-              </p>
-              <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                <span
-                  className={cn(
-                    'font-mono text-lg font-semibold tabular-nums',
-                    isUnlimitedGroup ? 'text-royal-300' : remainingTone
-                  )}
-                >
-                  {isUnlimitedGroup ? formatRemaining(elapsedMs) : remainingLabel}
-                </span>
-                {!isUnlimitedGroup && isAllPaused && (
-                  <span className="gx-badge border-amber-500/30 bg-amber-500/10 text-amber-300">
-                    Pausado
-                  </span>
-                )}
-                {!isUnlimitedGroup && !isAllPaused && pausedCount > 0 && (
-                  <span className="gx-badge border-amber-500/30 bg-amber-500/10 text-amber-300">
-                    {pausedCount} pausada(s)
-                  </span>
-                )}
-                {expired && <CircleAlert size={14} className="shrink-0 text-rose-400" />}
-              </div>
-            </div>
+            )}
           </div>
 
-          {!isUnlimitedGroup && (
-            <div>
-              <div className="mb-1 flex items-center justify-between text-[10px] text-ink-500">
-                <span>Progresso do tempo do grupo</span>
-                <span className="tabular-nums">{Math.round(pct)}%</span>
-              </div>
-              <div
-                className="h-1.5 w-full overflow-hidden rounded-full bg-ink-800"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(pct)}
-                aria-label="Progresso do tempo restante do grupo"
-              >
-                <div className={cn('h-full rounded-full transition-all', barClass)} style={{ width: `${pct}%` }} />
-              </div>
+          <dl className="flex shrink-0 flex-wrap gap-x-3 gap-y-0.5 text-xs text-ink-400 @5xl:w-44 @5xl:flex-col">
+            <div className="flex gap-1.5">
+              <dt>Início</dt>
+              <dd className="font-medium text-ink-200">
+                {formatTime(earliestStartAt)}
+                {hasModifiedStart && (
+                  <span className="ml-1.5 font-normal text-ink-400">
+                    Original {formatTime(earliestOriginalStartAt)}
+                  </span>
+                )}
+              </dd>
             </div>
-          )}
-
-          {uniqueNotes.length > 0 && (
-            <p className="line-clamp-2 text-[11px] italic text-ink-500">
-              “{uniqueNotes.join(' · ')}”
-            </p>
-          )}
+            <div className="flex gap-1.5">
+              <dt>{isUnlimitedGroup ? 'Término' : 'Término previsto'}</dt>
+              <dd className="font-medium text-ink-200">
+                {isUnlimitedGroup ? 'Manual · Virada 00:00' : formatTime(earliestEndAt)}
+              </dd>
+            </div>
+          </dl>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-ink-800 pt-3 lg:w-52 lg:flex-col lg:items-stretch lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
-          <p className="gx-section-title hidden lg:block">Ações do grupo</p>
+        <div className="flex shrink-0 flex-col items-end gap-1.5 @6xl:flex-row @6xl:items-center @6xl:gap-2">
           {!isUnlimitedGroup && (
-            <div className="flex w-full flex-wrap gap-1.5">
+            <div className="flex" role="group" aria-label="Adicionar tempo ao grupo">
               {[
                 { label: '+15m', key: 'gext15', ms: 15 * MINUTE_MS },
                 { label: '+30m', key: 'gext30', ms: 30 * MINUTE_MS },
@@ -389,7 +329,7 @@ export default function CorujaoGroupCard({
                   type="button"
                   disabled={busy !== null}
                   onClick={() => extendGroup(option.ms, option.key)}
-                  className="flex-1 rounded-md border border-ink-700 bg-ink-800/60 px-2 py-1.5 text-[11px] font-medium text-ink-300 transition hover:border-brand-500/40 hover:text-brand-300 disabled:cursor-not-allowed disabled:opacity-50"
+                  className={TIME_BTN_CLASS}
                 >
                   {busy === option.key ? '...' : option.label}
                 </button>
@@ -397,7 +337,17 @@ export default function CorujaoGroupCard({
             </div>
           )}
 
-          {!confirmFinishGroup ? (
+          <div className="flex items-center justify-end">
+            <button
+              type="button"
+              onClick={() => setExpanded((open) => !open)}
+              aria-expanded={expanded}
+              className={cn('gx-btn gx-btn-ghost whitespace-nowrap px-2.5', expanded && 'bg-ink-800 text-ink-50')}
+            >
+              {expanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              Gerenciar máquinas ({sortedSessions.length})
+            </button>
+            <span aria-hidden="true" className="mx-1.5 h-5 w-px bg-ink-700" />
             <button
               type="button"
               disabled={busy !== null}
@@ -405,67 +355,55 @@ export default function CorujaoGroupCard({
                 setConfirmFinishSessionId(null)
                 setConfirmFinishGroup(true)
               }}
-              className="flex w-full items-center justify-center gap-1.5 rounded-md border border-rose-500/45 bg-gradient-to-r from-royal-500/20 to-rose-500/20 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:from-royal-500/30 hover:to-rose-500/30 disabled:cursor-not-allowed disabled:opacity-50"
+              aria-expanded={confirmFinishGroup}
+              className={cn(
+                'gx-btn whitespace-nowrap px-2.5',
+                expired || confirmFinishGroup ? 'gx-btn-danger' : 'gx-btn-ghost'
+              )}
             >
-              <TriangleAlert size={13} /> {isUnlimitedGroup ? 'Encerrar Ilimitado' : 'Encerrar Grupo'}
+              {isUnlimitedGroup ? 'Encerrar Ilimitado' : 'Encerrar Grupo'}
             </button>
-          ) : (
-            <div className="w-full space-y-1.5 rounded-md border border-rose-500/40 bg-rose-500/10 p-2">
-              <p className="flex items-start gap-1 text-[10px] font-medium leading-snug text-rose-200">
-                <CircleAlert size={12} className="mt-0.5 shrink-0" />
-                <span>Encerrar todas as {sortedSessions.length} máquinas?</span>
-              </p>
-              <div className="flex gap-1.5">
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() =>
-                    void runAction(
-                      'finish-group',
-                      () => window.gamerxp.finishSessionGroup(groupId),
-                      () => setConfirmFinishGroup(false)
-                    )
-                  }
-                  className="flex-1 rounded bg-rose-500 px-2 py-1.5 text-[11px] font-semibold text-ink-950 transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {busy === 'finish-group' ? '...' : 'Confirmar'}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy !== null}
-                  onClick={() => setConfirmFinishGroup(false)}
-                  className="flex-1 rounded border border-ink-700 bg-ink-800 px-2 py-1.5 text-[11px] font-medium text-ink-300 transition hover:border-ink-600"
-                >
-                  Cancelar
-                </button>
-              </div>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setExpanded((open) => !open)}
-            aria-expanded={expanded}
-            className={cn(
-              'flex w-full items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-xs font-medium transition',
-              expanded
-                ? 'border-royal-400/50 bg-royal-500/15 text-royal-200'
-                : 'border-ink-700 bg-ink-800/60 text-ink-300 hover:border-royal-500/40 hover:text-royal-200'
-            )}
-          >
-            {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-            Gerenciar máquinas ({sortedSessions.length})
-          </button>
+          </div>
         </div>
       </div>
 
+      {confirmFinishGroup && (
+        <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-ink-700 pt-3">
+          <p className="mr-1 flex items-center gap-1.5 text-sm font-medium text-rose-200">
+            <CircleAlert size={15} className="shrink-0" />
+            Encerrar todas as {sortedSessions.length} máquinas?
+          </p>
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => setConfirmFinishGroup(false)}
+            className="gx-btn"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() =>
+              void runAction(
+                'finish-group',
+                () => window.gamerxp.finishSessionGroup(groupId),
+                () => setConfirmFinishGroup(false)
+              )
+            }
+            className={CONFIRM_FINISH_CLASS}
+          >
+            {busy === 'finish-group' ? '...' : 'Confirmar'}
+          </button>
+        </div>
+      )}
+
       {expanded && (
-        <div className="mt-4 space-y-2 border-t border-ink-800 pt-3">
+        <ul className="mt-3 divide-y divide-ink-800 border-t border-ink-700">
           {sortedSessions.map((member) => {
             const station = stationMap.get(member.stationId)
             const category = station ? CATEGORY_META[station.category] : null
             const StationIcon = category?.icon ?? Monitor
-            const memberStatus = STATUS_META[member.status]
             const memberUnlimited = isCountdownless(member)
             const memberPaused = member.status === 'paused_incident'
             const memberRawRemaining = memberPaused
@@ -476,21 +414,13 @@ export default function CorujaoGroupCard({
               !memberUnlimited &&
               (member.status === 'expired_unacked' || (!memberPaused && memberRawRemaining <= 0))
             const memberOverdue = Math.max(0, serverTime - member.expectedEndAt)
-            const memberRemainingLabel = memberExpired
-              ? `+${formatMMSS(memberOverdue)} vencido`
-              : formatRemaining(memberRemaining)
             const memberTone = memberUnlimited
               ? 'text-royal-300'
               : memberExpired
-                ? 'text-rose-400'
-                : memberPaused
+                ? 'text-rose-300'
+                : memberPaused || memberRemaining <= CAUTION_MS
                   ? 'text-amber-300'
-                  : memberRemaining <= WARN_MS
-                    ? 'text-rose-300'
-                    : memberRemaining <= CAUTION_MS
-                      ? 'text-amber-300'
-                      : 'text-brand-300'
-
+                  : 'text-ink-50'
             const isSwapping = swappingSessionId === member.id
             const isConfirmingFinish = confirmFinishSessionId === member.id
             const swapOptions = stations.filter(
@@ -504,52 +434,41 @@ export default function CorujaoGroupCard({
             )
               ? swapTargetId
               : ''
-
             return (
-              <div
-                key={member.id}
-                className="rounded-lg border border-ink-800 bg-ink-950/50 px-3 py-2.5"
-              >
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-ink-800/80 text-tide-300">
-                      <StationIcon size={15} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="truncate text-xs font-semibold text-ink-100">
-                          {station?.name ?? 'Estação desconhecida'}
-                        </p>
-                        {category && (
-                          <span className="shrink-0 text-[10px] text-ink-500">
-                            · {category.label}
-                          </span>
-                        )}
-                        <span
-                          className={cn(
-                            'shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-medium',
-                            memberStatus.className
-                          )}
-                        >
-                          {memberStatus.label}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
-                        <span className={cn('font-mono font-semibold', memberTone)}>
-                          {memberUnlimited
-                            ? formatRemaining(Math.max(0, serverTime - member.startedAt))
-                            : memberRemainingLabel}
-                        </span>
-                        <span className="text-ink-500">
-                          {memberUnlimited
-                            ? 'Manual · Virada 00:00'
-                            : `Término ${formatTime(member.expectedEndAt)}`}
-                        </span>
-                      </p>
-                    </div>
+              <li key={member.id} className="py-2 last:pb-0">
+                <div className="flex items-center gap-4">
+                  <div className="w-44 shrink-0 px-3">
+                    <p className={cn('gx-clock whitespace-nowrap text-xl', memberTone)}>
+                      {memberUnlimited
+                        ? formatRemaining(Math.max(0, serverTime - member.startedAt))
+                        : memberExpired
+                          ? `+${formatMMSS(memberOverdue)}`
+                          : formatRemaining(memberRemaining)}
+                      {memberExpired && (
+                        <span className="ml-1.5 font-body text-xs font-medium">vencido</span>
+                      )}
+                    </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="flex min-w-0 items-center gap-1.5 text-sm">
+                      <StationIcon size={15} className="shrink-0 text-ink-400" />
+                      <span className="truncate font-semibold text-ink-100">
+                        {station?.name ?? 'Estação desconhecida'}
+                      </span>
+                      {category && <span className="shrink-0 text-xs text-ink-400">{category.label}</span>}
+                    </p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-ink-400">
+                      <StatusLabel status={member.status} />
+                      <span>
+                        {memberUnlimited
+                          ? 'Manual · Virada 00:00'
+                          : `Término ${formatTime(member.expectedEndAt)}`}
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center">
                     <button
                       type="button"
                       disabled={busy !== null}
@@ -566,74 +485,72 @@ export default function CorujaoGroupCard({
                       }}
                       aria-expanded={isSwapping}
                       className={cn(
-                        'inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
-                        isSwapping
-                          ? 'border-tide-400/60 bg-tide-500/20 text-tide-200'
-                          : 'border-tide-500/35 bg-tide-500/10 text-tide-300 hover:bg-tide-500/20'
+                        'gx-btn gx-btn-ghost whitespace-nowrap px-2.5',
+                        isSwapping && 'bg-ink-800 text-ink-50'
                       )}
                     >
-                      <ArrowRightLeft size={12} /> Trocar máquina
+                      <ArrowRightLeft size={15} /> Trocar máquina
                     </button>
-
                     <button
                       type="button"
                       disabled={busy !== null}
                       onClick={() => onOpenIncident(member)}
-                      className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-medium text-amber-300 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="gx-btn gx-btn-ghost px-2.5"
                     >
-                      <Wrench size={12} /> Incidente
+                      <Wrench size={15} /> Incidente
                     </button>
-
-                    {!isConfirmingFinish ? (
-                      <button
-                        type="button"
-                        disabled={busy !== null}
-                        onClick={() => {
-                          setSwappingSessionId(null)
-                          setConfirmFinishGroup(false)
-                          setConfirmFinishSessionId(member.id)
-                        }}
-                        className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/5 px-2.5 py-1.5 text-[11px] font-medium text-rose-300/85 transition hover:bg-rose-500/15 hover:text-rose-200 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <TriangleAlert size={12} /> Encerrar
-                      </button>
-                    ) : (
-                      <div className="flex items-center gap-1 rounded-md border border-rose-500/35 bg-rose-500/10 px-1.5 py-1">
-                        <span className="px-1 text-[10px] font-medium text-rose-200">
-                          Encerrar só esta?
-                        </span>
-                        <button
-                          type="button"
-                          disabled={busy !== null}
-                          onClick={() =>
-                            void runAction(
-                              `finish-${member.id}`,
-                              () => window.gamerxp.finishSession(member.id),
-                              () => setConfirmFinishSessionId(null)
-                            )
-                          }
-                          className="rounded bg-rose-500 px-2 py-0.5 text-[10px] font-semibold text-ink-950 transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          {busy === `finish-${member.id}` ? '...' : 'Confirmar'}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy !== null}
-                          onClick={() => setConfirmFinishSessionId(null)}
-                          className="rounded border border-ink-700 bg-ink-800 px-2 py-0.5 text-[10px] font-medium text-ink-300 transition hover:border-ink-600"
-                        >
-                          Cancelar
-                        </button>
-                      </div>
-                    )}
+                    <span aria-hidden="true" className="mx-1.5 h-5 w-px bg-ink-700" />
+                    <button
+                      type="button"
+                      disabled={busy !== null}
+                      onClick={() => {
+                        setSwappingSessionId(null)
+                        setConfirmFinishGroup(false)
+                        setConfirmFinishSessionId(member.id)
+                      }}
+                      aria-expanded={isConfirmingFinish}
+                      className={cn('gx-btn px-2.5', isConfirmingFinish ? 'gx-btn-danger' : 'gx-btn-ghost')}
+                    >
+                      Encerrar
+                    </button>
                   </div>
                 </div>
 
+                {isConfirmingFinish && (
+                  <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+                    <p className="mr-1 flex items-center gap-1.5 text-sm font-medium text-rose-200">
+                      <CircleAlert size={15} className="shrink-0" /> Encerrar só esta?
+                    </p>
+                    <button
+                      type="button"
+                      disabled={busy !== null}
+                      onClick={() => setConfirmFinishSessionId(null)}
+                      className="gx-btn"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy !== null}
+                      onClick={() =>
+                        void runAction(
+                          `finish-${member.id}`,
+                          () => window.gamerxp.finishSession(member.id),
+                          () => setConfirmFinishSessionId(null)
+                        )
+                      }
+                      className={CONFIRM_FINISH_CLASS}
+                    >
+                      {busy === `finish-${member.id}` ? '...' : 'Confirmar'}
+                    </button>
+                  </div>
+                )}
+
                 {isSwapping && (
-                  <div className="mt-2.5 rounded-md border border-tide-500/25 bg-ink-900/80 p-2.5">
+                  <div className="mt-2 flex items-center gap-2">
                     {swapOptions.length === 0 ? (
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-[11px] text-amber-300/90">
+                      <>
+                        <p className="flex-1 text-sm text-amber-300">
                           Nenhuma estação livre disponível para troca no momento.
                         </p>
                         <button
@@ -642,13 +559,13 @@ export default function CorujaoGroupCard({
                             setSwappingSessionId(null)
                             setSwapTargetId('')
                           }}
-                          className="rounded border border-ink-700 bg-ink-800 px-2.5 py-1 text-[11px] font-medium text-ink-300 transition hover:border-ink-600"
+                          className="gx-btn"
                         >
                           Cancelar
                         </button>
-                      </div>
+                      </>
                     ) : (
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <>
                         <select
                           value={effectiveSwapTargetId}
                           onChange={(event) => {
@@ -656,7 +573,7 @@ export default function CorujaoGroupCard({
                             setError(null)
                           }}
                           aria-label={`Nova estação para ${station?.name ?? member.stationId}`}
-                          className="min-w-0 flex-1 rounded-md border border-ink-700 bg-ink-950 px-2.5 py-1.5 text-xs text-ink-100 outline-none focus:border-tide-500/50"
+                          className="gx-field min-w-0 flex-1"
                         >
                           <option value="">Selecione a nova estação...</option>
                           {CATEGORY_GROUPS.map((group) => {
@@ -675,54 +592,52 @@ export default function CorujaoGroupCard({
                             )
                           })}
                         </select>
-                        <div className="flex shrink-0 gap-1.5">
-                          <button
-                            type="button"
-                            disabled={!effectiveSwapTargetId || busy !== null}
-                            onClick={() =>
-                              void runAction(
-                                `swap-${member.id}`,
-                                () =>
-                                  window.gamerxp.changeSessionStation({
-                                    sessionId: member.id,
-                                    newStationId: effectiveSwapTargetId
-                                  }),
-                                () => {
-                                  setSwappingSessionId(null)
-                                  setSwapTargetId('')
-                                }
-                              )
-                            }
-                            className="rounded-md bg-tide-500 px-2.5 py-1.5 text-[11px] font-semibold text-ink-950 transition hover:bg-tide-400 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {busy === `swap-${member.id}` ? '...' : 'Confirmar'}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy !== null}
-                            onClick={() => {
-                              setSwappingSessionId(null)
-                              setSwapTargetId('')
-                              setError(null)
-                            }}
-                            className="rounded-md border border-ink-700 bg-ink-800 px-2.5 py-1.5 text-[11px] font-medium text-ink-300 transition hover:border-ink-600 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            Cancelar
-                          </button>
-                        </div>
-                      </div>
+                        <button
+                          type="button"
+                          disabled={busy !== null}
+                          onClick={() => {
+                            setSwappingSessionId(null)
+                            setSwapTargetId('')
+                            setError(null)
+                          }}
+                          className="gx-btn"
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!effectiveSwapTargetId || busy !== null}
+                          onClick={() =>
+                            void runAction(
+                              `swap-${member.id}`,
+                              () =>
+                                window.gamerxp.changeSessionStation({
+                                  sessionId: member.id,
+                                  newStationId: effectiveSwapTargetId
+                                }),
+                              () => {
+                                setSwappingSessionId(null)
+                                setSwapTargetId('')
+                              }
+                            )
+                          }
+                          className="gx-btn gx-btn-primary"
+                        >
+                          {busy === `swap-${member.id}` ? '...' : 'Confirmar'}
+                        </button>
+                      </>
                     )}
                   </div>
                 )}
-              </div>
+              </li>
             )
           })}
-        </div>
+        </ul>
       )}
 
       {error && (
-        <p className="mt-2 flex items-center gap-1.5 border-t border-rose-500/10 pt-2 text-[11px] text-rose-300">
-          <CircleAlert size={12} className="shrink-0" /> {error}
+        <p role="alert" className="mt-2 flex items-center gap-1.5 text-sm text-rose-300">
+          <CircleAlert size={14} className="shrink-0" /> {error}
         </p>
       )}
     </li>

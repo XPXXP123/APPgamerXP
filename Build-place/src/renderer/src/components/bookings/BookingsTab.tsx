@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Activity,
   CalendarClock,
@@ -43,7 +43,7 @@ const CATEGORY_GROUPS: ReadonlyArray<{ key: StationCategory; label: string }> = 
 const STATUS_META: Record<BookingStatus, { label: string; className: string }> = {
   scheduled: {
     label: 'Agendada',
-    className: 'border-tide-500/35 bg-tide-500/10 text-tide-300'
+    className: 'border-tide-500/35 bg-tide-500/10 text-tide-200'
   },
   late_unacked: {
     label: 'Atrasada · sem check-in',
@@ -55,11 +55,11 @@ const STATUS_META: Record<BookingStatus, { label: string; className: string }> =
   },
   active: {
     label: 'Ativa',
-    className: 'border-brand-500/35 bg-brand-500/10 text-brand-300'
+    className: 'border-brand-500/35 bg-brand-500/10 text-brand-200'
   },
   completed: {
     label: 'Concluída',
-    className: 'border-brand-500/20 bg-ink-800/70 text-ink-300'
+    className: 'border-ink-700 bg-ink-800/70 text-ink-300'
   },
   canceled: {
     label: 'Cancelada',
@@ -95,6 +95,8 @@ const dateTimeFormatter = new Intl.DateTimeFormat('pt-BR', {
   hour: '2-digit',
   minute: '2-digit'
 })
+const weekdayFormatter = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })
+const dayMonthFormatter = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })
 
 function formatTime(ts: number): string {
   return timeFormatter.format(new Date(ts))
@@ -139,7 +141,29 @@ function statusRank(status: BookingStatus): number {
   return 4
 }
 
-function KpiCard({
+function isDecisionPending(status: BookingStatus): boolean {
+  return status === 'late_unacked' || status === 'expired_unacked'
+}
+
+function dateKey(ts: number): string {
+  const date = new Date(ts)
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+function describeDay(ts: number): { label: string; date: string } {
+  const target = new Date(ts)
+  const today = new Date()
+  const tomorrow = new Date()
+  tomorrow.setDate(today.getDate() + 1)
+  const sameDay = (a: Date, b: Date): boolean =>
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+  const date = dayMonthFormatter.format(target)
+  if (sameDay(target, today)) return { label: 'Hoje', date }
+  if (sameDay(target, tomorrow)) return { label: 'Amanhã', date }
+  return { label: weekdayFormatter.format(target), date: '' }
+}
+
+function StatCell({
   icon: Icon,
   label,
   value,
@@ -151,13 +175,11 @@ function KpiCard({
   tone: string
 }) {
   return (
-    <div className="gx-card flex items-center gap-3">
-      <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-ink-800/70', tone)}>
-        <Icon size={18} />
-      </div>
+    <div className="flex min-w-0 items-center gap-3 px-4 py-3">
+      <Icon size={16} className={cn('shrink-0', tone)} aria-hidden />
       <div className="min-w-0">
-        <p className={cn('text-2xl font-semibold leading-none tabular-nums', tone)}>{value}</p>
-        <p className="mt-1 truncate text-xs text-ink-500">{label}</p>
+        <p className={cn('gx-clock text-xl', tone)}>{value}</p>
+        <p className="truncate text-xs text-ink-400">{label}</p>
       </div>
     </div>
   )
@@ -168,13 +190,43 @@ function StatusBadge({ status }: { status: BookingStatus }) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium',
+        'inline-flex shrink-0 items-center gap-1 rounded-control border px-2 py-0.5 text-xs font-medium',
         meta.className
       )}
     >
-      {(status === 'late_unacked' || status === 'expired_unacked') && <TriangleAlert size={10} />}
+      {(status === 'late_unacked' || status === 'expired_unacked') && <TriangleAlert size={12} />}
       {meta.label}
     </span>
+  )
+}
+
+function FormGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center gap-3">
+        <h3 className="font-display text-sm font-semibold text-ink-200">{title}</h3>
+        <span className="h-px flex-1 bg-ink-800" />
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function BookingTime({
+  startsAt,
+  endsAt,
+  withDate
+}: {
+  startsAt: number
+  endsAt: number
+  withDate: boolean
+}) {
+  return (
+    <div className="flex shrink-0 items-baseline gap-2 lg:w-28 lg:flex-col lg:items-start lg:gap-0">
+      {withDate && <span className="text-xs text-ink-500 tabular-nums">{dayMonthFormatter.format(startsAt)}</span>}
+      <span className="gx-clock text-base text-ink-100">{formatTime(startsAt)}</span>
+      <span className="text-xs text-ink-500 tabular-nums">→ {formatTime(endsAt)}</span>
+    </div>
   )
 }
 
@@ -319,6 +371,29 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
       })
   }, [bookings, filter, search, stationMap])
 
+  // Agrupamento visual: decisão pendente primeiro, depois a linha do dia por horário.
+  const groupedBookings = useMemo(() => {
+    const pending: Booking[] = []
+    const days = new Map<string, Booking[]>()
+    for (const booking of visibleBookings) {
+      if (isDecisionPending(booking.status)) {
+        pending.push(booking)
+        continue
+      }
+      const key = dateKey(booking.startsAt)
+      const list = days.get(key)
+      if (list) list.push(booking)
+      else days.set(key, [booking])
+    }
+    const dayGroups = [...days.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, items]) => {
+        const meta = describeDay(items[0].startsAt)
+        return { key, label: meta.label, date: meta.date, items: [...items].sort((a, b) => a.startsAt - b.startsAt) }
+      })
+    return { pending, dayGroups }
+  }, [visibleBookings])
+
   const startsAtMs = parseLocalDateTime(startsAtStr)
   const endsAtMs = parseLocalDateTime(endsAtStr)
   const durationMs = startsAtMs !== null && endsAtMs !== null ? endsAtMs - startsAtMs : 0
@@ -462,21 +537,26 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
   }
 
   return (
-    <section className="space-y-5">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard icon={CalendarClock} label="Agendadas" value={summary.scheduled} tone="text-tide-300" />
-        <KpiCard icon={TriangleAlert} label="Aguardando Decisão" value={summary.alerts} tone="text-rose-300" />
-        <KpiCard icon={Activity} label="Ativas" value={summary.active} tone="text-brand-300" />
-        <KpiCard icon={Clock} label="Total de Reservas" value={bookings.length} tone="text-royal-300" />
+    <section className="space-y-4">
+      <div className="gx-panel gx-cut grid grid-cols-2 divide-ink-800 sm:grid-cols-4 sm:divide-x">
+        <StatCell icon={CalendarClock} label="Agendadas" value={summary.scheduled} tone="text-tide-300" />
+        <StatCell icon={TriangleAlert} label="Aguardando Decisão" value={summary.alerts} tone={summary.alerts > 0 ? 'text-amber-300' : 'text-ink-300'} />
+        <StatCell icon={Activity} label="Ativas" value={summary.active} tone="text-brand-300" />
+        <StatCell icon={Clock} label="Total de Reservas" value={bookings.length} tone="text-ink-200" />
       </div>
 
       <div className="gx-panel">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-800 px-5 py-4">
-          <div>
-            <h2 className="text-sm font-semibold">Nova Reserva</h2>
-            <p className="text-xs text-ink-500">
-              Reserve estações específicas ou uma quantidade da categoria (mínimo 1h)
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-800 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-ink-700 bg-ink-950 text-brand-300">
+              <CalendarClock size={16} />
+            </span>
+            <div className="min-w-0">
+              <h2 className="font-display text-sm font-semibold text-ink-50">Nova Reserva</h2>
+              <p className="truncate text-xs text-ink-500">
+                Estações específicas ou pool por categoria · mínimo 1h
+              </p>
+            </div>
           </div>
           <button
             type="button"
@@ -484,45 +564,49 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
               setShowForm((value) => !value)
               setFormError(null)
             }}
-            className="gx-badge transition hover:border-brand-500/40 hover:text-brand-300"
+            className={cn('gx-btn px-3 text-xs', showForm ? 'gx-btn-ghost' : 'gx-btn-primary')}
           >
-            {showForm ? <X size={12} /> : <Plus size={12} />}
+            {showForm ? <X size={14} /> : <Plus size={14} />}
             {showForm ? 'Ocultar formulário' : 'Nova reserva'}
           </button>
         </div>
 
         {showForm && (
-          <div className="space-y-4 p-5">
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-              <label className="block">
-                <span className="gx-section-title">Nome do cliente *</span>
-                <input
-                  value={customerName}
-                  onChange={(event) => {
-                    setCustomerName(event.target.value)
-                    setFormError(null)
-                  }}
-                  placeholder="Ex.: Equipe Alpha"
-                  className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-brand-500/50"
-                />
-              </label>
+          <div className="space-y-5 p-4 sm:p-5">
+            <FormGroup title="Cliente">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="gx-section-title">Nome do cliente *</span>
+                  <input
+                    value={customerName}
+                    onChange={(event) => {
+                      setCustomerName(event.target.value)
+                      setFormError(null)
+                    }}
+                    placeholder="Ex.: Equipe Alpha"
+                    className="gx-field mt-1.5"
+                  />
+                </label>
 
-              <label className="block">
-                <span className="gx-section-title">Telefone (opcional)</span>
-                <input
-                  value={phone}
-                  onChange={(event) => {
-                    setPhone(event.target.value)
-                    setFormError(null)
-                  }}
-                  placeholder="Ex.: (11) 99999-0000"
-                  className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-brand-500/50"
-                />
-              </label>
+                <label className="block">
+                  <span className="gx-section-title">Telefone (opcional)</span>
+                  <input
+                    value={phone}
+                    onChange={(event) => {
+                      setPhone(event.target.value)
+                      setFormError(null)
+                    }}
+                    placeholder="Ex.: (11) 99999-0000"
+                    className="gx-field mt-1.5"
+                  />
+                </label>
+              </div>
+            </FormGroup>
 
+            <FormGroup title="Reserva">
               <div>
                 <span className="gx-section-title">Tipo de reserva *</span>
-                <div className="mt-1.5 grid grid-cols-2 gap-2">
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {(
                     [
                       { id: 'category_pool', label: 'Pool por categoria' },
@@ -532,207 +616,211 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                     <button
                       key={option.id}
                       type="button"
+                      aria-pressed={mode === option.id}
                       onClick={() => {
                         setMode(option.id)
                         setFormError(null)
                       }}
                       className={cn(
-                        'rounded-md border px-3 py-2 text-xs font-medium transition',
+                        'inline-flex min-h-9 items-center gap-1.5 rounded-control border px-3 text-xs font-semibold transition',
                         mode === option.id
-                          ? 'border-brand-500/50 bg-brand-500/15 text-brand-200'
-                          : 'border-ink-700 bg-ink-900 text-ink-400 hover:border-ink-600 hover:text-ink-200'
+                          ? 'border-brand-400/60 bg-brand-500/15 text-brand-100'
+                          : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500 hover:text-ink-100'
                       )}
                     >
+                      {mode === option.id && <Check size={12} className="text-brand-300" />}
                       {option.label}
                     </button>
                   ))}
                 </div>
               </div>
-            </div>
 
-            {mode === 'category_pool' ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <label className="block">
-                  <span className="gx-section-title">Categoria *</span>
-                  <select
-                    value={category}
-                    onChange={(event) => {
-                      setCategory(event.target.value as StationCategory)
-                      setFormError(null)
-                    }}
-                    className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-100 outline-none focus:border-brand-500/50"
-                  >
-                    {CATEGORY_GROUPS.map((group) => (
-                      <option key={group.key} value={group.key}>
-                        {group.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="block">
-                  <span className="gx-section-title">Quantidade *</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={Math.max(1, stations.filter((s) => s.category === category && s.active).length)}
-                    value={quantity}
-                    onChange={(event) => {
-                      setQuantity(event.target.value)
-                      setFormError(null)
-                    }}
-                    className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm tabular-nums text-ink-100 outline-none focus:border-brand-500/50"
-                  />
-                </label>
-              </div>
-            ) : (
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="gx-section-title">Estações reservadas *</span>
-                  <span className="text-[11px] text-ink-500 tabular-nums">
-                    {selectedStationIds.length} selecionada(s)
-                  </span>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {stations.filter((station) => station.active).length === 0 && (
-                    <p className="text-xs text-amber-300/80">Nenhuma estação ativa cadastrada.</p>
-                  )}
-                  {CATEGORY_GROUPS.map((group) => {
-                    const groupStations = stations.filter(
-                      (station) => station.active && station.category === group.key
-                    )
-                    if (groupStations.length === 0) return null
-                    return (
-                      <div key={group.key} className="w-full">
-                        <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-500">
-                          {group.label}
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {groupStations.map((station) => {
-                            const selected = selectedStationIds.includes(station.id)
-                            return (
-                              <button
-                                key={station.id}
-                                type="button"
-                                aria-pressed={selected}
-                                onClick={() => toggleFormStation(station.id)}
-                                className={cn(
-                                  'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition',
-                                  selected
-                                    ? 'border-brand-400/60 bg-brand-500/20 text-brand-100'
-                                    : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500 hover:text-ink-100'
-                                )}
-                              >
-                                {selected && <Check size={11} className="text-brand-300" />}
-                                {station.name}
-                              </button>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_auto]">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="block">
-                  <span className="gx-section-title">Início *</span>
-                  <input
-                    type="datetime-local"
-                    value={startsAtStr}
-                    onChange={(event) => {
-                      setStartsAtStr(event.target.value)
-                      setFormError(null)
-                    }}
-                    className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm tabular-nums text-ink-100 outline-none focus:border-brand-500/50"
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="gx-section-title">Fim *</span>
-                  <input
-                    type="datetime-local"
-                    value={endsAtStr}
-                    onChange={(event) => {
-                      setEndsAtStr(event.target.value)
-                      setFormError(null)
-                    }}
-                    className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm tabular-nums text-ink-100 outline-none focus:border-brand-500/50"
-                  />
-                </label>
-              </div>
-
-              <div className="lg:w-64">
-                <span className="gx-section-title mb-1.5 block">Duração rápida</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {DURATION_PRESETS.map((preset) => (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      disabled={startsAtMs === null}
-                      onClick={() => applyDurationPreset(preset.ms)}
-                      className={cn(
-                        'rounded-md border px-2.5 py-1.5 text-xs font-medium transition',
-                        durationMs === preset.ms
-                          ? 'border-brand-500/40 bg-brand-500/10 text-brand-300'
-                          : 'border-ink-700 bg-ink-800/60 text-ink-300 hover:border-ink-600',
-                        startsAtMs === null && 'cursor-not-allowed opacity-50'
-                      )}
+              {mode === 'category_pool' ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="gx-section-title">Categoria *</span>
+                    <select
+                      value={category}
+                      onChange={(event) => {
+                        setCategory(event.target.value as StationCategory)
+                        setFormError(null)
+                      }}
+                      className="gx-field mt-1.5"
                     >
-                      {preset.label}
-                    </button>
-                  ))}
+                      {CATEGORY_GROUPS.map((group) => (
+                        <option key={group.key} value={group.key}>
+                          {group.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block">
+                    <span className="gx-section-title">Quantidade *</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={Math.max(1, stations.filter((s) => s.category === category && s.active).length)}
+                      value={quantity}
+                      onChange={(event) => {
+                        setQuantity(event.target.value)
+                        setFormError(null)
+                      }}
+                      className="gx-field mt-1.5 tabular-nums"
+                    />
+                  </label>
+                </div>
+              ) : (
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="gx-section-title">Estações reservadas *</span>
+                    <span className="text-xs text-ink-500 tabular-nums">
+                      {selectedStationIds.length} selecionada(s)
+                    </span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {stations.filter((station) => station.active).length === 0 && (
+                      <p className="text-xs text-amber-300/80">Nenhuma estação ativa cadastrada.</p>
+                    )}
+                    {CATEGORY_GROUPS.map((group) => {
+                      const groupStations = stations.filter(
+                        (station) => station.active && station.category === group.key
+                      )
+                      if (groupStations.length === 0) return null
+                      return (
+                        <div key={group.key} className="w-full">
+                          <p className="mb-1 text-xs font-medium text-ink-500">{group.label}</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {groupStations.map((station) => {
+                              const selected = selectedStationIds.includes(station.id)
+                              return (
+                                <button
+                                  key={station.id}
+                                  type="button"
+                                  aria-pressed={selected}
+                                  onClick={() => toggleFormStation(station.id)}
+                                  className={cn(
+                                    'inline-flex min-h-9 items-center gap-1.5 rounded-control border px-3 text-xs font-medium transition',
+                                    selected
+                                      ? 'border-brand-400/60 bg-brand-500/20 text-brand-100'
+                                      : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500 hover:text-ink-100'
+                                  )}
+                                >
+                                  {selected && <Check size={12} className="text-brand-300" />}
+                                  {station.name}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </FormGroup>
+
+            <FormGroup title="Janela de horário">
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="gx-section-title">Início *</span>
+                    <input
+                      type="datetime-local"
+                      value={startsAtStr}
+                      onChange={(event) => {
+                        setStartsAtStr(event.target.value)
+                        setFormError(null)
+                      }}
+                      className="gx-field mt-1.5 tabular-nums"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <span className="gx-section-title">Fim *</span>
+                    <input
+                      type="datetime-local"
+                      value={endsAtStr}
+                      onChange={(event) => {
+                        setEndsAtStr(event.target.value)
+                        setFormError(null)
+                      }}
+                      className="gx-field mt-1.5 tabular-nums"
+                    />
+                  </label>
+                </div>
+
+                <div className="lg:w-56">
+                  <span className="gx-section-title mb-1.5 block">Duração rápida</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {DURATION_PRESETS.map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        disabled={startsAtMs === null}
+                        onClick={() => applyDurationPreset(preset.ms)}
+                        className={cn(
+                          'inline-flex min-h-9 items-center rounded-control border px-3 text-xs font-medium transition',
+                          durationMs === preset.ms
+                            ? 'border-brand-400/50 bg-brand-500/10 text-brand-200'
+                            : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500',
+                          startsAtMs === null && 'cursor-not-allowed opacity-50'
+                        )}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {startsAtMs !== null && endsAtMs !== null && (
-              <p
-                className={cn(
-                  'flex flex-wrap items-center gap-1.5 rounded-md border px-3 py-2 text-xs tabular-nums',
-                  durationMs < MIN_BOOKING_SESSION_MS
-                    ? 'border-amber-500/30 bg-amber-500/5 text-amber-200'
-                    : 'border-ink-800 bg-ink-950/50 text-ink-300'
-                )}
-              >
-                <Clock size={13} className="shrink-0 text-brand-400" />
-                {formatDateTime(startsAtMs)} → {formatDateTime(endsAtMs)}
-                <span className="text-ink-500">·</span>
-                <span>{Math.max(0, Math.round(durationMs / MINUTE_MS))} min</span>
-                {durationMs < MIN_BOOKING_SESSION_MS && (
-                  <span className="font-medium text-amber-300">(mínimo 1 hora)</span>
-                )}
-              </p>
-            )}
+              {startsAtMs !== null && endsAtMs !== null && (
+                <p
+                  className={cn(
+                    'flex flex-wrap items-center gap-x-2 gap-y-1 rounded-control border px-3 py-2 text-xs tabular-nums',
+                    durationMs < MIN_BOOKING_SESSION_MS
+                      ? 'border-amber-500/30 bg-amber-500/5 text-amber-200'
+                      : 'border-ink-800 bg-ink-950/60 text-ink-300'
+                  )}
+                >
+                  <Clock size={13} className="shrink-0 text-brand-400" />
+                  {formatDateTime(startsAtMs)} → {formatDateTime(endsAtMs)}
+                  <span className="text-ink-500">·</span>
+                  <span>{Math.max(0, Math.round(durationMs / MINUTE_MS))} min</span>
+                  {durationMs < MIN_BOOKING_SESSION_MS && (
+                    <span className="font-medium text-amber-300">(mínimo 1 hora)</span>
+                  )}
+                </p>
+              )}
+            </FormGroup>
 
-            <label className="block">
-              <span className="gx-section-title">Observações (opcional)</span>
-              <input
-                value={notes}
-                onChange={(event) => {
-                  setNotes(event.target.value)
-                  setFormError(null)
-                }}
-                placeholder="Ex.: torneio agendado, cliente prefere PCs próximos"
-                className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-brand-500/50"
-              />
-            </label>
+            <FormGroup title="Observações">
+              <label className="block">
+                <span className="gx-section-title">Notas da reserva (opcional)</span>
+                <input
+                  value={notes}
+                  onChange={(event) => {
+                    setNotes(event.target.value)
+                    setFormError(null)
+                  }}
+                  placeholder="Ex.: torneio agendado, cliente prefere PCs próximos"
+                  className="gx-field mt-1.5"
+                />
+              </label>
+            </FormGroup>
 
             {formError && (
-              <p className="flex items-start gap-1.5 text-xs text-rose-300">
+              <p className="flex items-start gap-1.5 rounded-control border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
                 <CircleAlert size={13} className="mt-0.5 shrink-0" /> {formError}
               </p>
             )}
 
-            <div className="flex justify-end">
+            <div className="flex justify-end border-t border-ink-800 pt-4">
               <button
                 type="button"
                 disabled={formBusy}
                 onClick={() => void handleCreateBooking()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-brand-500 px-4 py-2 text-xs font-semibold text-ink-950 transition hover:bg-brand-400 disabled:cursor-not-allowed disabled:opacity-50"
+                className="gx-btn gx-btn-primary"
               >
                 {formBusy ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} fill="currentColor" />}
                 {formBusy ? 'Salvando...' : 'Criar Reserva'}
@@ -743,18 +831,19 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
       </div>
 
       <div className="gx-panel">
-        <div className="flex flex-wrap items-center gap-3 border-b border-ink-800 px-5 py-3">
-          <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-3 border-b border-ink-800 px-4 py-3">
+          <div className="inline-flex flex-wrap gap-0.5 rounded-control border border-ink-800 bg-ink-950 p-0.5">
             {FILTERS.map((item) => (
               <button
                 key={item.id}
                 type="button"
+                aria-pressed={filter === item.id}
                 onClick={() => setFilter(item.id)}
                 className={cn(
-                  'rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition',
+                  'inline-flex min-h-9 items-center rounded-[3px] px-2.5 text-xs font-medium transition',
                   filter === item.id
-                    ? 'border-brand-500/40 bg-brand-500/10 text-brand-300'
-                    : 'border-ink-800 bg-ink-900/40 text-ink-400 hover:border-ink-700 hover:text-ink-200'
+                    ? 'bg-ink-800 text-ink-100'
+                    : 'text-ink-400 hover:bg-ink-900 hover:text-ink-200'
                 )}
               >
                 {item.label}
@@ -768,14 +857,14 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar cliente, telefone ou máquina"
-              className="w-full rounded-md border border-ink-700 bg-ink-900 py-1.5 pl-8 pr-8 text-xs text-ink-100 outline-none placeholder:text-ink-500 focus:border-brand-500/50"
+              className="gx-field h-9 pl-8 pr-8 text-xs"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Limpar busca"
-                className="absolute right-2 text-ink-500 transition hover:text-ink-200"
+                className="absolute right-0 flex h-9 w-9 items-center justify-center rounded-control text-ink-500 transition hover:bg-ink-800 hover:text-ink-200"
               >
                 <X size={13} />
               </button>
@@ -783,158 +872,289 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
           </label>
         </div>
 
-        <div className="p-5">
+        <div>
           {loadError && (
-            <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
+            <div className="m-4 flex items-center gap-2 rounded-control border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
               <CircleAlert size={13} className="shrink-0" /> {loadError}
             </div>
           )}
 
           {loading ? (
-            <p className="py-10 text-center text-xs text-ink-500">Carregando agendamentos...</p>
+            <p className="py-12 text-center text-sm text-ink-400">Carregando agendamentos...</p>
           ) : visibleBookings.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-ink-800 bg-ink-900 text-ink-500">
-                <CalendarClock size={22} />
-              </div>
+            <div className="flex flex-col items-center justify-center gap-2 px-4 py-14 text-center">
+              <CalendarClock size={28} className="text-ink-500" />
               <p className="text-sm font-medium text-ink-300">Nenhuma reserva encontrada</p>
               <p className="max-w-sm text-xs leading-relaxed text-ink-500">
                 Crie uma reserva no formulário acima ou ajuste os filtros e a busca.
               </p>
             </div>
           ) : (
-            <ul className="space-y-3">
-              {visibleBookings.map((booking) => {
-                const pending = booking.status === 'scheduled' || booking.status === 'late_unacked'
-                const decidable =
-                  booking.status === 'scheduled' ||
-                  booking.status === 'late_unacked' ||
-                  booking.status === 'expired_unacked'
-                const soon =
-                  booking.status === 'scheduled' &&
-                  booking.startsAt - now > 0 &&
-                  booking.startsAt - now <= SOON_WINDOW_MS
-                const reservedNow = booking.startsAt <= now && booking.endsAt > now
-                const itemError = itemErrors[booking.id]
-                const busyCheckIn = Boolean(busyKeys[`${booking.id}:checkin`])
-                const busyNoShow = Boolean(busyKeys[`${booking.id}:no_show`])
-                const busyCancel = Boolean(busyKeys[`${booking.id}:cancel`])
-                const busyAny = busyCheckIn || busyNoShow || busyCancel
+            <div>
+              {groupedBookings.pending.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-2 border-b border-amber-500/20 bg-amber-500/[0.07] px-4 py-2">
+                    <TriangleAlert size={14} className="shrink-0 text-amber-300" />
+                    <span className="font-display text-sm font-semibold text-amber-200">
+                      Aguardando decisão
+                    </span>
+                    <span className="text-xs text-amber-200/60">check-in, no-show ou cancelar</span>
+                    <span className="ml-auto text-xs text-amber-200/60 tabular-nums">
+                      {groupedBookings.pending.length}
+                    </span>
+                  </div>
+                  <ul className="divide-y divide-ink-800">
+                    {groupedBookings.pending.map((booking) => {
+                      const canCheckIn =
+                        booking.status === 'scheduled' || booking.status === 'late_unacked'
+                      const soon =
+                        booking.status === 'scheduled' &&
+                        booking.startsAt - now > 0 &&
+                        booking.startsAt - now <= SOON_WINDOW_MS
+                      const reservedNow = booking.startsAt <= now && booking.endsAt > now
+                      const itemError = itemErrors[booking.id]
+                      const busyCheckIn = Boolean(busyKeys[`${booking.id}:checkin`])
+                      const busyNoShow = Boolean(busyKeys[`${booking.id}:no_show`])
+                      const busyCancel = Boolean(busyKeys[`${booking.id}:cancel`])
+                      const busyAny = busyCheckIn || busyNoShow || busyCancel
+                      const scopeLabel =
+                        booking.mode === 'specific_stations'
+                          ? booking.stationIds.map((id) => stationMap.get(id)?.name ?? id).join(', ') || '—'
+                          : `${booking.quantity} × ${booking.category ? CATEGORY_LABELS[booking.category] : 'Estação'}`
 
-                const scopeLabel =
-                  booking.mode === 'specific_stations'
-                    ? booking.stationIds.map((id) => stationMap.get(id)?.name ?? id).join(', ') || '—'
-                    : `${booking.quantity} × ${booking.category ? CATEGORY_LABELS[booking.category] : 'Estação'}`
+                      return (
+                        <li key={booking.id} className="bg-amber-500/[0.05] px-4 py-3 transition-colors hover:bg-amber-500/[0.08]">
+                          <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+                            <BookingTime startsAt={booking.startsAt} endsAt={booking.endsAt} withDate />
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="truncate text-sm font-semibold text-ink-100">{booking.customerName}</p>
+                                <StatusBadge status={booking.status} />
+                                {soon && (
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-tide-500/35 bg-tide-500/10 px-2 py-0.5 text-xs font-medium text-tide-200">
+                                    <Timer size={12} /> Reserva em 30 min
+                                  </span>
+                                )}
+                                {reservedNow && (
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-royal-500/35 bg-royal-500/10 px-2 py-0.5 text-xs font-medium text-royal-200">
+                                    <MapPin size={12} /> Reservado agora
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-400">
+                                <span className="inline-flex min-w-0 items-center gap-1.5">
+                                  <MapPin size={12} className="shrink-0 text-tide-300" />
+                                  <span className="truncate">{scopeLabel}</span>
+                                </span>
+                                {booking.phone && (
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <Phone size={12} className="text-ink-500" />
+                                    {booking.phone}
+                                  </span>
+                                )}
+                              </div>
+                              {booking.notes && (
+                                <p className="flex items-start gap-1.5 text-xs italic text-ink-500">
+                                  <StickyNote size={12} className="mt-0.5 shrink-0" />“{booking.notes}”
+                                </p>
+                              )}
+                            </div>
 
-                return (
-                  <li key={booking.id} className="gx-card transition hover:border-ink-700">
-                    <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="truncate text-sm font-semibold text-ink-100">
-                            {booking.customerName}
-                          </p>
-                          <StatusBadge status={booking.status} />
-                          {soon && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-tide-500/35 bg-tide-500/10 px-2 py-0.5 text-[10px] font-medium text-tide-300">
-                              <Timer size={10} /> Reserva em 30 min
-                            </span>
+                            <div className="flex shrink-0 flex-wrap items-center gap-1.5 lg:w-60 lg:justify-end">
+                              {canCheckIn && (
+                                <button
+                                  type="button"
+                                  disabled={busyAny}
+                                  onClick={() => openCheckIn(booking)}
+                                  className="gx-btn gx-btn-primary px-3 text-xs"
+                                >
+                                  {busyCheckIn ? (
+                                    <Loader2 size={13} className="animate-spin" />
+                                  ) : (
+                                    <CheckCircle2 size={13} />
+                                  )}
+                                  Check-in
+                                </button>
+                              )}
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={busyAny}
+                                  onClick={() =>
+                                    void runBookingAction(booking, 'no_show', () =>
+                                      window.gamerxp.markBookingNoShow(booking.id)
+                                    )
+                                  }
+                                  className="gx-btn border-amber-500/40 bg-amber-500/10 px-3 text-xs text-amber-200 hover:border-amber-400/60 hover:bg-amber-500/20"
+                                >
+                                  {busyNoShow ? <Loader2 size={13} className="animate-spin" /> : <UserX size={13} />}
+                                  No-Show
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyAny}
+                                  onClick={() =>
+                                    void runBookingAction(booking, 'cancel', () =>
+                                      window.gamerxp.cancelBooking(booking.id)
+                                    )
+                                  }
+                                  className="gx-btn gx-btn-ghost px-2.5 text-xs text-rose-300/80 hover:bg-rose-500/10 hover:text-rose-200"
+                                >
+                                  {busyCancel ? <Loader2 size={13} className="animate-spin" /> : <X size={13} />}
+                                  Cancelar
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+
+                          {itemError && (
+                            <p className="mt-2 flex items-start gap-1.5 border-t border-rose-500/10 pt-2 text-xs text-rose-300">
+                              <CircleAlert size={12} className="mt-0.5 shrink-0" /> {itemError}
+                            </p>
                           )}
-                          {reservedNow && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-royal-500/35 bg-royal-500/10 px-2 py-0.5 text-[10px] font-medium text-royal-200">
-                              <MapPin size={10} /> Reservado agora
-                            </span>
-                          )}
-                        </div>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )}
 
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-400 tabular-nums">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Clock size={12} className="text-brand-400" />
-                            {formatDateTime(booking.startsAt)} → {formatTime(booking.endsAt)}
-                          </span>
-                          <span className="inline-flex items-center gap-1.5">
-                            <MapPin size={12} className="text-tide-300" />
-                            <span className="truncate">{scopeLabel}</span>
-                          </span>
-                          {booking.phone && (
-                            <span className="inline-flex items-center gap-1.5">
-                              <Phone size={12} className="text-ink-500" />
-                              {booking.phone}
-                            </span>
-                          )}
-                        </div>
+              {groupedBookings.dayGroups.map((group) => (
+                <div key={group.key}>
+                  <div className="flex items-baseline gap-2 border-b border-ink-800 bg-ink-950/40 px-4 py-2">
+                    <span className="font-display text-sm font-semibold text-ink-200">{group.label}</span>
+                    {group.date && <span className="text-xs text-ink-500 tabular-nums">{group.date}</span>}
+                    <span className="ml-auto text-xs text-ink-500 tabular-nums">
+                      {group.items.length} {group.items.length === 1 ? 'reserva' : 'reservas'}
+                    </span>
+                  </div>
+                  <ul className="divide-y divide-ink-800">
+                    {group.items.map((booking) => {
+                      const pending = booking.status === 'scheduled' || booking.status === 'late_unacked'
+                      const decidable =
+                        booking.status === 'scheduled' ||
+                        booking.status === 'late_unacked' ||
+                        booking.status === 'expired_unacked'
+                      const soon =
+                        booking.status === 'scheduled' &&
+                        booking.startsAt - now > 0 &&
+                        booking.startsAt - now <= SOON_WINDOW_MS
+                      const reservedNow = booking.startsAt <= now && booking.endsAt > now
+                      const itemError = itemErrors[booking.id]
+                      const busyCheckIn = Boolean(busyKeys[`${booking.id}:checkin`])
+                      const busyNoShow = Boolean(busyKeys[`${booking.id}:no_show`])
+                      const busyCancel = Boolean(busyKeys[`${booking.id}:cancel`])
+                      const busyAny = busyCheckIn || busyNoShow || busyCancel
+                      const scopeLabel =
+                        booking.mode === 'specific_stations'
+                          ? booking.stationIds.map((id) => stationMap.get(id)?.name ?? id).join(', ') || '—'
+                          : `${booking.quantity} × ${booking.category ? CATEGORY_LABELS[booking.category] : 'Estação'}`
 
-                        {booking.notes && (
-                          <p className="flex items-start gap-1.5 text-[11px] italic text-ink-500">
-                            <StickyNote size={11} className="mt-0.5 shrink-0" />
-                            “{booking.notes}”
-                          </p>
-                        )}
-                      </div>
+                      return (
+                        <li key={booking.id} className="px-4 py-3 transition-colors hover:bg-ink-800/25">
+                          <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+                            <BookingTime startsAt={booking.startsAt} endsAt={booking.endsAt} withDate={false} />
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="truncate text-sm font-semibold text-ink-100">{booking.customerName}</p>
+                                <StatusBadge status={booking.status} />
+                                {soon && (
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-tide-500/35 bg-tide-500/10 px-2 py-0.5 text-xs font-medium text-tide-200">
+                                    <Timer size={12} /> Reserva em 30 min
+                                  </span>
+                                )}
+                                {reservedNow && (
+                                  <span className="inline-flex items-center gap-1 rounded-full border border-royal-500/35 bg-royal-500/10 px-2 py-0.5 text-xs font-medium text-royal-200">
+                                    <MapPin size={12} /> Reservado agora
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-400">
+                                <span className="inline-flex min-w-0 items-center gap-1.5">
+                                  <MapPin size={12} className="shrink-0 text-tide-300" />
+                                  <span className="truncate">{scopeLabel}</span>
+                                </span>
+                                {booking.phone && (
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <Phone size={12} className="text-ink-500" />
+                                    {booking.phone}
+                                  </span>
+                                )}
+                              </div>
+                              {booking.notes && (
+                                <p className="flex items-start gap-1.5 text-xs italic text-ink-500">
+                                  <StickyNote size={12} className="mt-0.5 shrink-0" />“{booking.notes}”
+                                </p>
+                              )}
+                            </div>
 
-                      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-ink-800 pt-3 lg:w-52 lg:justify-end lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
-                        {pending && (
-                          <button
-                            type="button"
-                            disabled={busyAny}
-                            onClick={() => openCheckIn(booking)}
-                            className={cn(
-                              'inline-flex items-center gap-1.5 rounded-md bg-brand-500 px-3 py-1.5 text-xs font-semibold text-ink-950 transition hover:bg-brand-400',
-                              busyAny && 'cursor-not-allowed opacity-50'
+                            {(pending || decidable) && (
+                              <div className="flex shrink-0 flex-wrap items-center gap-1.5 lg:w-60 lg:justify-end">
+                                {pending && (
+                                  <button
+                                    type="button"
+                                    disabled={busyAny}
+                                    onClick={() => openCheckIn(booking)}
+                                    className="gx-btn border-brand-500/40 bg-brand-500/10 px-3 text-xs text-brand-200 hover:border-brand-400/60 hover:bg-brand-500/20"
+                                  >
+                                    {busyCheckIn ? (
+                                      <Loader2 size={13} className="animate-spin" />
+                                    ) : (
+                                      <CheckCircle2 size={13} />
+                                    )}
+                                    Check-in
+                                  </button>
+                                )}
+                                {decidable && (
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      disabled={busyAny}
+                                      onClick={() =>
+                                        void runBookingAction(booking, 'no_show', () =>
+                                          window.gamerxp.markBookingNoShow(booking.id)
+                                        )
+                                      }
+                                      className="gx-btn gx-btn-ghost px-2.5 text-xs text-amber-200/90 hover:bg-amber-500/10 hover:text-amber-100"
+                                    >
+                                      {busyNoShow ? (
+                                        <Loader2 size={13} className="animate-spin" />
+                                      ) : (
+                                        <UserX size={13} />
+                                      )}
+                                      No-Show
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={busyAny}
+                                      onClick={() =>
+                                        void runBookingAction(booking, 'cancel', () =>
+                                          window.gamerxp.cancelBooking(booking.id)
+                                        )
+                                      }
+                                      className="gx-btn gx-btn-ghost px-2.5 text-xs text-rose-300/80 hover:bg-rose-500/10 hover:text-rose-200"
+                                    >
+                                      {busyCancel ? <Loader2 size={13} className="animate-spin" /> : <X size={13} />}
+                                      Cancelar
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
                             )}
-                          >
-                            {busyCheckIn ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
-                            Check-in
-                          </button>
-                        )}
-                        {decidable && (
-                          <>
-                            <button
-                              type="button"
-                              disabled={busyAny}
-                              onClick={() =>
-                                void runBookingAction(booking, 'no_show', () =>
-                                  window.gamerxp.markBookingNoShow(booking.id)
-                                )
-                              }
-                              className={cn(
-                                'inline-flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20',
-                                busyAny && 'cursor-not-allowed opacity-50'
-                              )}
-                            >
-                              {busyNoShow ? <Loader2 size={13} className="animate-spin" /> : <UserX size={13} />}
-                              No-Show
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busyAny}
-                              onClick={() =>
-                                void runBookingAction(booking, 'cancel', () =>
-                                  window.gamerxp.cancelBooking(booking.id)
-                                )
-                              }
-                              className={cn(
-                                'inline-flex items-center gap-1.5 rounded-md border border-rose-500/35 bg-rose-500/5 px-2.5 py-1.5 text-xs font-medium text-rose-300/90 transition hover:bg-rose-500/15',
-                                busyAny && 'cursor-not-allowed opacity-50'
-                              )}
-                            >
-                              {busyCancel ? <Loader2 size={13} className="animate-spin" /> : <X size={13} />}
-                              Cancelar
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
+                          </div>
 
-                    {itemError && (
-                      <p className="mt-2 flex items-start gap-1.5 border-t border-rose-500/10 pt-2 text-[11px] text-rose-300">
-                        <CircleAlert size={12} className="mt-0.5 shrink-0" /> {itemError}
-                      </p>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
+                          {itemError && (
+                            <p className="mt-2 flex items-start gap-1.5 border-t border-rose-500/10 pt-2 text-xs text-rose-300">
+                              <CircleAlert size={12} className="mt-0.5 shrink-0" /> {itemError}
+                            </p>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       </div>
@@ -942,14 +1162,19 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
       {checkInBooking && (() => {
         const modalBusyCheckIn = Boolean(busyKeys[`${checkInBooking.id}:checkin`])
         return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-lg rounded-xl border border-ink-700 bg-ink-900 p-5 shadow-2xl shadow-black/60">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/80 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="checkin-title"
+            className="gx-panel gx-cut w-full max-w-lg p-5"
+          >
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-semibold text-ink-100">
+              <div className="min-w-0">
+                <h3 id="checkin-title" className="truncate font-display text-base font-semibold text-ink-50">
                   Check-in · {checkInBooking.customerName}
                 </h3>
-                <p className="mt-0.5 text-xs text-ink-400">
+                <p className="mt-0.5 text-xs text-ink-400 tabular-nums">
                   {formatDateTime(checkInBooking.startsAt)} → {formatTime(checkInBooking.endsAt)}
                 </p>
               </div>
@@ -960,16 +1185,16 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                   setCheckInStationIds([])
                 }}
                 aria-label="Fechar"
-                className="rounded-md p-1 text-ink-500 transition hover:bg-ink-800 hover:text-ink-200"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-ink-400 transition hover:bg-ink-800 hover:text-ink-100"
               >
-                <X size={15} />
+                <X size={16} />
               </button>
             </div>
 
             {checkInBooking.mode === 'specific_stations' ? (
-              <div className="mt-4 rounded-lg border border-ink-800 bg-ink-950/60 p-3">
+              <div className="mt-4 space-y-2 border-t border-ink-800 pt-3">
                 <p className="gx-section-title">Estações desta reserva</p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
                   {checkInBooking.stationIds.map((id) => (
                     <span key={id} className="gx-badge border-tide-500/30 text-tide-200">
                       {stationMap.get(id)?.name ?? id}
@@ -978,7 +1203,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                 </div>
               </div>
             ) : (
-              <div className="mt-4 rounded-lg border border-ink-800 bg-ink-950/60 p-3">
+              <div className="mt-4 space-y-2 border-t border-ink-800 pt-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="gx-section-title">
                     Estações para check-in ({checkInStationIds.length}/{checkInBooking.quantity})
@@ -986,15 +1211,15 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                   <button
                     type="button"
                     onClick={() => setCheckInStationIds([])}
-                    className="text-[11px] font-medium text-brand-300 transition hover:text-brand-200"
+                    className="inline-flex min-h-9 items-center px-1 text-xs font-medium text-brand-300 transition hover:text-brand-200"
                   >
                     Escolha automática
                   </button>
                 </div>
-                <p className="mt-1 text-[11px] text-ink-500">
+                <p className="text-xs text-ink-500">
                   Selecione exatamente {checkInBooking.quantity} estação(ões) ou deixe em branco para o motor escolher.
                 </p>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
                   {checkInCandidates.length === 0 && (
                     <p className="text-xs text-amber-300/80">Nenhuma estação ativa nesta categoria.</p>
                   )}
@@ -1007,13 +1232,13 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                         aria-pressed={selected}
                         onClick={() => toggleCheckInStation(station.id)}
                         className={cn(
-                          'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition',
+                          'inline-flex min-h-9 items-center gap-1.5 rounded-control border px-3 text-xs font-medium transition',
                           selected
                             ? 'border-brand-400/60 bg-brand-500/20 text-brand-100'
                             : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500'
                         )}
                       >
-                        {selected && <Check size={11} className="text-brand-300" />}
+                        {selected && <Check size={12} className="text-brand-300" />}
                         {station.name}
                       </button>
                     )
@@ -1028,14 +1253,14 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
               </p>
             )}
 
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-4 flex justify-end gap-2 border-t border-ink-800 pt-3">
               <button
                 type="button"
                 onClick={() => {
                   setCheckInBooking(null)
                   setCheckInStationIds([])
                 }}
-                className="rounded-md border border-ink-700 bg-ink-800/70 px-3 py-2 text-xs font-medium text-ink-300 transition hover:border-ink-600"
+                className="gx-btn gx-btn-ghost"
               >
                 Cancelar
               </button>
@@ -1055,10 +1280,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                     })
                   )
                 }
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md bg-brand-500 px-4 py-2 text-xs font-semibold text-ink-950 transition hover:bg-brand-400',
-                  modalBusyCheckIn && 'cursor-not-allowed opacity-50'
-                )}
+                className="gx-btn gx-btn-primary"
               >
                 {modalBusyCheckIn ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
                 Confirmar Check-in

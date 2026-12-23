@@ -5,7 +5,6 @@ import {
   ChevronDown,
   FileSpreadsheet,
   Loader2,
-  MapPin,
   Radio,
   RefreshCw,
   RotateCcw,
@@ -20,7 +19,7 @@ import { LiveView } from './components/LiveView'
 import { PairPlaceModal } from './components/PairPlaceModal'
 import { PlacesDrawer } from './components/PlacesDrawer'
 import { SubscribersView } from './components/SubscribersView'
-import { Badge, Card, PrimaryButton, SecondaryButton } from './components/ui'
+import { PrimaryButton, SecondaryButton } from './components/ui'
 import { usePlaceActions } from './hooks/usePlaceActions'
 import { usePlaceConnection } from './hooks/usePlaceConnection'
 import { getActivePlaceId, loadPlaces, placeStorage } from './lib/storage'
@@ -100,7 +99,7 @@ export default function App() {
   // Nenhuma Place pareada: entra direto na tela de boas-vindas/pareamento.
   if (places.length === 0) {
     return (
-      <div className="min-h-dvh bg-gx-dark text-ink-100">
+      <div className="min-h-dvh bg-ink-950 text-ink-100">
         <PairPlaceModal welcome onClose={() => undefined} onPaired={handlePaired} />
       </div>
     )
@@ -108,12 +107,11 @@ export default function App() {
 
   const statusInfo =
     connection.status === 'online'
-      ? { label: 'Online', tone: 'green' as const, icon: Wifi }
+      ? { label: 'Online', tone: 'text-brand-300', dot: 'bg-brand-400', icon: Wifi }
       : connection.status === 'offline'
-        ? { label: 'Offline', tone: 'red' as const, icon: WifiOff }
-        : { label: 'Reconectando', tone: 'amber' as const, icon: Loader2 }
+        ? { label: 'Offline', tone: 'text-rose-300', dot: 'bg-rose-400', icon: WifiOff }
+        : { label: 'Reconectando', tone: 'text-amber-300', dot: 'bg-amber-400', icon: Loader2 }
 
-  const StatusIcon = statusInfo.icon
   const liveBadge = snapshot ? snapshot.alerts.length + pendingBookingAlertIds.size : 0
   const agendaBadge = pendingBookingAlertIds.size
   const historyBadge = snapshot
@@ -134,85 +132,79 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-gx-dark text-ink-100">
-      <header className="sticky top-0 z-20 border-b border-gx-line/80 bg-gx-dark/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-md items-center gap-2.5 px-3 py-2.5">
+    <div className="flex min-h-dvh flex-col bg-ink-950 font-body text-ink-100">
+      <header className="sticky top-0 z-20 border-b border-ink-700/60 bg-ink-950/95">
+        <div className="mx-auto flex w-full max-w-md items-center gap-2 px-3 py-2.5">
           <img
             src="./assets/brand/gamerxp-logo.png"
             alt="Logo GamerXP"
-            className="h-10 w-10 shrink-0 rounded-xl border border-gx-cyan/30 bg-gx-panel p-1 shadow-neon"
+            className="h-9 w-9 shrink-0 object-contain"
           />
 
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-gx-line bg-gx-panel px-2.5 py-1.5 text-left transition hover:border-gx-cyan/50"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control px-1 text-left transition-colors hover:bg-ink-900"
             aria-label="Selecionar Place ativa"
           >
-            <MapPin className="h-4 w-4 shrink-0 text-gx-cyan" aria-hidden />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[10px] uppercase tracking-widest text-ink-500">
-                Place ativa · {places.length}
-              </span>
-              <span className="block truncate text-sm font-semibold text-white">
+              <span className="block truncate text-sm font-semibold leading-tight text-ink-50">
                 {activePlace?.name ?? 'Nenhuma'}
+              </span>
+              <span className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-400">
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusInfo.dot}`} aria-hidden />
+                <span className={`shrink-0 font-medium ${statusInfo.tone}`}>{statusInfo.label}</span>
+                <span aria-hidden>·</span>
+                <span className="truncate">{places.length} place{places.length === 1 ? '' : 's'}</span>
               </span>
             </span>
             <ChevronDown className="h-4 w-4 shrink-0 text-ink-400" aria-hidden />
           </button>
 
-          <Badge tone={statusInfo.tone} className="gap-1 px-2 py-1">
-            <StatusIcon
-              className={`h-3 w-3 ${connection.status === 'reconnecting' || connection.status === 'connecting' ? 'animate-spin' : ''}`}
-              aria-hidden
-            />
-            {statusInfo.label}
-          </Badge>
-
           <button
             type="button"
             onClick={() => void connection.refresh()}
             aria-label="Atualizar agora"
-            className="rounded-xl border border-gx-line bg-gx-panel p-2 text-ink-400 transition hover:border-gx-cyan/50 hover:text-gx-cyan"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control border border-ink-700 text-ink-300 transition-colors hover:border-brand-400/50 hover:text-brand-300"
           >
             <RefreshCw className="h-4 w-4" aria-hidden />
           </button>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 px-3 pb-24 pt-3">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 px-3 pb-28 pt-3">
         {revokedPlace ? (
-          <Card className="border-rose-500/50 bg-rose-500/10">
+          <section className="rounded-panel border border-rose-500/40 bg-rose-500/[0.07] p-3.5">
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-300" aria-hidden />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-rose-100">Dispositivo revogado</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-rose-200/80">
-                  O acesso a <strong>{revokedPlace.name}</strong> foi revogado ou expirou no PC.
-                  Gere um novo código de pareamento para continuar.
+                  O acesso a <strong className="font-semibold text-rose-100">{revokedPlace.name}</strong>{' '}
+                  foi revogado ou expirou no PC. Gere um novo código de pareamento para continuar.
                 </p>
                 <div className="mt-3 flex gap-2">
                   <PrimaryButton
                     onClick={() => setPairOpen(true)}
-                    className="flex-1 bg-rose-400 py-2 text-xs text-gx-dark hover:bg-rose-300"
+                    className="flex-1 bg-rose-400 text-ink-950 hover:bg-rose-300"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+                    <RotateCcw className="h-4 w-4" aria-hidden />
                     Re-parear
                   </PrimaryButton>
                   <SecondaryButton
                     onClick={() => handleRemovePlace(revokedPlace.id)}
-                    className="flex-1 border-rose-400/40 py-2 text-xs text-rose-200"
+                    className="flex-1 border-rose-400/40 text-rose-200 hover:border-rose-400/60 hover:text-rose-100"
                   >
                     Remover Place
                   </SecondaryButton>
                 </div>
               </div>
             </div>
-          </Card>
+          </section>
         ) : null}
 
         {connection.showingCachedData ? (
-          <div className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+          <div className="flex items-center gap-2 rounded-control border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
             <WifiOff className="h-4 w-4 shrink-0" aria-hidden />
             <span>
               Modo offline · Última atualização{' '}
@@ -222,7 +214,7 @@ export default function App() {
         ) : null}
 
         {connection.error && !revokedPlace && connection.status === 'offline' ? (
-          <div className="rounded-xl border border-gx-line bg-gx-panel px-3 py-2 text-xs text-ink-400">
+          <div className="rounded-control border border-ink-700 bg-ink-900 px-3 py-2 text-xs text-ink-300">
             {errorMessage(connection.error)}
           </div>
         ) : null}
@@ -245,32 +237,30 @@ export default function App() {
             ) : null}
           </>
         ) : (
-          <Card className="flex flex-col items-center gap-3 py-12 text-center">
+          <section className="flex flex-col items-center gap-3 rounded-panel border border-ink-700/60 bg-ink-900 px-6 py-12 text-center">
             {connection.status === 'connecting' ? (
-              <Loader2 className="h-7 w-7 animate-spin text-gx-cyan" aria-hidden />
+              <Loader2 className="h-7 w-7 animate-spin text-brand-400" aria-hidden />
             ) : (
               <WifiOff className="h-7 w-7 text-ink-500" aria-hidden />
             )}
-            <p className="text-sm font-semibold text-white">
+            <p className="text-sm font-semibold text-ink-100">
               {connection.status === 'connecting' ? 'Conectando à Place…' : 'Sem dados da Place'}
             </p>
             <p className="max-w-xs text-xs leading-relaxed text-ink-400">
               {connection.error ??
                 'Aguardando o primeiro snapshot. Verifique se o PC está ligado e o Tailscale ativo.'}
             </p>
-            <SecondaryButton onClick={() => void connection.refresh()} className="px-4 py-2 text-xs">
+            <SecondaryButton onClick={() => void connection.refresh()} className="px-4">
               <RefreshCw className="h-4 w-4" aria-hidden />
               Tentar novamente
             </SecondaryButton>
-          </Card>
+          </section>
         )}
 
-        <p className="pt-2 text-center text-[10px] uppercase tracking-widest text-ink-500">
-          GamerXP Mobile · v{APP_VERSION}
-        </p>
+        <p className="pt-1 text-center text-xs text-ink-500">GamerXP Mobile · v{APP_VERSION}</p>
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-20 border-t border-gx-line/80 bg-gx-dark/95 backdrop-blur">
+      <nav className="fixed bottom-0 left-0 right-0 z-20 border-t border-ink-700/60 bg-ink-950/95">
         <div className="mx-auto grid w-full max-w-md grid-cols-4">
           {TABS.map(({ key, label, icon: Icon }) => {
             const active = tab === key
@@ -280,21 +270,22 @@ export default function App() {
                 key={key}
                 type="button"
                 onClick={() => setTab(key)}
-                className={`relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold uppercase tracking-wider transition ${
-                  active ? 'text-gx-cyan' : 'text-ink-500 hover:text-ink-300'
+                aria-current={active ? 'page' : undefined}
+                className={`relative flex min-h-14 flex-col items-center justify-center gap-1 pb-1.5 pt-2 text-xs font-medium transition-colors ${
+                  active ? 'text-brand-300' : 'text-ink-500 hover:text-ink-300'
                 }`}
               >
                 <span className="relative">
                   <Icon className="h-5 w-5" aria-hidden />
                   {count > 0 ? (
-                    <span className="absolute -right-2.5 -top-1.5 flex min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">
+                    <span className="absolute -right-2.5 -top-1.5 flex min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-xs font-bold leading-4 text-white">
                       {count > 9 ? '9+' : count}
                     </span>
                   ) : null}
                 </span>
                 {label}
                 {active ? (
-                  <span className="absolute bottom-0 h-0.5 w-10 rounded-full bg-gx-cyan shadow-neon" />
+                  <span className="absolute inset-x-0 top-0 mx-auto h-0.5 w-10 rounded-full bg-brand-400" />
                 ) : null}
               </button>
             )
@@ -324,7 +315,6 @@ export default function App() {
           revokedPlaceName={revokedPlace?.name}
         />
       ) : null}
-
     </div>
   )
 }

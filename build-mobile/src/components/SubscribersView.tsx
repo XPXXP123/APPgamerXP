@@ -14,7 +14,6 @@ import type { PlaceSnapshot, SubscriberWithTodayUsage } from '../types/place'
 import { CATEGORY_LABELS, formatClock, formatDurationMs } from './format'
 import {
   Badge,
-  Card,
   EmptyState,
   INPUT_CLASS,
   LABEL_CLASS,
@@ -107,10 +106,8 @@ export function SubscribersView({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
-          Assinantes
-        </h2>
+      <div className="px-1">
+        <h2 className="gx-title text-xl">Assinantes</h2>
         <p className="text-xs text-ink-400">
           {snapshot.subscribersToday.length} assinante{snapshot.subscribersToday.length === 1 ? '' : 's'} · saldo atualizado ao vivo
         </p>
@@ -124,14 +121,19 @@ export function SubscribersView({
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Buscar por nome, plano ou telefone"
           className={`${INPUT_CLASS} pl-9`}
+          aria-label="Buscar assinante"
         />
       </div>
 
       {limitedNotice ? (
-        <div className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200">
+        <div className="flex items-start gap-2 rounded-control border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <span className="flex-1">{limitedNotice}</span>
-          <button type="button" onClick={() => setLimitedNotice(null)} className="text-amber-300/80 hover:text-amber-100">
+          <button
+            type="button"
+            onClick={() => setLimitedNotice(null)}
+            className="-my-2 min-h-11 px-2 text-xs font-semibold text-amber-300 hover:text-amber-100"
+          >
             OK
           </button>
         </div>
@@ -144,7 +146,7 @@ export function SubscribersView({
           description="Cadastre assinantes no PC da Place ou ajuste a busca."
         />
       ) : (
-        <div className="space-y-2">
+        <div className="gx-panel divide-y divide-ink-700/50 overflow-hidden">
           {subscribers.map((item) => {
             const unlimited = item.remainingMs === null
             const quotaMs = item.today.quotaMs
@@ -157,14 +159,14 @@ export function SubscribersView({
               item.subscriber.status === 'active' && !item.isEnabledNow && allowedFreeStationsFor(item, freeStations).length > 0
 
             return (
-              <Card key={item.subscriber.id} className="p-3.5">
+              <article key={item.subscriber.id} className="px-4 py-3.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 truncate text-sm font-bold text-white">
-                      <Crown className="h-4 w-4 shrink-0 text-gx-cyan" aria-hidden />
+                    <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-ink-50">
+                      <Crown className="h-4 w-4 shrink-0 text-brand-400" aria-hidden />
                       {item.subscriber.name}
                     </p>
-                    <p className="mt-0.5 truncate text-[11px] text-ink-400">
+                    <p className="mt-0.5 truncate text-xs text-ink-400">
                       {item.subscriber.planName}
                       {item.subscriber.phone ? ` · ${item.subscriber.phone}` : ''}
                     </p>
@@ -174,7 +176,7 @@ export function SubscribersView({
                   </Badge>
                 </div>
 
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   {item.subscriber.allowedCategories.map((category) => (
                     <Badge key={category} tone="slate">
                       {CATEGORY_LABELS[category]}
@@ -187,63 +189,68 @@ export function SubscribersView({
                   ) : null}
                 </div>
 
-                <div className="mt-3 rounded-xl border border-gx-line bg-gx-card px-3 py-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-ink-400">Saldo de hoje</span>
+                <div className="mt-3 rounded-control border border-ink-700/60 bg-ink-800/40 px-3 py-2.5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-xs text-ink-400">Saldo de hoje</span>
                     <span
-                      className={`font-semibold ${unlimited ? 'text-royal-300' : 'text-gx-cyan'}`}
+                      className={`gx-clock text-base ${unlimited ? 'text-royal-300' : 'text-brand-300'}`}
                     >
                       {unlimited
                         ? 'Ilimitado'
                         : `${formatDurationMs(item.remainingMs ?? 0)} restantes`}
                     </span>
                   </div>
-                  <div className="mt-1 flex items-center justify-between text-[10px] text-ink-500">
+                  <div className="mt-1 flex items-center justify-between gap-2 text-xs text-ink-500">
                     <span>Usado: {formatDurationMs(used)}</span>
-                    <span>
+                    <span className="truncate">
                       {item.today.enabledAt
                         ? `Habilitado às ${formatClock(item.today.enabledAt)}`
                         : 'Ainda não habilitado hoje'}
                     </span>
                   </div>
                   {!unlimited ? (
-                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gx-line">
+                    <div
+                      className="mt-2 h-1 overflow-hidden rounded-full bg-ink-700/70"
+                      role="progressbar"
+                      aria-label={`Saldo diário de ${item.subscriber.name}`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(progress)}
+                    >
                       <div
-                        className="h-full rounded-full bg-gx-cyan transition-[width] duration-1000"
+                        className="h-full rounded-full bg-brand-400 transition-[width] duration-1000"
                         style={{ width: `${progress}%` }}
                       />
                     </div>
                   ) : null}
                 </div>
 
-                <div className="mt-2.5 flex justify-end">
+                <div className="mt-2.5 flex items-center justify-between gap-2">
+                  <p className="min-w-0 text-xs text-ink-500">
+                    {item.subscriber.status !== 'active'
+                      ? `Assinatura ${item.subscriber.status}.`
+                      : !canEnable && !item.isEnabledNow
+                        ? 'Sem estação livre na categoria permitida.'
+                        : ''}
+                  </p>
                   <button
                     type="button"
                     disabled={!canEnable || actions.busyKey !== null}
                     onClick={() => openEnable(item)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-gx-cyan px-3 py-1.5 text-xs font-bold text-gx-dark transition hover:bg-gx-glow disabled:cursor-not-allowed disabled:bg-gx-line disabled:text-ink-500"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-control bg-brand-400 px-3 text-xs font-bold text-ink-950 transition-colors hover:bg-brand-300 disabled:cursor-not-allowed disabled:bg-ink-800 disabled:text-ink-500"
                   >
-                    <Play className="h-3.5 w-3.5" aria-hidden />
+                    <Play className="h-4 w-4" aria-hidden />
                     Habilitar
                   </button>
                 </div>
-                {item.subscriber.status !== 'active' ? (
-                  <p className="mt-1.5 text-right text-[10px] text-amber-300/80">
-                    Assinatura {item.subscriber.status}.
-                  </p>
-                ) : !canEnable && !item.isEnabledNow ? (
-                  <p className="mt-1.5 text-right text-[10px] text-ink-500">
-                    Sem estação livre na categoria permitida.
-                  </p>
-                ) : null}
-              </Card>
+              </article>
             )
           })}
         </div>
       )}
 
       {actions.error ? (
-        <p className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+        <p className="rounded-control border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
           {actions.error}
         </p>
       ) : null}
@@ -258,7 +265,7 @@ export function SubscribersView({
             <div>
               <span className={LABEL_CLASS}>Estação livre ({allowedFreeStations.length})</span>
               {allowedFreeStations.length === 0 ? (
-                <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+                <p className="rounded-control border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
                   Nenhuma estação livre nas categorias permitidas para este assinante.
                 </p>
               ) : (
@@ -268,16 +275,16 @@ export function SubscribersView({
                       key={station.id}
                       type="button"
                       onClick={() => setStationId(station.id)}
-                      className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs transition ${
+                      className={`flex min-h-11 items-center gap-2 rounded-control border px-2.5 py-2 text-left text-xs transition-colors ${
                         stationId === station.id
-                          ? 'border-gx-cyan/60 bg-gx-cyan/10 text-gx-cyan'
-                          : 'border-gx-line bg-gx-card text-ink-300'
+                          ? 'border-brand-400/60 bg-brand-400/10 text-brand-300'
+                          : 'border-ink-700 bg-ink-800/40 text-ink-300'
                       }`}
                     >
                       <Monitor className="h-3.5 w-3.5 shrink-0" aria-hidden />
                       <span className="min-w-0 truncate">
                         <span className="block truncate font-semibold">{station.name}</span>
-                        <span className="block text-[10px] text-ink-500">
+                        <span className="block text-xs text-ink-500">
                           {CATEGORY_LABELS[station.category]}
                         </span>
                       </span>
@@ -287,7 +294,7 @@ export function SubscribersView({
               )}
             </div>
 
-            <p className="text-[11px] leading-relaxed text-ink-400">
+            <p className="text-xs leading-relaxed text-ink-400">
               A duração pode ser reduzida automaticamente se houver uma reserva futura na estação.
             </p>
 
