@@ -251,7 +251,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
   return (
     <section className="space-y-4 @container">
       {/* Resumo compacto da frota */}
-      <div className="gx-panel gx-cut flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-3">
+      <div className="gx-panel gx-cut grid grid-cols-2 items-center gap-x-8 gap-y-3 px-5 py-3 @md:flex @md:flex-wrap">
         <Stat label="estações" value={kpis.total} tone="text-ink-100" />
         <Stat label="ativas" value={kpis.ativas} tone="text-brand-300" />
         <Stat label="ocupadas" value={kpis.ocupadas} tone="text-amber-300" />

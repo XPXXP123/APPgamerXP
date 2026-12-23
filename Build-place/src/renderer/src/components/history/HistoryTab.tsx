@@ -701,7 +701,7 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
           />
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="relative min-w-0 flex-1 @md:max-w-sm">
+            <label className="relative min-w-56 flex-1 @md:max-w-sm">
               <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-500" />
               <input
                 value={search}

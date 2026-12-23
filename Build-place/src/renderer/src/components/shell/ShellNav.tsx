@@ -28,10 +28,10 @@ export function ShellNavItem({
       aria-current={active ? 'page' : undefined}
       data-marker-active={active}
       className={cn(
-        'group relative flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-control px-2 text-xs transition-colors duration-200 ease-gx',
+        'group relative flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1 rounded-control px-1 text-xs transition-colors duration-200 ease-gx',
         'min-[700px]:min-h-14 min-[700px]:flex-none min-[700px]:flex-col min-[700px]:gap-1 min-[700px]:px-1',
         'min-[1280px]:min-h-11 min-[1280px]:flex-row min-[1280px]:justify-start min-[1280px]:gap-3 min-[1280px]:px-3.5 min-[1280px]:text-left min-[1280px]:text-sm',
-        active ? 'grow-[2.4] font-bold text-ink-950' : 'font-medium text-ink-300 hover:text-ink-50'
+        active ? 'grow-[2.8] font-bold text-ink-950' : 'font-medium text-ink-300 hover:text-ink-50'
       )}
     >
       <Icon

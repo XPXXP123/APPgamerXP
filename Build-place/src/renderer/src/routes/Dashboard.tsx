@@ -407,7 +407,8 @@ export default function Dashboard() {
           />
           <div key={activeTab} className="gx-drop min-w-0 flex-1 min-[1000px]:min-w-60">
             <h1 className="gx-title truncate text-2xl" title={activeMeta.caption}>
-              {activeMeta.label}
+              <span className="max-[419px]:hidden">{activeMeta.label}</span>
+              <span className="min-[420px]:hidden">{activeMeta.id === 'history' ? activeMeta.short : activeMeta.label}</span>
             </h1>
             <dl aria-label="Resumo da operação" className="mt-1 flex flex-wrap gap-x-3.5">
               <ShellMetric

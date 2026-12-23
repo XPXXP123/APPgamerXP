@@ -226,7 +226,7 @@ function StatCell({
       <Icon size={16} className={cn('shrink-0', tone)} aria-hidden />
       <div className="min-w-0">
         <p className={cn('gx-clock text-xl', tone)}>{value}</p>
-        <p className="truncate text-xs text-ink-400">{label}</p>
+        <p className="text-xs leading-tight text-ink-400">{label.replace('/', ' / ')}</p>
       </div>
     </div>
   )

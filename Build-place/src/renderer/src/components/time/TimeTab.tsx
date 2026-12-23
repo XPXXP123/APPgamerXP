@@ -996,7 +996,7 @@ export default function TimeTab({ sessions, stations, serverTime, locate, onData
                   data-marker-active={selected}
                   onClick={() => setFilter(item.id)}
                   className={cn(
-                    'flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 text-sm font-medium transition-colors duration-150 -outline-offset-2',
+                    'flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 max-[420px]:gap-1 max-[420px]:px-1.5 text-sm font-medium transition-colors duration-150 -outline-offset-2',
                     selected
                       ? 'text-ink-50'
                       : 'text-ink-300 hover:text-ink-50'
