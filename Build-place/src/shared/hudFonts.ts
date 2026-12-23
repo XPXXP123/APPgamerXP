@@ -1,4 +1,4 @@
-// Tipografia oficial dos campeonatos (100% offline, com fallback embutido .woff2).
+// Tipografia oficial dos campeonatos (fontes embutidas .woff2 com fallback).
 import type { GameTemplateId } from './types'
 
 export type HudFontPresetId =

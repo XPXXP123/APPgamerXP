@@ -486,7 +486,7 @@ export default function AlertModal() {
 
       <footer className="flex h-8 shrink-0 items-center justify-between gap-3 border-t border-slate-800 bg-slate-900/70 px-5 text-[10px] text-slate-400">
         <span className="truncate">Janela bloqueante · monitor primário · sempre no topo</span>
-        <span className="shrink-0">Alarme local · 100% offline</span>
+        <span className="shrink-0">Alarme sonoro · GamerXP</span>
       </footer>
     </div>
   )

@@ -618,7 +618,7 @@ export default function R6Hud({
       templateId={state.templateId}
       extra={state.extra}
       className="bg-[#090d14]"
-      footerText="Rainbow Six Siege HUD • 100% Local"
+      footerText="Rainbow Six Siege HUD • GamerXP Arena"
       background={<R6Background teamASide={teamASide?.kind} teamBSide={teamBSide?.kind} />}
     >
       {/* Cabeçalho */}

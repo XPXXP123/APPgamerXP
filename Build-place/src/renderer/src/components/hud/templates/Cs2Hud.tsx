@@ -465,7 +465,7 @@ export default function Cs2Hud({
       templateId={state.templateId}
       extra={state.extra}
       className="bg-[#0b0f17]"
-      footerText="CS2 Major HUD • 100% Local"
+      footerText="CS2 Major HUD • GamerXP Arena"
       background={<Cs2Background teamASide={teamASide?.kind} teamBSide={teamBSide?.kind} />}
     >
       <header className="flex shrink-0 items-center gap-[1.3cqw] border-b border-slate-700/60 bg-[#0d1320]/85 px-[2.8cqw] py-[1.05cqw]">

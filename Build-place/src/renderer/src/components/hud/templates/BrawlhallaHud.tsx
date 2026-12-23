@@ -544,7 +544,7 @@ export default function BrawlhallaHud({ state, compact = false }: HudTemplatePro
       extra={state.extra}
       className="bg-[#091326] ring-yellow-400/20"
       background={<BcxBackground />}
-      footerText="Brawlhalla BCX • 100% Local"
+      footerText="Brawlhalla BCX • GamerXP Arena"
     >
       {/* Filete superior de energia */}
       <div

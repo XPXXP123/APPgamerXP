@@ -597,7 +597,7 @@ export default function MarvelRivalsHud({ state, compact = false }: HudTemplateP
       templateId={state.templateId}
       extra={state.extra}
       className="bg-[#0d0b16]"
-      footerText="Marvel Rivals • MRC Local"
+      footerText="Marvel Rivals • MRC"
       background={<MarvelRivalsBackground isOvertime={state.isOvertime} />}
     >
       {/* Cabeçalho */}

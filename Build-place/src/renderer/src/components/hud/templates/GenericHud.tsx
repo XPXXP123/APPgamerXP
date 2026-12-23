@@ -447,7 +447,7 @@ export default function GenericHud({ state, compact = false }: HudTemplateProps)
           isOvertime={state.isOvertime}
         />
       }
-      footerText="GamerXP • 100% Local"
+      footerText="GamerXP • GamerXP Arena"
     >
       {/* Faixa superior dinâmica com as cores das equipes */}
       <div

@@ -522,7 +522,7 @@ export default function EaFcHud({ state, compact = false }: HudTemplateProps) {
       extra={state.extra}
       className="bg-[#06120e] ring-emerald-400/20"
       background={<StadiumPitchBackground teamAColor={teamAColor} teamBColor={teamBColor} />}
-      footerText="EA FC • 100% Local"
+      footerText="EA FC • GamerXP Arena"
     >
       {/* Faixa superior nas cores da transmissão */}
       <div

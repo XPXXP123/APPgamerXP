@@ -207,7 +207,7 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
             {tabButton('incidents', 'Incidentes', incidents.length, ClipboardList)}
             {tabButton('sessions', 'Sessões Encerradas', finishedSessions.length, History)}
           </div>
-          <span className="gx-badge">Registro local · SQLite</span>
+          <span className="gx-badge">Registro SQLite · {sessions.length} {sessions.length === 1 ? 'sessão' : 'sessões'}</span>
         </div>
 
         {subTab === 'incidents' ? (

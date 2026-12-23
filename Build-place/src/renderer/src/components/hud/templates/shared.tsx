@@ -108,7 +108,7 @@ export function StageFrame({
   className,
   background,
   children,
-  footerText = '100% Local',
+  footerText = 'GamerXP Arena',
   templateId,
   extra
 }: StageFrameProps) {

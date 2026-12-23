@@ -1928,29 +1928,29 @@ Lanes **A**, **A2** e **B** **não** podem rodar em paralelo quando tocarem arqu
 
 ### Fase 6 — Monorepo, Identidade Visual e Limpeza de Posicionamento
 
-- [ ] **`F6.1` — Reorganização do monorepo**
-  - [ ] `Build-place/` contém o app desktop completo (já movido); `build-mobile/` criado vazio com `README.md` mínimo.
-  - [ ] `.git/` permanece na raiz; `git status` limpo após o movimento; nenhum `remote` configurado (`git remote -v` vazio).
-  - [ ] `.gitignore` da raiz cobre `node_modules/`, `dist/`, `out/`, `release/`, `build-mobile/android/`, `*.keystore`.
-  - [ ] `opencode.json` + `.opencode/agents/` na raiz validados e duplicados legados (`Build-place/opencode.json`, `Build-place/.opencode/`) removidos (fonte única de verdade).
+- [x] **`F6.1` — Reorganização do monorepo**
+  - [x] `Build-place/` contém o app desktop completo (já movido); `build-mobile/` criado vazio com `README.md` mínimo.
+  - [x] `.git/` permanece na raiz; `git status` limpo após o movimento; nenhum `remote` configurado (`git remote -v` vazio).
+  - [x] `.gitignore` da raiz cobre `node_modules/`, `dist/`, `out/`, `release/`, `build-mobile/android/`, `*.keystore`.
+  - [x] `opencode.json` + `.opencode/agents/` na raiz validados e duplicados legados (`Build-place/opencode.json`, `Build-place/.opencode/`) removidos (fonte única de verdade).
   - **Aceite:** `git ls-files | Select-String "Build-place/"` retorna arquivos; `git ls-files | Select-String "^src/"` retorna vazio.
 
-- [ ] **`F6.2` — Logo oficial na `Build-place`**
-  - [ ] `assets/brand/gamerxp-logo.png` copiado para `Build-place/public/assets/brand/gamerxp-logo.png` e referenciado via `./assets/brand/gamerxp-logo.png` na sidebar (`Dashboard.tsx:198-208`) substituindo o bloco `Zap`.
-  - [ ] `scripts/generate-icon.mjs` reescrito para ler o logo (suportando PNG RGB `colorType: 2` e RGBA `colorType: 6` + 5 filtros de scanline) e gerar `build/icon.png` + `build/icon.ico` (5 frames).
-  - [ ] `electron-builder.yml` aponta para `build/icon.ico` (sem alterar o resto da config).
+- [x] **`F6.2` — Logo oficial na `Build-place`**
+  - [x] `assets/brand/gamerxp-logo.png` copiado para `Build-place/public/assets/brand/gamerxp-logo.png` e referenciado via `./assets/brand/gamerxp-logo.png` na sidebar (`Dashboard.tsx:198-208`) substituindo o bloco `Zap`.
+  - [x] `scripts/generate-icon.mjs` reescrito para ler o logo (suportando PNG RGB `colorType: 2` e RGBA `colorType: 6` + 5 filtros de scanline) e gerar `build/icon.png` + `build/icon.ico` (5 frames).
+  - [x] `electron-builder.yml` aponta para `build/icon.ico` (sem alterar o resto da config).
   - **Aceite:** `node Build-place/scripts/generate-icon.mjs` gera os 2 arquivos; abrir `build/icon.ico` mostra o escudo.
 
-- [ ] **`F6.3` — Remoção de "100% Local"**
-  - [ ] Os 19 pontos da Seção 1.4 editados exatamente como especificado (incluindo `AlertModal.tsx:489` e `Dashboard.tsx:319`).
-  - [ ] `Get-ChildItem Build-place\src -Recurse -Include *.ts,*.tsx | Select-String '100%\s*Local|100%\s*offline|MRC Local|OWCS Local'` → **zero** resultados.
-  - [ ] `Build-place/package.json:4` sem `(100% local)`.
+- [x] **`F6.3` — Remoção de "100% Local"**
+  - [x] Os 19 pontos da Seção 1.4 editados exatamente como especificado (incluindo `AlertModal.tsx:489` e `Dashboard.tsx:319`).
+  - [x] `Get-ChildItem Build-place\src -Recurse -Include *.ts,*.tsx | Select-String '100%\s*Local|100%\s*offline|MRC Local|OWCS Local'` → **zero** resultados.
+  - [x] `Build-place/package.json:4` sem `(100% local)`.
   - **Aceite:** grep vazio + inspeção visual do Dashboard, Corujão, Histórico e 3 templates de HUD.
 
-- [ ] **`F6.4` — Validação da Fase 6**
-  - [ ] `npm.cmd run typecheck` (node + web) sem erros.
-  - [ ] `npm.cmd test` (Vitest) verde.
-  - [ ] `npm.cmd run build` gera `out/` sem warnings novos.
+- [x] **`F6.4` — Validação da Fase 6**
+  - [x] `npm.cmd run typecheck` (node + web) sem erros.
+  - [x] `npm.cmd test` (Vitest) verde.
+  - [x] `npm.cmd run build` gera `out/` sem warnings novos.
   - **Aceite:** os 3 comandos com exit code `0`.
 
 ### Fase 7 — Motor de Agendamentos
@@ -2197,14 +2197,29 @@ Lanes **A**, **A2** e **B** **não** podem rodar em paralelo quando tocarem arqu
 - **Pendências / Riscos:** nenhum bloqueio documental. Nenhuma alteração em `Build-place/src/*` nem `git commit`.
 - **Próximo passo:** iniciar **`[F6.1]` — Reorganização do monorepo**.
 
+#### `#013` — Conclusão da Fase 6 (`F6.1`–`F6.4`) via subagentes OpenCode free
+
+- **Data:** 23/12/2026 13:50
+- **Autor:** Orquestrador + subagentes OpenCode free (`opencode/subq-savant-1.4-free`, `opencode/hy4-flash-free`, `opencode/deepseek-v4.1-flash-free`)
+- **Escopo:** `build-mobile/README.md`, remoção de `Build-place/opencode.json` e `Build-place/.opencode/`, `Build-place/public/assets/brand/gamerxp-logo.png`, `Build-place/scripts/generate-icon.mjs`, `Build-place/build/{icon.png,icon.ico}`, `Build-place/package.json`, `Build-place/src/renderer/src/routes/{Dashboard,AlertModal}.tsx`, `Build-place/src/renderer/src/components/{hud/CorujaoTab,history/HistoryTab}.tsx`, `Build-place/src/shared/hudFonts.ts`, `Build-place/src/renderer/src/components/hud/templates/{shared,BrawlhallaHud,Cs2Hud,EaFcHud,FightingHud,FortniteHud,GenericHud,R6Hud,RocketLeagueHud,MarvelRivalsHud,Ow2Hud}.tsx`, `DOCUMENTACAO_ATUALIZACAO_V2.md` e `PASSO_A_PASSO_ATUALIZACAO_V2.md`.
+- **Objetivo:** reorganizar o monorepo, integrar o logo oficial na `Build-place` e remover todas as ocorrências do rótulo "100% Local" e variantes.
+- **Feito:**
+  - **`F6.1`:** criado `build-mobile/README.md`, removidos duplicados legados `Build-place/opencode.json` e `Build-place/.opencode/`, validado monorepo (`180` arquivos em `Build-place/`, `0` em `src/` na raiz, `git remote -v` vazio) e criado checkpoint local `1d78a4b`.
+  - **`F6.2`:** copiado `assets/brand/gamerxp-logo.png` para `Build-place/public/assets/brand/gamerxp-logo.png` (SHA-256 idêntico); reescrito `Build-place/scripts/generate-icon.mjs` com `decodePng` (`colorType` 2/6 + 5 filtros PNG + concatenação `IDAT`) e `downscaleArea` gerando `build/icon.png` (256×256, 61.491 B) e `build/icon.ico` (5 frames: 16/32/48/64/256, 93.545 B); logo integrado em `Dashboard.tsx` via `./assets/brand/gamerxp-logo.png` com subtítulo `E-SPORTS ARENA`.
+  - **`F6.3`:** atualizados os 19 pontos da Seção 1.4 (`package.json`, `Dashboard.tsx`, `AlertModal.tsx`, `CorujaoTab.tsx`, `HistoryTab.tsx`, `shared.tsx` e 10 templates de HUD) + comentário `Build-place/src/shared/hudFonts.ts:1`.
+  - **`F6.4`:** executados `typecheck`, `test` (72/72), `build` (`out/renderer/assets/brand/gamerxp-logo.png` presente), grep da Seção 1.4.7 (`0` ocorrências) e revisão independente read-only `@reviewer` (`opencode/deepseek-v4.1-flash-free`) aprovada sem achados (`ALTA: 0`, `MEDIA: 0`, `BAIXA: 0`).
+- **Verificação:** `npm.cmd run typecheck` (exit `0`), `npm.cmd test` (`6/6` arquivos, `72/72` testes), `npm.cmd run build` (exit `0`), grep Seção 1.4.7 (`src=0`, `pkg=0`), SHA-256 do logo idêntico, ICO 5 frames validado, revisão `@reviewer` aprovada.
+- **Pendências / Riscos:** nenhum. `Dashboard.tsx` mantém card de status em estado parado até `F8.3` e `Corujão (HUD)` (agora linha `36` após remoção do import `Zap`) preservado para `F7.6`; `package.json` permanece em `0.1.0` até `F10.1`.
+- **Próximo passo:** iniciar **`[F7.1]` — Contratos `Booking` e IPC**.
+
 ---
 
 ### 9.4. Handoff resumido
 
 | Item | Estado |
 | :--- | :--- |
-| Documento mestre v0.2.0 | ✅ criado e auditado (`DOCUMENTACAO_ATUALIZACAO_V2.md`, revisão `#012`) |
+| Documento mestre v0.2.0 | ✅ atualizado (`DOCUMENTACAO_ATUALIZACAO_V2.md`, revisão `#013`) |
 | Seções 1–9 | ✅ completas |
-| IDs de checklist | ✅ 25 (`F6.1`–`F6.4`, `F7.1`–`F7.9`, `F8.1`–`F8.4`, `F9.1`–`F9.5`, `F10.1`–`F10.3`) |
-| Código alterado | ❌ nenhum (por design) |
-| Próxima fase | `[F6.1]` |
+| IDs de checklist | ✅ 4/25 concluídos (`F6.1`–`F6.4`); 21 pendentes (`F7.1`–`F10.3`) |
+| Código alterado | ✅ Fase 6 concluída (`F6.1`–`F6.4`) com revisão `@reviewer` aprovada |
+| Próxima fase | `[F7.1]` |

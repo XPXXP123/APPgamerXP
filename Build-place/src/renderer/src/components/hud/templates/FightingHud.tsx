@@ -633,7 +633,7 @@ export default function FightingHud({ state, compact = false }: HudTemplateProps
       extra={state.extra}
       className="bg-[#10090d] ring-amber-500/20"
       background={<ArcadeBackground lastFinish={extra.lastFinish} />}
-      footerText="Fighting Games • 100% Local"
+      footerText="Fighting Games • GamerXP Arena"
     >
       {/* Barra superior energética */}
       <div

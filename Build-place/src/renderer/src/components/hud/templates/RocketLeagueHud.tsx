@@ -591,7 +591,7 @@ export default function RocketLeagueHud({ state, compact = false }: HudTemplateP
       extra={state.extra}
       className="bg-[#07101f]"
       background={<ArenaBackground isOvertime={state.isOvertime} />}
-      footerText="Rocket League • 100% Local"
+      footerText="Rocket League • GamerXP Arena"
     >
       {/* Faixa superior energetica azul -> laranja */}
       <div

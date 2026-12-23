@@ -1123,7 +1123,7 @@ export default function FortniteHud({ state, compact = false }: HudTemplateProps
       extra={state.extra}
       className="bg-[#080c1f] ring-sky-400/20"
       background={<FncsBackground hasVictoryRoyale={hasVictoryRoyale} />}
-      footerText="Fortnite FNCS • 100% Local"
+      footerText="Fortnite FNCS • GamerXP Arena"
     >
       {/* Filete tricolor superior */}
       <div

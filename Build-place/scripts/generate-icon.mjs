@@ -10,194 +10,234 @@ const BUILD_DIR = path.join(ROOT, 'build')
 
 const ICO_SIZES = [16, 32, 48, 64, 256]
 
-const G_SEGMENTS = [
-  [0.42, 0.31, 0.25, 0.31], // topo
-  [0.25, 0.31, 0.20, 0.36], // chanfro superior esquerdo
-  [0.20, 0.36, 0.20, 0.64], // vertical esquerda
-  [0.20, 0.64, 0.25, 0.69], // chanfro inferior esquerdo
-  [0.25, 0.69, 0.42, 0.69], // base
-  [0.42, 0.69, 0.42, 0.52], // vertical direita inferior
-  [0.42, 0.52, 0.33, 0.52] // barra interna do G
+const LOGO_CANDIDATES = [
+  path.resolve(ROOT, '..', 'assets', 'brand', 'gamerxp-logo.png'),
+  path.resolve(ROOT, 'public', 'assets', 'brand', 'gamerxp-logo.png')
 ]
 
-const X_SEGMENTS = [
-  [0.57, 0.31, 0.80, 0.69], // diagonal \
-  [0.80, 0.31, 0.57, 0.69] // diagonal /
-]
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 
-function clamp(v, min, max) {
-  return v < min ? min : v > max ? max : v
+function paethPredictor(a, b, c) {
+  const p = a + b - c
+  const pa = Math.abs(p - a)
+  const pb = Math.abs(p - b)
+  const pc = Math.abs(p - c)
+  if (pa <= pb && pa <= pc) return a
+  return pb <= pc ? b : c
 }
 
-function lerp(a, b, t) {
-  return a + (b - a) * t
-}
+function decodePng(filePath) {
+  const buf = fs.readFileSync(filePath)
 
-function smoothstep(edge0, edge1, x) {
-  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1)
-  return t * t * (3 - 2 * t)
-}
-
-function mixRgb(c0, c1, t) {
-  const k = clamp(t, 0, 1)
-  return [lerp(c0[0], c1[0], k), lerp(c0[1], c1[1], k), lerp(c0[2], c1[2], k)]
-}
-
-function blendOver(dstR, dstG, dstB, dstA, srcR, srcG, srcB, srcA) {
-  const a = clamp(srcA, 0, 1)
-  const outA = a + dstA * (1 - a)
-  if (outA <= 1e-6) {
-    return [0, 0, 0, 0]
+  if (buf.length < 8) {
+    throw new Error(`PNG inválido (${filePath}): arquivo menor que a assinatura de 8 bytes`)
   }
-  const outR = (srcR * a + dstR * dstA * (1 - a)) / outA
-  const outG = (srcG * a + dstG * dstA * (1 - a)) / outA
-  const outB = (srcB * a + dstB * dstA * (1 - a)) / outA
-  return [outR, outG, outB, outA]
-}
-
-function sdRoundedRect(x, y, halfW, halfH, radius) {
-  const qx = Math.abs(x) - (halfW - radius)
-  const qy = Math.abs(y) - (halfH - radius)
-  const ox = Math.max(qx, 0)
-  const oy = Math.max(qy, 0)
-  return Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0) - radius
-}
-
-function distToSegment(px, py, ax, ay, bx, by) {
-  const vx = bx - ax
-  const vy = by - ay
-  const wx = px - ax
-  const wy = py - ay
-  const lenSq = vx * vx + vy * vy
-  const t = lenSq > 0 ? clamp((wx * vx + wy * vy) / lenSq, 0, 1) : 0
-  return Math.hypot(px - (ax + t * vx), py - (ay + t * vy))
-}
-
-function distToPolyline(px, py, segments) {
-  let minDist = Infinity
-  for (let i = 0; i < segments.length; i++) {
-    const s = segments[i]
-    const d = distToSegment(px, py, s[0], s[1], s[2], s[3])
-    if (d < minDist) minDist = d
-  }
-  return minDist
-}
-
-// Paleta GamerXP
-const BG_DARK = [7, 13, 25] // #070d19
-const BG_NAVY = [13, 28, 54] // #0d1c36
-const BG_EMERALD = [10, 36, 38] // #0a2426
-const EMERALD = [16, 185, 129] // #10b981
-const EMERALD_LIGHT = [52, 211, 153] // #34d399
-const SKY = [56, 189, 248] // #38bdf8
-const WHITE_TOP = [248, 250, 252] // #f8fafc
-const WHITE_BOT = [226, 232, 240] // #e2e8f0
-
-function sampleIcon(u, v, size, aa) {
-  const borderWidth = Math.max(0.052, 1.15 / size)
-  const strokeHalf = Math.max(0.040, 0.72 / size)
-
-  // Fundo card arredondado centralizado (margem 5%)
-  const dCard = sdRoundedRect(u - 0.5, v - 0.5, 0.45, 0.45, 0.21)
-  const cardAlpha = 1 - smoothstep(-aa, aa, dCard)
-
-  if (cardAlpha <= 0) {
-    return [0, 0, 0, 0]
+  for (let i = 0; i < PNG_SIGNATURE.length; i++) {
+    if (buf[i] !== PNG_SIGNATURE[i]) {
+      throw new Error(`PNG inválido (${filePath}): assinatura não corresponde ao padrão PNG`)
+    }
   }
 
-  // Gradiente sutil azul/esmeralda no fundo
-  const diag = clamp((u + v - 0.1) / 1.8, 0, 1)
-  let bg = mixRgb(BG_NAVY, BG_DARK, smoothstep(0.0, 0.7, diag))
-  bg = mixRgb(bg, BG_EMERALD, smoothstep(0.45, 1.0, diag) * 0.65)
+  let offset = 8
+  let ihdr = null
+  const idatChunks = []
+  let sawIend = false
 
-  // Brilho radial suave atrás do monograma
-  const rCenter = Math.hypot((u - 0.5) * 0.95, (v - 0.5) * 1.1)
-  const glow = Math.exp(-rCenter * rCenter * 8.5) * 0.22
-  const glowTint = mixRgb(EMERALD, SKY, clamp(u, 0, 1))
-  bg = mixRgb(bg, glowTint, glow)
+  while (offset < buf.length) {
+    if (offset + 8 > buf.length) {
+      throw new Error(`PNG inválido (${filePath}): cabeçalho de chunk truncado no offset ${offset}`)
+    }
+    const length = buf.readUInt32BE(offset)
+    const type = buf.toString('ascii', offset + 4, offset + 8)
+    const dataStart = offset + 8
+    const dataEnd = dataStart + length
+    const crcEnd = dataEnd + 4
+    if (crcEnd > buf.length) {
+      throw new Error(`PNG inválido (${filePath}): chunk ${type} truncado (declara ${length} bytes)`)
+    }
+    const data = buf.subarray(dataStart, dataEnd)
 
-  // Glow interno suave junto à borda neon
-  const borderGradT = clamp((u * 0.65 + v * 0.35 - 0.08) / 0.84, 0, 1)
-  const neonColor = mixRgb(EMERALD, SKY, borderGradT)
-  if (dCard < -borderWidth) {
-    const innerDist = -(dCard + borderWidth)
-    const innerGlow = Math.exp(-innerDist * 16) * 0.24
-    bg = mixRgb(bg, neonColor, innerGlow)
+    if (type === 'IHDR') {
+      if (ihdr) {
+        throw new Error(`PNG inválido (${filePath}): IHDR duplicado`)
+      }
+      if (length !== 13) {
+        throw new Error(`PNG inválido (${filePath}): IHDR deve ter 13 bytes, encontrado ${length}`)
+      }
+      ihdr = {
+        width: data.readUInt32BE(0),
+        height: data.readUInt32BE(4),
+        bitDepth: data[8],
+        colorType: data[9],
+        compression: data[10],
+        filter: data[11],
+        interlace: data[12]
+      }
+    } else if (type === 'IDAT') {
+      if (!ihdr) {
+        throw new Error(`PNG inválido (${filePath}): IDAT antes do IHDR`)
+      }
+      idatChunks.push(data)
+    } else if (type === 'IEND') {
+      sawIend = true
+      break
+    }
+
+    offset = crcEnd
   }
 
-  let r = bg[0]
-  let g = bg[1]
-  let b = bg[2]
-  let a = cardAlpha
-
-  // Borda neon em gradiente #10b981 -> #38bdf8
-  const dBorder = Math.abs(dCard + borderWidth * 0.5) - borderWidth * 0.5
-  const borderMask = (1 - smoothstep(-aa, aa, dBorder)) * cardAlpha
-  if (borderMask > 0) {
-    ;[r, g, b, a] = blendOver(r, g, b, a, neonColor[0], neonColor[1], neonColor[2], borderMask)
+  if (!ihdr) {
+    throw new Error(`PNG inválido (${filePath}): nenhum chunk IHDR encontrado`)
+  }
+  if (!sawIend) {
+    throw new Error(`PNG inválido (${filePath}): nenhum chunk IEND encontrado`)
+  }
+  if (idatChunks.length === 0) {
+    throw new Error(`PNG inválido (${filePath}): nenhum chunk IDAT encontrado`)
+  }
+  if (ihdr.width === 0 || ihdr.height === 0) {
+    throw new Error(`PNG inválido (${filePath}): dimensões ${ihdr.width}x${ihdr.height}`)
+  }
+  if (ihdr.bitDepth !== 8) {
+    throw new Error(`PNG não suportado (${filePath}): bitDepth=${ihdr.bitDepth} (esperado 8)`)
+  }
+  if (ihdr.colorType !== 2 && ihdr.colorType !== 6) {
+    throw new Error(`PNG não suportado (${filePath}): colorType=${ihdr.colorType} (esperado 2 ou 6)`)
+  }
+  if (ihdr.compression !== 0) {
+    throw new Error(`PNG não suportado (${filePath}): compression=${ihdr.compression} (esperado 0)`)
+  }
+  if (ihdr.filter !== 0) {
+    throw new Error(`PNG não suportado (${filePath}): filter=${ihdr.filter} (esperado 0)`)
+  }
+  if (ihdr.interlace !== 0) {
+    throw new Error(`PNG não suportado (${filePath}): interlace=${ihdr.interlace} (esperado 0)`)
   }
 
-  // Monograma geométrico 'G' (branco nítido)
-  const dG = distToPolyline(u, v, G_SEGMENTS) - strokeHalf
-  const gMask = (1 - smoothstep(-aa, aa, dG)) * cardAlpha
-  if (gMask > 0) {
-    const gGradT = clamp((v - 0.27) / 0.46, 0, 1)
-    const gColor = mixRgb(WHITE_TOP, WHITE_BOT, gGradT)
-    ;[r, g, b, a] = blendOver(r, g, b, a, gColor[0], gColor[1], gColor[2], gMask)
+  const bpp = ihdr.colorType === 6 ? 4 : 3
+  const stride = ihdr.width * bpp
+  const expectedLength = ihdr.height * (1 + stride)
+
+  let raw
+  try {
+    raw = zlib.inflateSync(Buffer.concat(idatChunks))
+  } catch (err) {
+    throw new Error(`PNG inválido (${filePath}): falha ao descomprimir IDAT (${err.message})`)
+  }
+  if (raw.length !== expectedLength) {
+    throw new Error(
+      `PNG inválido (${filePath}): dados descomprimidos com ${raw.length} bytes, esperado ${expectedLength}`
+    )
   }
 
-  // Monograma geométrico 'X' (esmeralda -> esmeralda claro -> sky)
-  const dX = distToPolyline(u, v, X_SEGMENTS) - strokeHalf
-  const xMask = (1 - smoothstep(-aa, aa, dX)) * cardAlpha
-  if (xMask > 0) {
-    const xGradT = clamp(((u - 0.53) * 0.55 + (v - 0.27) * 0.45) / 0.38, 0, 1)
-    const xColor =
-      xGradT < 0.5
-        ? mixRgb(EMERALD, EMERALD_LIGHT, xGradT * 2)
-        : mixRgb(EMERALD_LIGHT, SKY, (xGradT - 0.5) * 2)
-    ;[r, g, b, a] = blendOver(r, g, b, a, xColor[0], xColor[1], xColor[2], xMask)
+  const pixels = Buffer.alloc(ihdr.height * stride)
+  for (let y = 0; y < ihdr.height; y++) {
+    const filterType = raw[y * (stride + 1)]
+    const srcOffset = y * (stride + 1) + 1
+    const dstOffset = y * stride
+    const prevOffset = dstOffset - stride
+
+    for (let x = 0; x < stride; x++) {
+      const value = raw[srcOffset + x]
+      const left = x >= bpp ? pixels[dstOffset + x - bpp] : 0
+      const up = y > 0 ? pixels[prevOffset + x] : 0
+      const upLeft = y > 0 && x >= bpp ? pixels[prevOffset + x - bpp] : 0
+
+      let out
+      switch (filterType) {
+        case 0:
+          out = value
+          break
+        case 1:
+          out = value + left
+          break
+        case 2:
+          out = value + up
+          break
+        case 3:
+          out = value + ((left + up) >> 1)
+          break
+        case 4:
+          out = value + paethPredictor(left, up, upLeft)
+          break
+        default:
+          throw new Error(`PNG inválido (${filePath}): filtro de scanline desconhecido ${filterType} na linha ${y}`)
+      }
+      pixels[dstOffset + x] = out & 0xff
+    }
   }
 
-  return [r, g, b, a]
+  const rgba = new Uint8Array(ihdr.width * ihdr.height * 4)
+  let src = 0
+  for (let i = 0; i < ihdr.width * ihdr.height; i++) {
+    const dst = i * 4
+    rgba[dst] = pixels[src++]
+    rgba[dst + 1] = pixels[src++]
+    rgba[dst + 2] = pixels[src++]
+    rgba[dst + 3] = ihdr.colorType === 6 ? pixels[src++] : 255
+  }
+
+  return { width: ihdr.width, height: ihdr.height, rgba }
 }
 
-function renderIconRgba(size) {
-  const ss = size >= 128 ? 2 : 4
-  const aa = 0.65 / (size * ss)
-  const samples = ss * ss
-  const rgba = new Uint8Array(size * size * 4)
+function downscaleArea(srcRgba, srcW, srcH, dstSize) {
+  if (srcW === dstSize && srcH === dstSize) {
+    return new Uint8Array(srcRgba)
+  }
 
-  for (let py = 0; py < size; py++) {
-    for (let px = 0; px < size; px++) {
+  const dst = new Uint8Array(dstSize * dstSize * 4)
+  const scaleX = srcW / dstSize
+  const scaleY = srcH / dstSize
+
+  for (let dy = 0; dy < dstSize; dy++) {
+    const y0 = dy * scaleY
+    const y1 = (dy + 1) * scaleY
+    const syStart = Math.floor(y0)
+    const syEnd = Math.min(srcH, Math.ceil(y1))
+
+    for (let dx = 0; dx < dstSize; dx++) {
+      const x0 = dx * scaleX
+      const x1 = (dx + 1) * scaleX
+      const sxStart = Math.floor(x0)
+      const sxEnd = Math.min(srcW, Math.ceil(x1))
+
       let sumR = 0
       let sumG = 0
       let sumB = 0
       let sumA = 0
+      let sumW = 0
 
-      for (let sy = 0; sy < ss; sy++) {
-        const v = (py + (sy + 0.5) / ss) / size
-        for (let sx = 0; sx < ss; sx++) {
-          const u = (px + (sx + 0.5) / ss) / size
-          const [sr, sg, sb, sa] = sampleIcon(u, v, size, aa)
-          sumR += sr * sa
-          sumG += sg * sa
-          sumB += sb * sa
-          sumA += sa
+      for (let sy = syStart; sy < syEnd; sy++) {
+        const wy = Math.min(y1, sy + 1) - Math.max(y0, sy)
+        if (wy <= 0) continue
+        for (let sx = sxStart; sx < sxEnd; sx++) {
+          const wx = Math.min(x1, sx + 1) - Math.max(x0, sx)
+          if (wx <= 0) continue
+
+          const w = wx * wy
+          const idx = (sy * srcW + sx) * 4
+          const a = srcRgba[idx + 3] / 255
+
+          sumR += srcRgba[idx] * a * w
+          sumG += srcRgba[idx + 1] * a * w
+          sumB += srcRgba[idx + 2] * a * w
+          sumA += a * w
+          sumW += w
         }
       }
 
-      const outIdx = (py * size + px) * 4
-      const outA = sumA / samples
-      if (sumA > 1e-6) {
-        rgba[outIdx] = clamp(Math.round(sumR / sumA), 0, 255)
-        rgba[outIdx + 1] = clamp(Math.round(sumG / sumA), 0, 255)
-        rgba[outIdx + 2] = clamp(Math.round(sumB / sumA), 0, 255)
-        rgba[outIdx + 3] = clamp(Math.round(outA * 255), 0, 255)
+      const outIdx = (dy * dstSize + dx) * 4
+      if (sumA > 1e-9) {
+        const clamp255 = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v))
+        dst[outIdx] = clamp255(sumR / sumA)
+        dst[outIdx + 1] = clamp255(sumG / sumA)
+        dst[outIdx + 2] = clamp255(sumB / sumA)
+        dst[outIdx + 3] = clamp255((sumA / sumW) * 255)
       }
     }
   }
 
-  return rgba
+  return dst
 }
 
 // Tabela CRC32 (IEEE 802.3)
@@ -231,7 +271,7 @@ function pngChunk(type, data) {
 }
 
 function encodePng(width, height, rgba) {
-  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+  const signature = Buffer.from(PNG_SIGNATURE)
 
   const ihdr = Buffer.alloc(13)
   ihdr.writeUInt32BE(width, 0)
@@ -335,19 +375,34 @@ function encodeIco(entries) {
   return Buffer.concat([header, ...dirBuffers, ...dataBuffers])
 }
 
+function resolveLogoPath() {
+  for (const candidate of LOGO_CANDIDATES) {
+    if (fs.existsSync(candidate)) {
+      return candidate
+    }
+  }
+  throw new Error(
+    `Logo do GamerXP não encontrado. Caminhos verificados:\n${LOGO_CANDIDATES.map((p) => `  - ${p}`).join('\n')}`
+  )
+}
+
 function main() {
   fs.mkdirSync(BUILD_DIR, { recursive: true })
+
+  const logoPath = resolveLogoPath()
+  const { width, height, rgba } = decodePng(logoPath)
+  console.log(`Logo: ${logoPath} (${width}x${height})`)
 
   let png256 = null
   const icoEntries = []
 
   for (const size of ICO_SIZES) {
-    const rgba = renderIconRgba(size)
+    const frameRgba = downscaleArea(rgba, width, height, size)
     if (size === 256) {
-      png256 = encodePng(size, size, rgba)
+      png256 = encodePng(size, size, frameRgba)
       icoEntries.push({ size, data: png256 })
     } else {
-      icoEntries.push({ size, data: encodeDibFrame(size, rgba) })
+      icoEntries.push({ size, data: encodeDibFrame(size, frameRgba) })
     }
   }
 

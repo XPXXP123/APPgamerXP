@@ -573,7 +573,7 @@ export default function Ow2Hud({ state, compact = false }: HudTemplateProps) {
       templateId={state.templateId}
       extra={state.extra}
       className="bg-[#0b111c]"
-      footerText="Overwatch 2 • OWCS Local"
+      footerText="Overwatch 2 • OWCS"
       background={<Ow2Background isOvertime={state.isOvertime} />}
     >
       {/* Cabeçalho */}

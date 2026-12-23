@@ -1090,7 +1090,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
             <div className="flex flex-wrap items-center gap-2">
               <Globe size={14} className="shrink-0 text-slate-400" />
               <span className="text-xs font-semibold text-slate-200">
-                OBS Studio — Browser Source (100% local)
+                OBS Studio — Browser Source (loopback 127.0.0.1:4545)
               </span>
               <span
                 className={cn(

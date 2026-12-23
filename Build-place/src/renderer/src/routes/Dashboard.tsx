@@ -9,7 +9,6 @@ import {
   ShieldCheck,
   TriangleAlert,
   WifiOff,
-  Zap,
   type LucideIcon
 } from 'lucide-react'
 import type {
@@ -196,14 +195,12 @@ export default function Dashboard() {
     <div className="flex h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
       <aside className="flex w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-900/60">
         <div className="flex h-20 shrink-0 items-center gap-3 border-b border-slate-800 px-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500 text-slate-950">
-            <Zap size={20} fill="currentColor" />
-          </div>
+          <img src="./assets/brand/gamerxp-logo.png" alt="GamerXP" className="h-9 w-9 shrink-0 rounded-lg object-contain ring-1 ring-slate-700/80" />
           <div className="min-w-0">
             <p className="text-base font-bold tracking-tight">
               Gamer<span className="text-emerald-400">XP</span>
             </p>
-            <p className="truncate text-[10px] uppercase tracking-widest text-slate-500">LAN House & Corujão</p>
+            <p className="truncate text-[10px] uppercase tracking-widest text-slate-500">E-SPORTS ARENA</p>
           </div>
         </div>
 
@@ -238,11 +235,11 @@ export default function Dashboard() {
         </nav>
 
         <div className="shrink-0 border-t border-slate-800 p-4">
-          <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2">
-            <WifiOff size={14} className="shrink-0 text-emerald-400" />
+          <div className="flex items-center gap-2 rounded-lg border border-slate-700/70 bg-slate-800/40 px-3 py-2">
+            <WifiOff size={14} className="shrink-0 text-slate-400" />
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-emerald-300">100% Local • Offline</p>
-              <p className="text-[10px] text-slate-500">Sem conexão externa</p>
+              <p className="text-[11px] font-semibold text-slate-300">Servidor parado</p>
+              <p className="text-[10px] text-slate-500">Aguardando pareamento</p>
             </div>
           </div>
         </div>
@@ -316,7 +313,7 @@ export default function Dashboard() {
           <StatusBarItem icon={Monitor} label="Estações" value={String(stations.length)} />
           <StatusBarItem icon={MonitorPlay} label="Monitores" value={String(displays.length)} />
           <div className="ml-auto flex items-center gap-3 text-slate-500">
-            <WifiOff size={12} className="text-emerald-400" />
+            <WifiOff size={12} className="text-slate-500" />
             <span>App v{health?.appVersion ?? '—'}</span>
             <span>Electron v{health?.electronVersion ?? '—'}</span>
           </div>
