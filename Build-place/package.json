@@ -1,6 +1,6 @@
 {
   "name": "gamerxp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Gestão de LAN House, HUD de Corujão e servidor Multi-Place para Windows",
   "private": true,
   "main": "./out/main/index.js",
