@@ -9,7 +9,8 @@ import type {
   BookingSessionLink,
   BookingStatus,
   CreateBookingInput,
-  ListBookingsFilter
+  ListBookingsFilter,
+  PlaceConfig
 } from '../shared/place'
 import type {
   ClientSession,
@@ -53,6 +54,26 @@ export interface BookingRecord extends Booking {
   checkedInAt: number | null
   cancelledAt: number | null
   cancelledReason: string | null
+}
+
+// Dispositivo pareado no Place (F8.1). O token em claro nunca é persistido:
+// apenas o hash SHA-256 em hex.
+export interface PlaceDeviceRecord {
+  id: string
+  deviceName: string
+  platform: string
+  tokenHash: string
+  createdAt: number
+  lastSeenAt: number | null
+  revokedAt: number | null
+}
+
+export interface InsertPlaceDeviceInput {
+  id: string
+  deviceName: string
+  platform: string
+  tokenHash: string
+  createdAt?: number
 }
 
 // Formato do backup JSON gravado por writeBackup().
@@ -429,6 +450,55 @@ function migrateSubscribers(db: Database): boolean {
   return migrated
 }
 
+// Dispositivos pareados do Place (F8.1): mesmos 3 passos das demais migrações.
+const PLACE_DEVICES_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS place_devices (
+  id TEXT PRIMARY KEY,
+  device_name TEXT NOT NULL,
+  platform TEXT NOT NULL,
+  token_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  last_seen_at INTEGER NULL,
+  revoked_at INTEGER NULL
+);
+`
+
+const PLACE_DEVICE_COLUMN_MIGRATIONS: ReadonlyArray<readonly [string, string]> = [
+  ['device_name', "device_name TEXT NOT NULL DEFAULT ''"],
+  ['platform', "platform TEXT NOT NULL DEFAULT 'unknown'"],
+  ['token_hash', "token_hash TEXT NOT NULL DEFAULT ''"],
+  ['created_at', 'created_at INTEGER NOT NULL DEFAULT 0'],
+  ['last_seen_at', 'last_seen_at INTEGER'],
+  ['revoked_at', 'revoked_at INTEGER']
+]
+
+const PLACE_DEVICES_INDEXES_SQL = `
+CREATE INDEX IF NOT EXISTS idx_place_devices_token_hash ON place_devices(token_hash);
+CREATE INDEX IF NOT EXISTS idx_place_devices_revoked ON place_devices(revoked_at);
+`
+
+const PLACE_DEVICE_COLUMNS =
+  'id, device_name, platform, token_hash, created_at, last_seen_at, revoked_at'
+
+function migratePlaceDevices(db: Database): boolean {
+  const existingTables = new Set(
+    (db.exec("SELECT name FROM sqlite_master WHERE type = 'table'")[0]?.values ?? []).map((row) =>
+      String(row[0])
+    )
+  )
+
+  // Passo 1: tabela.
+  db.run(PLACE_DEVICES_SCHEMA_SQL)
+  let migrated = !existingTables.has('place_devices')
+
+  // Passo 2: colunas legadas.
+  if (ensureTableColumns(db, 'place_devices', PLACE_DEVICE_COLUMN_MIGRATIONS)) migrated = true
+
+  // Passo 3: índices (depois do ALTER, nunca antes).
+  db.run(PLACE_DEVICES_INDEXES_SQL)
+  return migrated
+}
+
 function migrateSessions(db: Database): boolean {
   const result = db.exec('PRAGMA table_info(sessions)')
   const columns = (result[0]?.values ?? []).map((row) => String(row[1]))
@@ -616,6 +686,18 @@ function mapSubscriberDailyUsage(row: SqlValue[]): SubscriberDailyUsage {
   }
 }
 
+function mapPlaceDevice(row: SqlValue[]): PlaceDeviceRecord {
+  return {
+    id: row[0] as string,
+    deviceName: row[1] as string,
+    platform: row[2] as string,
+    tokenHash: row[3] as string,
+    createdAt: Number(row[4]),
+    lastSeenAt: row[5] === null || row[5] === undefined ? null : Number(row[5]),
+    revokedAt: row[6] === null || row[6] === undefined ? null : Number(row[6])
+  }
+}
+
 // Tempo efetivamente consumido da sessão (desconta pausa por incidente).
 function consumedSessionMs(session: ClientSession, endedAt: number): number {
   if (session.initialDurationMs === 0) {
@@ -627,6 +709,108 @@ function consumedSessionMs(session: ClientSession, endedAt: number): number {
       ? Math.max(0, session.pausedRemainingMs ?? 0)
       : Math.max(0, session.expectedEndAt - endedAt)
   return Math.min(session.initialDurationMs, Math.max(0, session.initialDurationMs - remaining))
+}
+
+// ---------------------------------------------------------------------------
+// Place: configuração persistida em app_settings (F8.1)
+// ---------------------------------------------------------------------------
+
+export const PLACE_CONFIG_SETTING_KEY = 'place.config'
+export const DEFAULT_PLACE_NAME = 'GamerXP Arena'
+export const DEFAULT_PLACE_PORT = 4646
+export const DEFAULT_PLACE_APP_VERSION = '0.1.0'
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function readNullableString(value: unknown, fallback: string | null): string | null {
+  if (value === null) return null
+  if (typeof value === 'string' && value.trim().length > 0) return value
+  return fallback
+}
+
+function readFiniteNumber(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback
+}
+
+function readStringArray(value: unknown, fallback: string[]): string[] {
+  if (!Array.isArray(value)) return fallback
+  const items = value.filter(
+    (item): item is string => typeof item === 'string' && item.trim().length > 0
+  )
+  return [...new Set(items)]
+}
+
+// Normaliza o JSON persistido contra defaults seguros: qualquer campo
+// ausente/inválido cai no fallback em vez de corromper a configuração.
+function normalizePlaceConfig(raw: unknown, fallback: PlaceConfig): PlaceConfig {
+  if (!isPlainRecord(raw)) return { ...fallback }
+
+  const placeId =
+    typeof raw.placeId === 'string' && raw.placeId.trim().length > 0
+      ? raw.placeId
+      : fallback.placeId
+  const name =
+    typeof raw.name === 'string' && raw.name.trim().length > 0 ? raw.name : fallback.name
+  const mode: PlaceConfig['mode'] =
+    raw.mode === 'server' || raw.mode === 'standalone' ? raw.mode : fallback.mode
+  const host =
+    typeof raw.host === 'string' && raw.host.trim().length > 0 ? raw.host : fallback.host
+  const port =
+    typeof raw.port === 'number' &&
+    Number.isInteger(raw.port) &&
+    raw.port > 0 &&
+    raw.port <= 65_535
+      ? raw.port
+      : fallback.port
+  const scheme: PlaceConfig['scheme'] =
+    raw.scheme === 'http' || raw.scheme === 'https' ? raw.scheme : fallback.scheme
+
+  return {
+    placeId,
+    name,
+    mode,
+    host,
+    port,
+    scheme,
+    tailscaleHost: readNullableString(raw.tailscaleHost, fallback.tailscaleHost),
+    lanHosts: readStringArray(raw.lanHosts, fallback.lanHosts),
+    publicUrl: readNullableString(raw.publicUrl, fallback.publicUrl),
+    startedAt: readFiniteNumber(raw.startedAt, fallback.startedAt),
+    appVersion:
+      typeof raw.appVersion === 'string' && raw.appVersion.trim().length > 0
+        ? raw.appVersion
+        : fallback.appVersion,
+    allowRemoteWrites:
+      typeof raw.allowRemoteWrites === 'boolean'
+        ? raw.allowRemoteWrites
+        : fallback.allowRemoteWrites,
+    createdAt: readFiniteNumber(raw.createdAt, fallback.createdAt),
+    updatedAt: readFiniteNumber(raw.updatedAt, fallback.updatedAt)
+  }
+}
+
+function defaultPlaceConfig(now: number, overrides: Partial<PlaceConfig> = {}): PlaceConfig {
+  const base: PlaceConfig = {
+    placeId: `plc_${randomUUID()}`,
+    name: DEFAULT_PLACE_NAME,
+    // Modo seguro: sem exposição HTTP. O contrato atual só conhece
+    // 'server' | 'standalone' (o antigo 'local_only' equivale a 'standalone').
+    mode: 'standalone',
+    host: '127.0.0.1',
+    port: DEFAULT_PLACE_PORT,
+    scheme: 'http',
+    tailscaleHost: null,
+    lanHosts: [],
+    publicUrl: null,
+    startedAt: now,
+    appVersion: DEFAULT_PLACE_APP_VERSION,
+    allowRemoteWrites: false,
+    createdAt: now,
+    updatedAt: now
+  }
+  return normalizePlaceConfig(overrides, base)
 }
 
 // ---------------------------------------------------------------------------
@@ -679,6 +863,7 @@ export class GamerXpDatabase {
         migrated = migrateSessions(loaded)
         if (migrateBookings(loaded)) migrated = true
         if (migrateSubscribers(loaded)) migrated = true
+        if (migratePlaceDevices(loaded)) migrated = true
         loaded.exec("SELECT name FROM sqlite_master WHERE type = 'table'")
         database = loaded
       } catch {
@@ -695,6 +880,7 @@ export class GamerXpDatabase {
         migrateSessions(database)
         migrateBookings(database)
         migrateSubscribers(database)
+        migratePlaceDevices(database)
         recoveredFromCorruptFile = true
       }
     } else {
@@ -736,7 +922,8 @@ export class GamerXpDatabase {
     const sessionsMigrated = migrateSessions(this.db)
     const bookingsMigrated = migrateBookings(this.db)
     const subscribersMigrated = migrateSubscribers(this.db)
-    return sessionsMigrated || bookingsMigrated || subscribersMigrated
+    const placeDevicesMigrated = migratePlaceDevices(this.db)
+    return sessionsMigrated || bookingsMigrated || subscribersMigrated || placeDevicesMigrated
   }
 
   private seedIfEmpty(): void {
@@ -1791,6 +1978,101 @@ export class GamerXpDatabase {
     }
     this.upsertSubscriberDailyUsageInternal(usage)
     return usage
+  }
+
+  // -------------------------------------------------------------------------
+  // Place: configuração e dispositivos pareados (F8.1)
+  // -------------------------------------------------------------------------
+
+  // Lê 'place.config' de app_settings. Na primeira leitura (ou se o JSON
+  // estiver inválido) grava a configuração normalizada com placeId estável.
+  getPlaceConfig(defaults: Partial<PlaceConfig> = {}): PlaceConfig {
+    const stored = this.getSetting(PLACE_CONFIG_SETTING_KEY)
+    const base = defaultPlaceConfig(Date.now(), defaults)
+    let config = base
+    if (stored !== null) {
+      try {
+        config = normalizePlaceConfig(JSON.parse(stored) as unknown, base)
+      } catch {
+        config = base
+      }
+    }
+    const serialized = JSON.stringify(config)
+    if (stored !== serialized) {
+      this.setSetting(PLACE_CONFIG_SETTING_KEY, serialized)
+    }
+    return config
+  }
+
+  updatePlaceConfig(patch: Partial<PlaceConfig>): PlaceConfig {
+    const current = this.getPlaceConfig()
+    const now = Date.now()
+    const config = normalizePlaceConfig(
+      { ...patch, placeId: current.placeId, createdAt: current.createdAt },
+      current
+    )
+    config.updatedAt = now
+    this.setSetting(PLACE_CONFIG_SETTING_KEY, JSON.stringify(config))
+    return config
+  }
+
+  listPlaceDevices(includeRevoked = false): PlaceDeviceRecord[] {
+    const sql = includeRevoked
+      ? `SELECT ${PLACE_DEVICE_COLUMNS} FROM place_devices ORDER BY created_at ASC, id ASC`
+      : `SELECT ${PLACE_DEVICE_COLUMNS} FROM place_devices WHERE revoked_at IS NULL
+          ORDER BY created_at ASC, id ASC`
+    return this.query(sql, null, mapPlaceDevice)
+  }
+
+  insertPlaceDevice(input: InsertPlaceDeviceInput): PlaceDeviceRecord {
+    const device: PlaceDeviceRecord = {
+      id: input.id,
+      deviceName: input.deviceName,
+      platform: input.platform,
+      tokenHash: input.tokenHash,
+      createdAt: input.createdAt ?? Date.now(),
+      lastSeenAt: null,
+      revokedAt: null
+    }
+    this.run(
+      `INSERT INTO place_devices (${PLACE_DEVICE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [device.id, device.deviceName, device.platform, device.tokenHash, device.createdAt, null, null]
+    )
+    this.save()
+    return device
+  }
+
+  findActivePlaceDeviceByTokenHash(tokenHash: string): PlaceDeviceRecord | null {
+    const rows = this.query(
+      `SELECT ${PLACE_DEVICE_COLUMNS} FROM place_devices
+        WHERE token_hash = ? AND revoked_at IS NULL
+        ORDER BY created_at ASC LIMIT 1`,
+      [tokenHash],
+      mapPlaceDevice
+    )
+    return rows[0] ?? null
+  }
+
+  touchPlaceDeviceLastSeen(id: string, at = Date.now()): boolean {
+    const changed = this.run(
+      'UPDATE place_devices SET last_seen_at = ? WHERE id = ? AND revoked_at IS NULL',
+      [at, id]
+    )
+    if (changed > 0) {
+      this.save()
+    }
+    return changed > 0
+  }
+
+  revokePlaceDevice(id: string, at = Date.now()): boolean {
+    const changed = this.run(
+      'UPDATE place_devices SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL',
+      [at, id]
+    )
+    if (changed > 0) {
+      this.save()
+    }
+    return changed > 0
   }
 
   // -------------------------------------------------------------------------

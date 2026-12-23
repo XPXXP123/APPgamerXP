@@ -56,6 +56,16 @@ const api: GamerXpApi = {
     ipcRenderer.invoke(IPC_CHANNELS.BOOKINGS_AVAILABILITY, query),
   listBookingAlerts: () => ipcRenderer.invoke(IPC_CHANNELS.BOOKINGS_LIST_ALERTS),
 
+  // Servidor Multi-Place
+  getPlaceConfig: () => ipcRenderer.invoke(IPC_CHANNELS.PLACE_GET_CONFIG),
+  updatePlaceConfig: (patch) => ipcRenderer.invoke(IPC_CHANNELS.PLACE_UPDATE_CONFIG, patch),
+  getPlaceServerStatus: () => ipcRenderer.invoke(IPC_CHANNELS.PLACE_SERVER_STATUS),
+  startPlaceServer: () => ipcRenderer.invoke(IPC_CHANNELS.PLACE_SERVER_START),
+  stopPlaceServer: () => ipcRenderer.invoke(IPC_CHANNELS.PLACE_SERVER_STOP),
+  createPlacePairing: () => ipcRenderer.invoke(IPC_CHANNELS.PLACE_CREATE_PAIRING),
+  listPlaceDevices: () => ipcRenderer.invoke(IPC_CHANNELS.PLACE_LIST_DEVICES),
+  revokePlaceDevice: (id) => ipcRenderer.invoke(IPC_CHANNELS.PLACE_REVOKE_DEVICE, id),
+
   // HUD
   getHudState: () => ipcRenderer.invoke(IPC_CHANNELS.HUD_GET_STATE),
   dispatchHudAction: (action) => ipcRenderer.invoke(IPC_CHANNELS.HUD_DISPATCH, action),
@@ -104,6 +114,8 @@ const api: GamerXpApi = {
   onBookingsUpdate: (listener) => subscribe(IPC_CHANNELS.EVENTS_BOOKINGS_UPDATE, listener),
   onBookingAlertsUpdate: (listener) =>
     subscribe(IPC_CHANNELS.EVENTS_BOOKING_ALERTS_UPDATE, listener),
+  onPlaceServerStatus: (listener) =>
+    subscribe(IPC_CHANNELS.EVENTS_PLACE_SERVER_STATUS, listener),
   onHudStateUpdate: (listener) => subscribe(IPC_CHANNELS.EVENTS_HUD_STATE_UPDATE, listener),
   onHudWindowStatus: (listener) => subscribe(IPC_CHANNELS.EVENTS_HUD_WINDOW_STATUS, listener),
   onObsStatus: (listener) => subscribe(IPC_CHANNELS.EVENTS_OBS_STATUS, listener),

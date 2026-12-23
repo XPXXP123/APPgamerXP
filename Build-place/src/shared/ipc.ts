@@ -41,7 +41,11 @@ import type {
   CheckInBookingInput,
   CreateBookingInput,
   ListBookingsFilter,
-  PlaceAvailability
+  PairedDeviceInfo,
+  PairingQrInfo,
+  PlaceAvailability,
+  PlaceConfig,
+  PlaceServerStatus
 } from './place'
 
 export const IPC_CHANNELS = {
@@ -68,6 +72,14 @@ export const IPC_CHANNELS = {
   BOOKINGS_NO_SHOW: 'bookings:noShow',
   BOOKINGS_AVAILABILITY: 'bookings:availability',
   BOOKINGS_LIST_ALERTS: 'bookings:listAlerts',
+  PLACE_GET_CONFIG: 'place:getConfig',
+  PLACE_UPDATE_CONFIG: 'place:updateConfig',
+  PLACE_SERVER_STATUS: 'place:serverStatus',
+  PLACE_SERVER_START: 'place:serverStart',
+  PLACE_SERVER_STOP: 'place:serverStop',
+  PLACE_CREATE_PAIRING: 'place:createPairing',
+  PLACE_LIST_DEVICES: 'place:listDevices',
+  PLACE_REVOKE_DEVICE: 'place:revokeDevice',
   HUD_GET_STATE: 'hud:getState',
   HUD_DISPATCH: 'hud:dispatch',
   HUD_UNDO: 'hud:undo',
@@ -101,6 +113,7 @@ export const IPC_CHANNELS = {
   EVENTS_ALERTS_UPDATE: 'events:alertsUpdate',
   EVENTS_BOOKINGS_UPDATE: 'events:bookingsUpdate',
   EVENTS_BOOKING_ALERTS_UPDATE: 'events:bookingAlertsUpdate',
+  EVENTS_PLACE_SERVER_STATUS: 'events:placeServerStatus',
   EVENTS_HUD_STATE_UPDATE: 'events:hudStateUpdate',
   EVENTS_HUD_WINDOW_STATUS: 'events:hudWindowStatus',
   EVENTS_OBS_STATUS: 'events:obsStatus',
@@ -144,6 +157,16 @@ export interface GamerXpApi {
   markBookingNoShow(bookingId: string, reason?: string): Promise<Booking>
   getBookingAvailability(query: AvailabilityQuery): Promise<PlaceAvailability>
   listBookingAlerts(): Promise<BookingAlertItem[]>
+
+  // Servidor Multi-Place
+  getPlaceConfig(): Promise<PlaceConfig>
+  updatePlaceConfig(patch: Partial<PlaceConfig>): Promise<PlaceConfig>
+  getPlaceServerStatus(): Promise<PlaceServerStatus>
+  startPlaceServer(): Promise<PlaceServerStatus>
+  stopPlaceServer(): Promise<PlaceServerStatus>
+  createPlacePairing(): Promise<PairingQrInfo & { qrText: string }>
+  listPlaceDevices(): Promise<PairedDeviceInfo[]>
+  revokePlaceDevice(id: string): Promise<boolean>
 
   // HUD
   getHudState(): Promise<HudState>
@@ -191,6 +214,7 @@ export interface GamerXpApi {
   onAlertsUpdate(listener: (alerts: AlertQueueItem[]) => void): () => void
   onBookingsUpdate(listener: (bookings: Booking[]) => void): () => void
   onBookingAlertsUpdate(listener: (alerts: BookingAlertItem[]) => void): () => void
+  onPlaceServerStatus(listener: (status: PlaceServerStatus) => void): () => void
   onHudStateUpdate(listener: (state: HudState) => void): () => void
   onHudWindowStatus(listener: (status: HudWindowStatus) => void): () => void
   onObsStatus(listener: (status: ObsServerStatus) => void): () => void

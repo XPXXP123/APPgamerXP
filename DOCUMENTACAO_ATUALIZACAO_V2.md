@@ -1923,7 +1923,7 @@ Lanes **A**, **A2** e **B** **não** podem rodar em paralelo quando tocarem arqu
 
 ## 8. Roadmap e Checklist Mestre Verificável (F6.1–F10.3)
 
-> **Estado:** **13/25 IDs concluídos** (`F6.1`–`F7.9`, revisão `#014`); 12 pendentes (`F8.1`–`F10.3`). Todos os `[ ]` serão marcados com `[x]` **somente** após a verificação correspondente passar.
+> **Estado:** **17/25 IDs concluídos** (`F6.1`–`F8.4`, revisão `#015`); 8 pendentes (`F9.1`–`F10.3`). Todos os `[ ]` serão marcados com `[x]` **somente** após a verificação correspondente passar.
 > **Novos IDs v0.2.0:** `F7.6`–`F7.9` adicionados na Fase 7 (modo `Ilimitado`, histórico diário `.csv` e sistema de assinantes), preservando os 21 IDs originais intactos.
 
 ### Fase 6 — Monorepo, Identidade Visual e Limpeza de Posicionamento
@@ -2014,29 +2014,29 @@ Lanes **A**, **A2** e **B** **não** podem rodar em paralelo quando tocarem arqu
 
 ### Fase 8 — Servidor Multi-Place
 
-- [ ] **`F8.1` — `placeConfig.ts` + tokens/pareamento + IPC**
-  - [ ] `PlaceConfig` persistido em `app_settings` (`place.config`), `placeId` estável (sem segredos).
-  - [ ] Tokens hasheados (`sha256`), `timingSafeEqual`, pairing code de 10 min/uso único, rotação e revogação.
-  - [ ] QR Code JSON gerado offline (SVG via `qrcode`).
-  - [ ] Canais IPC `PLACE_*` + `EVENTS_PLACE_SERVER_STATUS` (Seção 3.3.1) expostos em `src/shared/ipc.ts` e `preload/index.ts`.
+- [x] **`F8.1` — `placeConfig.ts` + tokens/pareamento + IPC**
+  - [x] `PlaceConfig` persistido em `app_settings` (`place.config`), `placeId` estável (sem segredos).
+  - [x] Tokens hasheados (`sha256`), `timingSafeEqual`, pairing code de 10 min/uso único, rotação e revogação.
+  - [x] QR Code JSON gerado offline (SVG via `qrcode`).
+  - [x] Canais IPC `PLACE_*` + `EVENTS_PLACE_SERVER_STATUS` (Seção 3.3.1) expostos em `src/shared/ipc.ts` e `preload/index.ts`.
   - **Aceite:** teste de pareamento feliz + código expirado + código reutilizado.
 
-- [ ] **`F8.2` — `placeServer.ts` (REST + SSE) + testes**
-  - [ ] Porta `4646`, bind configurável, sem tocar na `4545`.
-  - [ ] Todos os **16 endpoints** da Seção 3.4 (incluindo `GET /api/v1/incidents`, `GET /api/v1/subscribers`, `GET /api/v1/history/days` e `GET /api/v1/history/days/:date`), com `ApiError` padronizado e `requestId`.
-  - [ ] SSE via `fetch` streaming documentado; **nenhum** token aceito em query string (rejeitar `?token=` com `400 invalid_payload`).
-  - [ ] Rate limit por IP/token e CORS restrito (`http://localhost`, `https://localhost`, `capacitor://localhost`, `https://<host-pwa>`).
+- [x] **`F8.2` — `placeServer.ts` (REST + SSE) + testes**
+  - [x] Porta `4646`, bind configurável, sem tocar na `4545`.
+  - [x] Todos os **16 endpoints** da Seção 3.4 (incluindo `GET /api/v1/incidents`, `GET /api/v1/subscribers`, `GET /api/v1/history/days` e `GET /api/v1/history/days/:date`), com `ApiError` padronizado e `requestId`.
+  - [x] SSE via `fetch` streaming documentado; **nenhum** token aceito em query string (rejeitar `?token=` com `400 invalid_payload`).
+  - [x] Rate limit por IP/token e CORS restrito (`http://localhost`, `https://localhost`, `capacitor://localhost`, `https://<host-pwa>`).
   - **Aceite:** testes Vitest com `fetch` nativo do Node em porta `0` (padrão de `obsServer.test.ts`, sem `supertest`) em todos os endpoints + 4 clientes SSE simultâneos.
 
-- [ ] **`F8.3` — `PlaceServerModal` + status na sidebar**
-  - [ ] Modal com toggle, porta, IPs Tailscale/LAN autodetectados, QR SVG, devices e revogação.
-  - [ ] Sidebar com card dinâmico (`Wifi`/`WifiOff`/`ServerCrash`) via `EVENTS_PLACE_SERVER_STATUS`.
+- [x] **`F8.3` — `PlaceServerModal` + status na sidebar**
+  - [x] Modal com toggle, porta, IPs Tailscale/LAN autodetectados, QR SVG, devices e revogação.
+  - [x] Sidebar com card dinâmico (`Wifi`/`WifiOff`/`ServerCrash`) via `EVENTS_PLACE_SERVER_STATUS`.
   - **Aceite:** iniciar/parar servidor reflete na sidebar em < 1 s; QR escaneável por celular.
 
-- [ ] **`F8.4` — Auditoria de segurança/concorrência**
-  - [ ] Revisão de: auth, rate limit, CORS, vazamento de token, path traversal, DoS por SSE.
-  - [ ] Teste de concorrência: 2 check-ins simultâneos na mesma reserva → apenas 1 vence.
-  - [ ] `typecheck` + `test` + `build` verdes.
+- [x] **`F8.4` — Auditoria de segurança/concorrência**
+  - [x] Revisão de: auth, rate limit, CORS, vazamento de token, path traversal, DoS por SSE.
+  - [x] Teste de concorrência: 2 check-ins simultâneos na mesma reserva → apenas 1 vence.
+  - [x] `typecheck` + `test` + `build` verdes.
   - **Aceite:** relatório de auditoria sem itens críticos abertos.
 
 ### Fase 9 — App do Gestor (`build-mobile`)
@@ -2228,14 +2228,29 @@ Lanes **A**, **A2** e **B** **não** podem rodar em paralelo quando tocarem arqu
 - **Pendências / Riscos:** nenhum. `package.json` permanece em `0.1.0` até `F10.1`.
 - **Próximo passo:** iniciar **`[F8.1]` — `placeConfig.ts` + tokens/pareamento QR (micro-servidor REST + SSE + pareamento QR em `Build-place`)**.
 
+#### `#015` — Conclusão da Fase 8 (`F8.1`–`F8.4`) via subagentes OpenCode free
+
+- **Data:** 2026-12-23
+- **Autor:** Orquestrador + subagentes OpenCode free (Lane `F8.4-docs` — atualização documental)
+- **Escopo:** micro-servidor Multi-Place em `Build-place` (`placeAuth.ts`, `placeServer.ts`, wiring IPC/Electron, `PlaceServerModal.tsx` e sidebar dinâmica), `DOCUMENTACAO_ATUALIZACAO_V2.md` e `PASSO_A_PASSO_ATUALIZACAO_V2.md`.
+- **Objetivo:** concluir e registrar a Fase 8 completa (`F8.1`–`F8.4`) — micro-servidor seguro REST + SSE + pareamento QR da `Build-place` — com revisão independente `F8.4` aprovada.
+- **Feito:**
+  - **`F8.1` (`placeAuth.ts`):** autenticação e pareamento com tabela `place_devices`, tokens persistidos apenas como hash SHA-256 comparados com `timingSafeEqual`, pareamento por código de uso único e rate-limit.
+  - **`F8.2` (`placeServer.ts`):** servidor HTTP REST `/api/v1/*` + SSE na porta padrão `4646` (distinta da `4545` do OBS), com desconexão imediata das conexões SSE em revogação de dispositivo.
+  - **`F8.3` (wiring IPC/Electron + UI):** canais `PLACE_*` e evento `EVENTS_PLACE_SERVER_STATUS`, `PlaceServerModal.tsx` e sidebar dinâmica refletindo o estado real do servidor.
+  - **`F8.4` (revisão independente):** revisão independente de segurança/concorrência aprovada, sem achados de severidade ALTA abertos.
+- **Verificação:** `npm.cmd run typecheck` (exit `0`), `npm.cmd test` (`166/166` testes verdes), `npm.cmd run build` (exit `0`) e revisão independente `F8.4` aprovada (`0` ALTA).
+- **Pendências / Riscos:** nenhum. `package.json` permanece em `0.1.0` até `F10.1`.
+- **Próximo passo:** iniciar **`[F9.1]` — scaffold do app mobile (`build-mobile/`) com Vite + React + Tailwind + Capacitor**.
+
 ---
 
 ### 9.4. Handoff resumido
 
 | Item | Estado |
 | :--- | :--- |
-| Documento mestre v0.2.0 | ✅ atualizado (`DOCUMENTACAO_ATUALIZACAO_V2.md`, revisão `#014`) |
+| Documento mestre v0.2.0 | ✅ atualizado (`DOCUMENTACAO_ATUALIZACAO_V2.md`, revisão `#015`) |
 | Seções 1–9 | ✅ completas |
-| IDs de checklist | ✅ 13/25 concluídos (`F6.1`–`F7.9`); 12 pendentes (`F8.1`–`F10.3`) |
-| Código alterado | ✅ Fase 7 concluída (`F7.1`–`F7.9`) com revisão independente `F7.9` aprovada (`147/147` testes verdes, `typecheck` e `build` exit `0`) |
-| Próxima fase | `[F8.1]` — micro-servidor REST + SSE + pareamento QR em `Build-place` |
+| IDs de checklist | ✅ 17/25 concluídos (`F6.1`–`F8.4`); 8 pendentes (`F9.1`–`F10.3`) |
+| Código alterado | ✅ Fase 8 concluída (`F8.1`–`F8.4`) com revisão independente `F8.4` aprovada (`166/166` testes verdes, `typecheck` e `build` exit `0`) |
+| Próxima fase | `[F9.1]` — scaffold do app mobile (`build-mobile/`) com Vite + React + Tailwind + Capacitor |

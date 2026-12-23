@@ -14,6 +14,8 @@ import { HudStore } from './hudStore'
 import { HudWindowManager } from './hudWindow'
 import { ObsHudServer } from './obsServer'
 import { TeamLogoStore } from './teamLogos'
+import { PlaceAuthService } from './placeAuth'
+import { PlaceServer } from './placeServer'
 import { IPC_CHANNELS } from '../shared/ipc'
 import type { AlertQueueItem, SessionsTickPayload, SubscriberWithTodayUsage } from '../shared/types'
 import type { Booking, BookingAlertItem } from '../shared/place'
@@ -25,6 +27,7 @@ let domainService: PlaceDomainService | null = null
 let hudStore: HudStore | null = null
 let hudWindowManager: HudWindowManager | null = null
 let obsServer: ObsHudServer | null = null
+let placeServer: PlaceServer | null = null
 const alertWindowManager = new AlertWindowManager()
 let dbClosed = false
 
@@ -122,6 +125,15 @@ function shutdown(): void {
   }
   obsServer = null
 
+  try {
+    void placeServer?.stop().catch((error) => {
+      console.error('[main] Falha ao parar o servidor Place:', error)
+    })
+  } catch (error) {
+    console.error('[main] Falha ao parar o servidor Place:', error)
+  }
+  placeServer = null
+
   closeDatabase()
 }
 
@@ -173,6 +185,9 @@ function createMainWindow(): BrowserWindow {
     }
     if (obsServer) {
       sendToMain(IPC_CHANNELS.EVENTS_OBS_STATUS, obsServer.getStatus())
+    }
+    if (placeServer) {
+      sendToMain(IPC_CHANNELS.EVENTS_PLACE_SERVER_STATUS, placeServer.getStatus())
     }
   })
 
@@ -310,6 +325,26 @@ if (gotSingleInstanceLock) {
       })
       domainService = domain
 
+      // Servidor Multi-Place (F8.3): auth/pareamento + HTTP/SSE opcional.
+      const placeAuth = new PlaceAuthService({ db, appVersion: app.getVersion() })
+      const place = new PlaceServer({ domain, auth: placeAuth, dailyHistory })
+      placeServer = place
+
+      // Modo 'server' sobe no boot; falha de porta vira status.error sem
+      // derrubar o app (a UI mostra o motivo e permite tentar de novo).
+      const initialPlaceConfig = placeAuth.getConfig()
+      if (initialPlaceConfig.mode === 'server') {
+        void place
+          .start(initialPlaceConfig.port)
+          .then((status) => {
+            // sendToMain já ignora janela ausente ou ainda carregando.
+            sendToMain(IPC_CHANNELS.EVENTS_PLACE_SERVER_STATUS, status)
+          })
+          .catch((error: unknown) => {
+            console.error('[main] Falha ao iniciar o servidor Place:', error)
+          })
+      }
+
       registerIpcHandlers({
         domainService: domain,
         hudStore,
@@ -317,6 +352,8 @@ if (gotSingleInstanceLock) {
         teamLogoStore,
         obsServer,
         dailyHistory,
+        placeAuth,
+        placeServer: place,
         getMainWindow: () => mainWindow
       })
       createMainWindow()
@@ -342,7 +379,26 @@ if (gotSingleInstanceLock) {
     })
 }
 
-app.on('before-quit', () => {
+// Para o servidor Place com shutdown gracioso antes de fechar o banco.
+let placeShutdownInProgress = false
+
+app.on('before-quit', (event) => {
+  if (placeServer && !placeShutdownInProgress) {
+    event.preventDefault()
+    placeShutdownInProgress = true
+    const serverToStop = placeServer
+    placeServer = null
+    void serverToStop
+      .stop()
+      .catch((error: unknown) => {
+        console.error('[main] Falha ao parar o servidor Place:', error)
+      })
+      .finally(() => {
+        shutdown()
+        app.quit()
+      })
+    return
+  }
   shutdown()
 })
 

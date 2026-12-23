@@ -29,13 +29,17 @@ import type {
   AvailabilityQuery,
   CheckInBookingInput,
   CreateBookingInput,
-  ListBookingsFilter
+  ListBookingsFilter,
+  PlaceConfig,
+  PlaceServerStatus
 } from '../shared/place'
 import type { PlaceDomainService } from './domainService'
 import type { DailyHistoryManager } from './dailyHistory'
 import type { HudStore } from './hudStore'
 import type { HudWindowManager } from './hudWindow'
 import type { ObsHudServer } from './obsServer'
+import type { PlaceAuthService } from './placeAuth'
+import type { PlaceServer } from './placeServer'
 import type { TeamLogoStore } from './teamLogos'
 
 // ---------------------------------------------------------------------------
@@ -49,6 +53,8 @@ export interface IpcHandlerDeps {
   teamLogoStore: TeamLogoStore
   obsServer: ObsHudServer
   dailyHistory: DailyHistoryManager
+  placeAuth: PlaceAuthService
+  placeServer: PlaceServer
   getMainWindow: () => BrowserWindow | null
 }
 
@@ -336,4 +342,75 @@ export function registerIpcHandlers(deps: IpcHandlerDeps): void {
   })
 
   ipcMain.handle(IPC_CHANNELS.OBS_STOP, () => deps.obsServer.stop())
+
+  // Servidor Multi-Place -------------------------------------------------------
+  const emitPlaceServerStatus = (status: PlaceServerStatus): void => {
+    const win = deps.getMainWindow()
+    if (!win || win.isDestroyed() || win.webContents.isLoading()) return
+    win.webContents.send(IPC_CHANNELS.EVENTS_PLACE_SERVER_STATUS, status)
+  }
+
+  ipcMain.handle(IPC_CHANNELS.PLACE_GET_CONFIG, () => deps.placeAuth.getConfig())
+
+  ipcMain.handle(
+    IPC_CHANNELS.PLACE_UPDATE_CONFIG,
+    async (_event: IpcMainInvokeEvent, patch: Partial<PlaceConfig>): Promise<PlaceConfig> => {
+      if (typeof patch !== 'object' || patch === null || Array.isArray(patch)) {
+        throw new Error('Patch de configuração inválido.')
+      }
+
+      const previousStatus = deps.placeServer.getStatus()
+      const nextConfig = deps.placeAuth.updateConfig(patch)
+
+      let status: PlaceServerStatus
+      if (previousStatus.running && nextConfig.mode === 'standalone') {
+        // Modo standalone não expõe HTTP: derruba o servidor em execução.
+        await deps.placeServer.stop()
+        status = deps.placeServer.getStatus()
+      } else if (previousStatus.running && nextConfig.port !== previousStatus.port) {
+        // Porta alterada com servidor ativo: reinicia para aplicar de imediato.
+        await deps.placeServer.stop()
+        status = await deps.placeServer.start(nextConfig.port)
+      } else {
+        status = deps.placeServer.getStatus()
+      }
+
+      emitPlaceServerStatus(status)
+      return nextConfig
+    }
+  )
+
+  ipcMain.handle(IPC_CHANNELS.PLACE_SERVER_STATUS, () => deps.placeServer.getStatus())
+
+  ipcMain.handle(IPC_CHANNELS.PLACE_SERVER_START, async (): Promise<PlaceServerStatus> => {
+    // Modo desejado persiste mesmo se a porta falhar: a UI mostra o erro e
+    // permite tentar de novo sem perder a escolha do usuário.
+    deps.placeAuth.updateConfig({ mode: 'server' })
+    const status = await deps.placeServer.start()
+    emitPlaceServerStatus(status)
+    return status
+  })
+
+  ipcMain.handle(IPC_CHANNELS.PLACE_SERVER_STOP, async (): Promise<PlaceServerStatus> => {
+    await deps.placeServer.stop()
+    deps.placeAuth.updateConfig({ mode: 'standalone' })
+    const status = deps.placeServer.getStatus()
+    emitPlaceServerStatus(status)
+    return status
+  })
+
+  ipcMain.handle(IPC_CHANNELS.PLACE_CREATE_PAIRING, () => deps.placeAuth.createPairingSession())
+
+  ipcMain.handle(IPC_CHANNELS.PLACE_LIST_DEVICES, () => deps.placeAuth.listDevices())
+
+  ipcMain.handle(
+    IPC_CHANNELS.PLACE_REVOKE_DEVICE,
+    (_event: IpcMainInvokeEvent, id: string): boolean => {
+      if (typeof id !== 'string' || id.trim() === '') return false
+      const revoked = deps.placeAuth.revokeDevice(id)
+      // Derruba na hora os streams SSE abertos pelo dispositivo revogado.
+      if (revoked) deps.placeServer.disconnectDevice(id)
+      return revoked
+    }
+  )
 }

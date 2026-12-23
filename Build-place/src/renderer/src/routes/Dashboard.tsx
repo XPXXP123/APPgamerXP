@@ -10,6 +10,7 @@ import {
   MonitorPlay,
   ShieldCheck,
   TriangleAlert,
+  Wifi,
   WifiOff,
   type LucideIcon
 } from 'lucide-react'
@@ -23,7 +24,7 @@ import type {
   Station,
   SubscriberWithTodayUsage
 } from '@shared/types'
-import type { BookingAlertItem } from '@shared/place'
+import type { BookingAlertItem, PlaceServerStatus } from '@shared/place'
 import { cn } from '../lib/cn'
 import TimeTab from '../components/time/TimeTab'
 import BookingsTab from '../components/bookings/BookingsTab'
@@ -31,6 +32,7 @@ import SubscribersTab from '../components/subscribers/SubscribersTab'
 import CorujaoTab from '../components/hud/CorujaoTab'
 import StationsTab from '../components/stations/StationsTab'
 import HistoryTab from '../components/history/HistoryTab'
+import PlaceServerModal from '../components/place/PlaceServerModal'
 
 const TABS: ReadonlyArray<{
   id: DashboardTab
@@ -244,6 +246,8 @@ function StatusBarItem({
 
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<DashboardTab>('time')
+  const [placeStatus, setPlaceStatus] = useState<PlaceServerStatus | null>(null)
+  const [placeModalOpen, setPlaceModalOpen] = useState(false)
   const {
     health,
     sessions,
@@ -258,6 +262,30 @@ export default function Dashboard() {
     loading,
     reload
   } = useDashboardData()
+
+  // Status do servidor Multi-Place: leitura inicial + push do main (sem polling).
+  useEffect(() => {
+    if (!window.gamerxp) return
+    const api = window.gamerxp
+    let cancelled = false
+
+    api
+      .getPlaceServerStatus()
+      .then((status) => {
+        if (!cancelled) setPlaceStatus(status)
+      })
+      .catch(() => {
+        // Card permanece no estado "parado" se o status não puder ser lido.
+      })
+
+    const unsubscribe = api.onPlaceServerStatus((status) => setPlaceStatus(status))
+    return () => {
+      cancelled = true
+      unsubscribe()
+    }
+  }, [])
+
+  const placeRunning = placeStatus?.running ?? false
   const activeMeta = TABS.find((tab) => tab.id === activeTab) ?? TABS[0]
   const subscribersPlayingNow = subscribers.filter((item) => item.isEnabledNow).length
   const subscribersActive = subscribers.filter(
@@ -337,13 +365,41 @@ export default function Dashboard() {
         </nav>
 
         <div className="shrink-0 border-t border-slate-800 p-4">
-          <div className="flex items-center gap-2 rounded-lg border border-slate-700/70 bg-slate-800/40 px-3 py-2">
-            <WifiOff size={14} className="shrink-0 text-slate-400" />
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-slate-300">Servidor parado</p>
-              <p className="text-[10px] text-slate-500">Aguardando pareamento</p>
+          <button
+            type="button"
+            onClick={() => setPlaceModalOpen(true)}
+            title="Configurar servidor Multi-Place e pareamento de dispositivos"
+            className={cn(
+              'flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left transition',
+              placeRunning
+                ? 'border-emerald-500/40 bg-emerald-500/10 hover:border-emerald-400/60'
+                : 'border-slate-700/70 bg-slate-800/40 hover:border-slate-600'
+            )}
+          >
+            {placeRunning ? (
+              <Wifi size={14} className="shrink-0 text-emerald-400" />
+            ) : (
+              <WifiOff size={14} className="shrink-0 text-slate-400" />
+            )}
+            <div className="min-w-0 flex-1">
+              <p
+                className={cn(
+                  'truncate text-[11px] font-semibold',
+                  placeRunning ? 'text-emerald-300' : 'text-slate-300'
+                )}
+              >
+                {placeRunning ? `Servidor ativo · :${placeStatus?.port}` : 'Servidor parado'}
+              </p>
+              <p className="truncate text-[10px] text-slate-500">
+                {placeRunning
+                  ? `${placeStatus?.clientsCount ?? 0} cliente(s) SSE conectado(s)`
+                  : 'Clique para configurar'}
+              </p>
             </div>
-          </div>
+            {placeRunning && (
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+            )}
+          </button>
         </div>
       </aside>
 
@@ -436,6 +492,8 @@ export default function Dashboard() {
           </div>
         </footer>
       </div>
+
+      {placeModalOpen && <PlaceServerModal onClose={() => setPlaceModalOpen(false)} />}
     </div>
   )
 }
