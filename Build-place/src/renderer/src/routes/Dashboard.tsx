@@ -237,9 +237,9 @@ function StatusBarItem({
 }) {
   return (
     <div className="flex min-w-0 items-center gap-1.5" title={hint}>
-      <Icon size={13} className="shrink-0 text-slate-500" />
-      <span className="shrink-0 text-slate-500">{label}</span>
-      <span className={cn('truncate font-medium', valueClassName ?? 'text-slate-300')}>{value}</span>
+      <Icon size={13} className="shrink-0 text-ink-500" />
+      <span className="shrink-0 text-ink-500">{label}</span>
+      <span className={cn('truncate font-medium', valueClassName ?? 'text-ink-300')}>{value}</span>
     </div>
   )
 }
@@ -295,15 +295,15 @@ export default function Dashboard() {
   ).length
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
-      <aside className="flex w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-900/60">
-        <div className="flex h-20 shrink-0 items-center gap-3 border-b border-slate-800 px-5">
-          <img src="./assets/brand/gamerxp-logo.png" alt="GamerXP" className="h-9 w-9 shrink-0 rounded-lg object-contain ring-1 ring-slate-700/80" />
+    <div className="flex h-screen w-screen overflow-hidden bg-ink-950 text-ink-100">
+      <aside className="flex w-64 shrink-0 flex-col border-r border-ink-800 bg-ink-900/60">
+        <div className="flex h-20 shrink-0 items-center gap-3 border-b border-ink-800 px-5">
+          <img src="./assets/brand/gamerxp-logo.png" alt="GamerXP" className="h-9 w-9 shrink-0 rounded-lg object-contain ring-1 ring-ink-700/80" />
           <div className="min-w-0">
             <p className="text-base font-bold tracking-tight">
-              Gamer<span className="text-emerald-400">XP</span>
+              Gamer<span className="text-brand-400">XP</span>
             </p>
-            <p className="truncate text-[10px] uppercase tracking-widest text-slate-500">E-SPORTS ARENA</p>
+            <p className="truncate text-[10px] uppercase tracking-widest text-ink-500">E-SPORTS ARENA</p>
           </div>
         </div>
 
@@ -320,11 +320,11 @@ export default function Dashboard() {
                 className={cn(
                   'group flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition',
                   active
-                    ? 'bg-emerald-500/10 text-emerald-300 ring-1 ring-inset ring-emerald-500/20'
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100'
+                    ? 'bg-brand-500/10 text-brand-300 ring-1 ring-inset ring-brand-500/20'
+                    : 'text-ink-400 hover:bg-ink-800/60 hover:text-ink-100'
                 )}
               >
-                <Icon size={17} className={active ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300'} />
+                <Icon size={17} className={active ? 'text-brand-400' : 'text-ink-500 group-hover:text-ink-300'} />
                 <span className="flex-1 truncate">{tab.label}</span>
                 {tab.id === 'time' && alerts.length > 0 && (
                   <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white">
@@ -334,7 +334,7 @@ export default function Dashboard() {
                 {tab.id === 'bookings' && bookingAlerts.length > 0 && (
                   <span
                     title="Reservas aguardando decisão"
-                    className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-slate-950"
+                    className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-ink-950"
                   >
                     {bookingAlerts.length}
                   </span>
@@ -350,21 +350,21 @@ export default function Dashboard() {
                       className={cn(
                         'inline-flex h-5 min-w-5 shrink-0 items-center gap-1 rounded-full border px-1.5 text-[10px] font-semibold tabular-nums',
                         subscribersPlayingNow > 0
-                          ? 'border-violet-400/40 bg-violet-500/20 text-violet-200'
-                          : 'border-slate-700 bg-slate-800/80 text-slate-400'
+                          ? 'border-royal-400/40 bg-royal-500/20 text-royal-200'
+                          : 'border-ink-700 bg-ink-800/80 text-ink-400'
                       )}
                     >
                       {subscribersPlayingNow > 0 && <Crown size={10} />}
                       {subscribersPlayingNow > 0 ? subscribersPlayingNow : subscribersActive}
                     </span>
                   )}
-                {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />}
+                {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-400" />}
               </button>
             )
           })}
         </nav>
 
-        <div className="shrink-0 border-t border-slate-800 p-4">
+        <div className="shrink-0 border-t border-ink-800 p-4">
           <button
             type="button"
             onClick={() => setPlaceModalOpen(true)}
@@ -372,47 +372,47 @@ export default function Dashboard() {
             className={cn(
               'flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left transition',
               placeRunning
-                ? 'border-emerald-500/40 bg-emerald-500/10 hover:border-emerald-400/60'
-                : 'border-slate-700/70 bg-slate-800/40 hover:border-slate-600'
+                ? 'border-brand-500/40 bg-brand-500/10 hover:border-brand-400/60'
+                : 'border-ink-700/70 bg-ink-800/40 hover:border-ink-600'
             )}
           >
             {placeRunning ? (
-              <Wifi size={14} className="shrink-0 text-emerald-400" />
+              <Wifi size={14} className="shrink-0 text-brand-400" />
             ) : (
-              <WifiOff size={14} className="shrink-0 text-slate-400" />
+              <WifiOff size={14} className="shrink-0 text-ink-400" />
             )}
             <div className="min-w-0 flex-1">
               <p
                 className={cn(
                   'truncate text-[11px] font-semibold',
-                  placeRunning ? 'text-emerald-300' : 'text-slate-300'
+                  placeRunning ? 'text-brand-300' : 'text-ink-300'
                 )}
               >
                 {placeRunning ? `Servidor ativo · :${placeStatus?.port}` : 'Servidor parado'}
               </p>
-              <p className="truncate text-[10px] text-slate-500">
+              <p className="truncate text-[10px] text-ink-500">
                 {placeRunning
                   ? `${placeStatus?.clientsCount ?? 0} cliente(s) SSE conectado(s)`
                   : 'Clique para configurar'}
               </p>
             </div>
             {placeRunning && (
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-400" />
             )}
           </button>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-20 shrink-0 items-center justify-between gap-4 border-b border-slate-800 bg-slate-950/60 px-6">
+        <header className="flex h-20 shrink-0 items-center justify-between gap-4 border-b border-ink-800 bg-ink-950/60 px-6">
           <div className="min-w-0">
             <h1 className="truncate text-lg font-semibold tracking-tight">{activeMeta.label}</h1>
-            <p className="truncate text-xs text-slate-500">{activeMeta.caption}</p>
+            <p className="truncate text-xs text-ink-500">{activeMeta.caption}</p>
           </div>
           <button
             type="button"
             onClick={reload}
-            className="gx-badge shrink-0 transition hover:border-emerald-500/40 hover:text-emerald-300"
+            className="gx-badge shrink-0 transition hover:border-brand-500/40 hover:text-brand-300"
           >
             <Activity size={12} /> {loading ? 'Carregando dados...' : 'Atualizar dados'}
           </button>
@@ -452,7 +452,7 @@ export default function Dashboard() {
           )}
         </main>
 
-        <footer className="flex h-10 shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-t border-slate-800 bg-slate-950/80 px-6 text-[11px]">
+        <footer className="flex h-10 shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-t border-ink-800 bg-ink-950/80 px-6 text-[11px]">
           <StatusBarItem
             icon={health ? ShieldCheck : CircleAlert}
             label="SQLite local"
@@ -468,25 +468,25 @@ export default function Dashboard() {
             icon={TriangleAlert}
             label="Alertas"
             value={String(alerts.length)}
-            valueClassName={alerts.length > 0 ? 'text-rose-300 font-semibold' : 'text-slate-300'}
+            valueClassName={alerts.length > 0 ? 'text-rose-300 font-semibold' : 'text-ink-300'}
           />
           <StatusBarItem
             icon={CalendarClock}
             label="Reservas pendentes"
             value={String(bookingAlerts.length)}
-            valueClassName={bookingAlerts.length > 0 ? 'text-amber-300 font-semibold' : 'text-slate-300'}
+            valueClassName={bookingAlerts.length > 0 ? 'text-amber-300 font-semibold' : 'text-ink-300'}
           />
           <StatusBarItem
             icon={Crown}
             label="Assinantes"
             value={`${subscribersPlayingNow}/${subscribersActive}`}
             hint="Jogando agora / ativos"
-            valueClassName={subscribersPlayingNow > 0 ? 'text-violet-300 font-semibold' : 'text-slate-300'}
+            valueClassName={subscribersPlayingNow > 0 ? 'text-royal-300 font-semibold' : 'text-ink-300'}
           />
           <StatusBarItem icon={Monitor} label="Estações" value={String(stations.length)} />
           <StatusBarItem icon={MonitorPlay} label="Monitores" value={String(displays.length)} />
-          <div className="ml-auto flex items-center gap-3 text-slate-500">
-            <WifiOff size={12} className="text-slate-500" />
+          <div className="ml-auto flex items-center gap-3 text-ink-500">
+            <WifiOff size={12} className="text-ink-500" />
             <span>App v{health?.appVersion ?? '—'}</span>
             <span>Electron v{health?.electronVersion ?? '—'}</span>
           </div>

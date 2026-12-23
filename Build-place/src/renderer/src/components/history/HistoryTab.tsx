@@ -41,7 +41,7 @@ type SubTab = 'incidents' | 'sessions' | 'daily'
 const ACTION_META: Record<IncidentAction, { label: string; className: string }> = {
   reset_initial_time: {
     label: 'Repor tempo inicial',
-    className: 'border-sky-500/30 bg-sky-500/10 text-sky-300'
+    className: 'border-tide-500/30 bg-tide-500/10 text-tide-300'
   },
   pause: {
     label: 'Pausa',
@@ -49,15 +49,15 @@ const ACTION_META: Record<IncidentAction, { label: string; className: string }> 
   },
   resume: {
     label: 'Retomada',
-    className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+    className: 'border-brand-500/30 bg-brand-500/10 text-brand-300'
   },
   station_swap: {
     label: 'Troca de estação',
-    className: 'border-violet-500/30 bg-violet-500/10 text-violet-300'
+    className: 'border-royal-500/30 bg-royal-500/10 text-royal-300'
   },
   bonus_time: {
     label: 'Bônus',
-    className: 'border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-300'
+    className: 'border-royal-500/30 bg-royal-500/10 text-royal-300'
   }
 }
 
@@ -76,7 +76,7 @@ const DAILY_STATUS_META: Record<
 > = {
   valid: {
     label: 'Válido',
-    className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+    className: 'border-brand-500/30 bg-brand-500/10 text-brand-300',
     icon: CheckCircle2
   },
   warnings: {
@@ -92,11 +92,11 @@ const DAILY_STATUS_META: Record<
 }
 
 const RECORD_TYPE_META: Record<DailyCsvRecordType, { label: string; className: string }> = {
-  session: { label: 'Sessão', className: 'border-sky-500/30 bg-sky-500/10 text-sky-300' },
+  session: { label: 'Sessão', className: 'border-tide-500/30 bg-tide-500/10 text-tide-300' },
   incident: { label: 'Incidente', className: 'border-amber-500/30 bg-amber-500/10 text-amber-300' },
   subscriber_checkin: {
     label: 'Check-in',
-    className: 'border-violet-500/30 bg-violet-500/10 text-violet-300'
+    className: 'border-royal-500/30 bg-royal-500/10 text-royal-300'
   }
 }
 
@@ -149,11 +149,11 @@ function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-500">
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-ink-800 bg-ink-900 text-ink-500">
         <Icon size={22} />
       </div>
-      <p className="text-sm font-medium text-slate-300">{title}</p>
-      <p className="max-w-sm text-xs leading-relaxed text-slate-500">{message}</p>
+      <p className="text-sm font-medium text-ink-300">{title}</p>
+      <p className="max-w-sm text-xs leading-relaxed text-ink-500">{message}</p>
     </div>
   )
 }
@@ -168,10 +168,10 @@ function SectionHeader({
   badge: string
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-4">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-800 px-5 py-4">
       <div>
         <h2 className="text-sm font-semibold">{title}</h2>
-        <p className="text-xs text-slate-500">{subtitle}</p>
+        <p className="text-xs text-ink-500">{subtitle}</p>
       </div>
       <span className="gx-badge">{badge}</span>
     </div>
@@ -195,9 +195,9 @@ function DailyStatusBadge({ status }: { status: DailyCsvFileStatus }) {
 
 function DailyKpi({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-2">
-      <p className="text-[10px] uppercase tracking-wider text-slate-500">{label}</p>
-      <p className="text-sm font-semibold text-slate-100">{value}</p>
+    <div className="rounded-lg border border-ink-800 bg-ink-900/40 px-3 py-2">
+      <p className="text-[10px] uppercase tracking-wider text-ink-500">{label}</p>
+      <p className="text-sm font-semibold text-ink-100">{value}</p>
     </div>
   )
 }
@@ -340,8 +340,8 @@ function DailyHistorySection() {
         disabled={disabled || busy !== null}
         className={cn(
           'inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition',
-          'border-slate-700 bg-slate-900/60 text-slate-300 hover:border-emerald-500/40 hover:text-emerald-300',
-          'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-slate-700 disabled:hover:text-slate-300'
+          'border-ink-700 bg-ink-900/60 text-ink-300 hover:border-brand-500/40 hover:text-brand-300',
+          'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-ink-700 disabled:hover:text-ink-300'
         )}
       >
         <Icon size={14} className={isBusy ? 'animate-spin' : undefined} />
@@ -378,7 +378,7 @@ function DailyHistorySection() {
           </div>
         )}
         {notice && (
-          <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-200">
+          <div className="flex items-start gap-2 rounded-lg border border-brand-500/30 bg-brand-500/5 px-3 py-2 text-xs text-brand-200">
             <CheckCircle2 size={14} className="mt-0.5 shrink-0" />
             <span className="flex-1">{notice}</span>
           </div>
@@ -403,17 +403,17 @@ function DailyHistorySection() {
                       className={cn(
                         'w-full rounded-lg border px-3 py-2.5 text-left transition',
                         active
-                          ? 'border-emerald-500/40 bg-emerald-500/5'
-                          : 'border-slate-800 bg-slate-900/40 hover:border-slate-700'
+                          ? 'border-brand-500/40 bg-brand-500/5'
+                          : 'border-ink-800 bg-ink-900/40 hover:border-ink-700'
                       )}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-sm font-medium text-slate-100">
+                        <span className="font-mono text-sm font-medium text-ink-100">
                           {file.dateKey}
                         </span>
                         <DailyStatusBadge status={file.status} />
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-500">
                         <span>{file.rowCount} linhas</span>
                         <span>{file.totals.sessionsCount} sessões</span>
                         <span>{file.totals.incidentsCount} incidentes</span>
@@ -427,7 +427,7 @@ function DailyHistorySection() {
 
             <div className="min-w-0 space-y-3">
               {loadingDetail ? (
-                <p className="py-12 text-center text-xs text-slate-500">Carregando arquivo...</p>
+                <p className="py-12 text-center text-xs text-ink-500">Carregando arquivo...</p>
               ) : !detail ? (
                 <EmptyState
                   icon={FileSpreadsheet}
@@ -436,12 +436,12 @@ function DailyHistorySection() {
                 />
               ) : (
                 <>
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/40 px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ink-800 bg-ink-900/40 px-4 py-3">
                     <div>
-                      <p className="font-mono text-sm font-semibold text-slate-100">
+                      <p className="font-mono text-sm font-semibold text-ink-100">
                         {detail.summary.fileName}
                       </p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-ink-500">
                         {detail.summary.rowCount} linhas · {detail.summary.validRowCount} válidas ·{' '}
                         {formatBytes(detail.summary.sizeBytes)} · atualizado{' '}
                         {detail.summary.updatedAt > 0
@@ -504,10 +504,10 @@ function DailyHistorySection() {
                       message="O arquivo não possui registros legíveis ou todas as linhas foram descartadas."
                     />
                   ) : (
-                    <div className="overflow-x-auto rounded-lg border border-slate-800">
+                    <div className="overflow-x-auto rounded-lg border border-ink-800">
                       <table className="w-full min-w-[48rem] border-collapse text-left text-sm">
                         <thead>
-                          <tr className="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-500">
+                          <tr className="border-b border-ink-800 text-[11px] uppercase tracking-wider text-ink-500">
                             <th className="px-3 py-2 font-semibold">Linha</th>
                             <th className="px-3 py-2 font-semibold">Tipo</th>
                             <th className="px-3 py-2 font-semibold">Início</th>
@@ -524,9 +524,9 @@ function DailyHistorySection() {
                             return (
                               <tr
                                 key={rowKey}
-                                className="border-b border-slate-800/60 transition hover:bg-slate-800/30"
+                                className="border-b border-ink-800/60 transition hover:bg-ink-800/30"
                               >
-                                <td className="px-3 py-2 align-top text-xs tabular-nums text-slate-500">
+                                <td className="px-3 py-2 align-top text-xs tabular-nums text-ink-500">
                                   {row.lineNumber}
                                 </td>
                                 <td className="px-3 py-2 align-top">
@@ -539,19 +539,19 @@ function DailyHistorySection() {
                                     {typeMeta.label}
                                   </span>
                                 </td>
-                                <td className="whitespace-nowrap px-3 py-2 align-top text-xs text-slate-400">
+                                <td className="whitespace-nowrap px-3 py-2 align-top text-xs text-ink-400">
                                   {row.startedAt || '—'}
                                 </td>
-                                <td className="max-w-[10rem] truncate px-3 py-2 align-top text-xs text-slate-200">
+                                <td className="max-w-[10rem] truncate px-3 py-2 align-top text-xs text-ink-200">
                                   {row.customerName || '—'}
                                 </td>
-                                <td className="max-w-[8rem] truncate px-3 py-2 align-top text-xs text-slate-300">
+                                <td className="max-w-[8rem] truncate px-3 py-2 align-top text-xs text-ink-300">
                                   {row.stationName || '—'}
                                 </td>
-                                <td className="whitespace-nowrap px-3 py-2 align-top text-xs tabular-nums text-slate-300">
+                                <td className="whitespace-nowrap px-3 py-2 align-top text-xs tabular-nums text-ink-300">
                                   {row.durationFormatted || '—'}
                                 </td>
-                                <td className="max-w-[14rem] px-3 py-2 align-top text-xs text-slate-400">
+                                <td className="max-w-[14rem] px-3 py-2 align-top text-xs text-ink-400">
                                   {[row.status, row.incidentAction, row.reason, row.notes]
                                     .filter((value) => Boolean(value))
                                     .join(' · ') || '—'}
@@ -641,8 +641,8 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
         className={cn(
           'inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition',
           active
-            ? 'border-emerald-400 text-emerald-300'
-            : 'border-transparent text-slate-400 hover:text-slate-200'
+            ? 'border-brand-400 text-brand-300'
+            : 'border-transparent text-ink-400 hover:text-ink-200'
         )}
       >
         <Icon size={16} /> {label}
@@ -650,7 +650,7 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
           <span
             className={cn(
               'rounded-full px-2 py-0.5 text-[11px] tabular-nums',
-              active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-400'
+              active ? 'bg-brand-500/15 text-brand-300' : 'bg-ink-800 text-ink-400'
             )}
           >
             {count}
@@ -663,7 +663,7 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
   return (
     <section className="space-y-5">
       <div className="gx-panel">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-800 px-5 py-3">
           <div className="flex flex-wrap items-center gap-2">
             {tabButton('incidents', 'Incidentes', ClipboardList, incidents.length)}
             {tabButton('sessions', 'Sessões (SQLite)', Database, finishedSessions.length)}
@@ -686,12 +686,12 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
             <div className="space-y-4 p-5">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <label className="relative w-full max-w-sm">
-                  <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                  <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-500" />
                   <input
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     placeholder="Buscar motivo, cliente ou estação..."
-                    className="w-full rounded-md border border-slate-700 bg-slate-950/60 py-2 pl-9 pr-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-500/50"
+                    className="w-full rounded-md border border-ink-700 bg-ink-950/60 py-2 pl-9 pr-3 text-sm text-ink-100 outline-none transition placeholder:text-ink-500 focus:border-brand-500/50"
                   />
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -703,8 +703,8 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
                       className={cn(
                         'rounded-md border px-2.5 py-1.5 text-xs font-medium transition',
                         actionFilter === key
-                          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                          : 'border-slate-800 bg-slate-900/40 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                          ? 'border-brand-500/30 bg-brand-500/10 text-brand-300'
+                          : 'border-ink-800 bg-ink-900/40 text-ink-400 hover:border-ink-700 hover:text-ink-200'
                       )}
                     >
                       {label}
@@ -729,7 +729,7 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[52rem] border-collapse text-left text-sm">
                     <thead>
-                      <tr className="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-500">
+                      <tr className="border-b border-ink-800 text-[11px] uppercase tracking-wider text-ink-500">
                         <th className="px-3 py-2 font-semibold">Data/Hora</th>
                         <th className="px-3 py-2 font-semibold">Ação</th>
                         <th className="px-3 py-2 font-semibold">Cliente</th>
@@ -758,9 +758,9 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
                         return (
                           <tr
                             key={incident.id}
-                            className="border-b border-slate-800/60 transition hover:bg-slate-800/30"
+                            className="border-b border-ink-800/60 transition hover:bg-ink-800/30"
                           >
-                            <td className="whitespace-nowrap px-3 py-3 align-top text-xs text-slate-400">
+                            <td className="whitespace-nowrap px-3 py-3 align-top text-xs text-ink-400">
                               {formatDateTime(incident.createdAt)}
                             </td>
                             <td className="px-3 py-3 align-top">
@@ -770,26 +770,26 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
                                 {meta.label}
                               </span>
                             </td>
-                            <td className="px-3 py-3 align-top text-xs font-medium text-slate-200">{customer}</td>
-                            <td className="max-w-xs px-3 py-3 align-top text-xs leading-relaxed text-slate-300">
+                            <td className="px-3 py-3 align-top text-xs font-medium text-ink-200">{customer}</td>
+                            <td className="max-w-xs px-3 py-3 align-top text-xs leading-relaxed text-ink-300">
                               {incident.reason || '—'}
                             </td>
-                            <td className="whitespace-nowrap px-3 py-3 align-top text-xs text-slate-300">
+                            <td className="whitespace-nowrap px-3 py-3 align-top text-xs text-ink-300">
                               {showSwap ? (
                                 <span className="inline-flex items-center gap-1.5">
-                                  <span className="text-slate-400">{previous ?? '—'}</span>
-                                  <ArrowRight size={13} className="text-slate-500" />
-                                  <span className="text-slate-100">{next ?? '—'}</span>
+                                  <span className="text-ink-400">{previous ?? '—'}</span>
+                                  <ArrowRight size={13} className="text-ink-500" />
+                                  <span className="text-ink-100">{next ?? '—'}</span>
                                 </span>
                               ) : (
-                                <span className="text-slate-600">—</span>
+                                <span className="text-ink-500">—</span>
                               )}
                             </td>
                             <td className="whitespace-nowrap px-3 py-3 align-top text-xs">
                               {bonus ? (
-                                <span className="font-semibold text-fuchsia-300">{bonus}</span>
+                                <span className="font-semibold text-royal-300">{bonus}</span>
                               ) : (
-                                <span className="text-slate-600">—</span>
+                                <span className="text-ink-500">—</span>
                               )}
                             </td>
                           </tr>
@@ -810,12 +810,12 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
             />
             <div className="space-y-4 p-5">
               <label className="relative block w-full max-w-sm">
-                <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-500" />
                 <input
                   value={sessionSearch}
                   onChange={(event) => setSessionSearch(event.target.value)}
                   placeholder="Buscar cliente ou estação..."
-                  className="w-full rounded-md border border-slate-700 bg-slate-950/60 py-2 pl-9 pr-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-500/50"
+                  className="w-full rounded-md border border-ink-700 bg-ink-950/60 py-2 pl-9 pr-3 text-sm text-ink-100 outline-none transition placeholder:text-ink-500 focus:border-brand-500/50"
                 />
               </label>
 
@@ -839,45 +839,45 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
                     return (
                       <li
                         key={session.id}
-                        className="rounded-lg border border-slate-800 bg-slate-900/40 px-4 py-3 transition hover:border-slate-700"
+                        className="rounded-lg border border-ink-800 bg-ink-900/40 px-4 py-3 transition hover:border-ink-700"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-slate-100">{session.customerName}</p>
-                            <p className="truncate text-xs text-slate-500">{station?.name ?? session.stationId}</p>
+                            <p className="truncate text-sm font-medium text-ink-100">{session.customerName}</p>
+                            <p className="truncate text-xs text-ink-500">{station?.name ?? session.stationId}</p>
                           </div>
-                          <span className="gx-badge shrink-0 border-slate-700 bg-slate-800/60 text-slate-400">
+                          <span className="gx-badge shrink-0 border-ink-700 bg-ink-800/60 text-ink-400">
                             Encerrada
                           </span>
                         </div>
 
                         <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
                           <div className="flex items-start gap-2">
-                            <CalendarClock size={14} className="mt-0.5 shrink-0 text-slate-500" />
+                            <CalendarClock size={14} className="mt-0.5 shrink-0 text-ink-500" />
                             <div className="min-w-0">
-                              <p className="text-slate-500">Início original</p>
-                              <p className="text-slate-300">{formatDateTime(session.originalStartedAt)}</p>
+                              <p className="text-ink-500">Início original</p>
+                              <p className="text-ink-300">{formatDateTime(session.originalStartedAt)}</p>
                             </div>
                           </div>
                           <div className="flex items-start gap-2">
-                            <Clock size={14} className="mt-0.5 shrink-0 text-slate-500" />
+                            <Clock size={14} className="mt-0.5 shrink-0 text-ink-500" />
                             <div className="min-w-0">
-                              <p className="text-slate-500">Término</p>
-                              <p className="text-slate-300">{formatDateTime(session.expectedEndAt)}</p>
+                              <p className="text-ink-500">Término</p>
+                              <p className="text-ink-300">{formatDateTime(session.expectedEndAt)}</p>
                             </div>
                           </div>
                           <div className="flex items-start gap-2">
-                            <Timer size={14} className="mt-0.5 shrink-0 text-slate-500" />
+                            <Timer size={14} className="mt-0.5 shrink-0 text-ink-500" />
                             <div className="min-w-0">
-                              <p className="text-slate-500">Duração inicial</p>
-                              <p className="text-slate-300">{formatDuration(session.initialDurationMs)}</p>
+                              <p className="text-ink-500">Duração inicial</p>
+                              <p className="text-ink-300">{formatDuration(session.initialDurationMs)}</p>
                             </div>
                           </div>
                           <div className="flex items-start gap-2">
-                            <ClipboardList size={14} className="mt-0.5 shrink-0 text-slate-500" />
+                            <ClipboardList size={14} className="mt-0.5 shrink-0 text-ink-500" />
                             <div className="min-w-0">
-                              <p className="text-slate-500">Incidentes</p>
-                              <p className="text-slate-300">
+                              <p className="text-ink-500">Incidentes</p>
+                              <p className="text-ink-300">
                                 {incidentCount} {incidentCount === 1 ? 'registro' : 'registros'}
                               </p>
                             </div>
@@ -885,8 +885,8 @@ export default function HistoryTab({ incidents, sessions, stations }: HistoryTab
                         </div>
 
                         {session.notes && (
-                          <p className="mt-3 flex items-start gap-2 border-t border-slate-800 pt-2 text-xs leading-relaxed text-slate-400">
-                            <StickyNote size={14} className="mt-0.5 shrink-0 text-slate-500" />
+                          <p className="mt-3 flex items-start gap-2 border-t border-ink-800 pt-2 text-xs leading-relaxed text-ink-400">
+                            <StickyNote size={14} className="mt-0.5 shrink-0 text-ink-500" />
                             <span className="min-w-0 flex-1">{session.notes}</span>
                           </p>
                         )}

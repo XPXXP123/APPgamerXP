@@ -99,7 +99,7 @@ export function BookingsView({
           <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
             Agendamentos
           </h2>
-          <p className="text-xs text-slate-400">{sorted.length} reserva{sorted.length === 1 ? '' : 's'}</p>
+          <p className="text-xs text-ink-400">{sorted.length} reserva{sorted.length === 1 ? '' : 's'}</p>
         </div>
         <PrimaryButton
           onClick={() => setShowNewModal(true)}
@@ -122,11 +122,11 @@ export function BookingsView({
               className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                 active
                   ? 'border-gx-cyan/60 bg-gx-cyan/15 text-gx-cyan'
-                  : 'border-gx-line bg-gx-panel text-slate-400 hover:text-slate-200'
+                  : 'border-gx-line bg-gx-panel text-ink-400 hover:text-ink-200'
               }`}
             >
               {item.label}
-              <span className={`text-[10px] ${active ? 'text-gx-cyan' : 'text-slate-500'}`}>
+              <span className={`text-[10px] ${active ? 'text-gx-cyan' : 'text-ink-500'}`}>
                 {count}
               </span>
             </button>
@@ -164,15 +164,15 @@ export function BookingsView({
                   </Badge>
                 </div>
 
-                <p className="mt-2 flex items-center gap-1 text-[11px] text-slate-400">
+                <p className="mt-2 flex items-center gap-1 text-[11px] text-ink-400">
                   <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
                   <span className="truncate">{bookingTargetLabel(booking, stationNames)}</span>
                 </p>
                 {booking.phone ? (
-                  <p className="mt-0.5 text-[11px] text-slate-500">{booking.phone}</p>
+                  <p className="mt-0.5 text-[11px] text-ink-500">{booking.phone}</p>
                 ) : null}
                 {booking.notes ? (
-                  <p className="mt-1.5 rounded-lg bg-gx-card px-2.5 py-1.5 text-[11px] text-slate-300">
+                  <p className="mt-1.5 rounded-lg bg-gx-card px-2.5 py-1.5 text-[11px] text-ink-300">
                     {booking.notes}
                   </p>
                 ) : null}
@@ -198,7 +198,7 @@ export function BookingsView({
                       type="button"
                       disabled={busy}
                       onClick={() => void actions.noShow(booking.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-gx-line px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-amber-400/50 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-gx-line px-3 py-1.5 text-xs font-semibold text-ink-200 hover:border-amber-400/50 disabled:opacity-50"
                     >
                       <XCircle className="h-3.5 w-3.5" aria-hidden />
                       No-Show
@@ -207,7 +207,7 @@ export function BookingsView({
                       type="button"
                       disabled={busy}
                       onClick={() => void actions.cancel(booking.id)}
-                      className="rounded-lg border border-gx-line px-3 py-1.5 text-xs font-semibold text-slate-400 hover:border-rose-400/50 hover:text-rose-300 disabled:opacity-50"
+                      className="rounded-lg border border-gx-line px-3 py-1.5 text-xs font-semibold text-ink-400 hover:border-rose-400/50 hover:text-rose-300 disabled:opacity-50"
                     >
                       Cancelar
                     </button>

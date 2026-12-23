@@ -111,13 +111,13 @@ export function SubscribersView({
         <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
           Assinantes
         </h2>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-ink-400">
           {snapshot.subscribersToday.length} assinante{snapshot.subscribersToday.length === 1 ? '' : 's'} · saldo atualizado ao vivo
         </p>
       </div>
 
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500" aria-hidden />
         <input
           type="search"
           value={query}
@@ -164,7 +164,7 @@ export function SubscribersView({
                       <Crown className="h-4 w-4 shrink-0 text-gx-cyan" aria-hidden />
                       {item.subscriber.name}
                     </p>
-                    <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                    <p className="mt-0.5 truncate text-[11px] text-ink-400">
                       {item.subscriber.planName}
                       {item.subscriber.phone ? ` · ${item.subscriber.phone}` : ''}
                     </p>
@@ -189,16 +189,16 @@ export function SubscribersView({
 
                 <div className="mt-3 rounded-xl border border-gx-line bg-gx-card px-3 py-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-400">Saldo de hoje</span>
+                    <span className="text-ink-400">Saldo de hoje</span>
                     <span
-                      className={`font-semibold ${unlimited ? 'text-violet-300' : 'text-gx-cyan'}`}
+                      className={`font-semibold ${unlimited ? 'text-royal-300' : 'text-gx-cyan'}`}
                     >
                       {unlimited
                         ? 'Ilimitado'
                         : `${formatDurationMs(item.remainingMs ?? 0)} restantes`}
                     </span>
                   </div>
-                  <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500">
+                  <div className="mt-1 flex items-center justify-between text-[10px] text-ink-500">
                     <span>Usado: {formatDurationMs(used)}</span>
                     <span>
                       {item.today.enabledAt
@@ -221,7 +221,7 @@ export function SubscribersView({
                     type="button"
                     disabled={!canEnable || actions.busyKey !== null}
                     onClick={() => openEnable(item)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-gx-cyan px-3 py-1.5 text-xs font-bold text-gx-dark transition hover:bg-gx-glow disabled:cursor-not-allowed disabled:bg-gx-line disabled:text-slate-500"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-gx-cyan px-3 py-1.5 text-xs font-bold text-gx-dark transition hover:bg-gx-glow disabled:cursor-not-allowed disabled:bg-gx-line disabled:text-ink-500"
                   >
                     <Play className="h-3.5 w-3.5" aria-hidden />
                     Habilitar
@@ -232,7 +232,7 @@ export function SubscribersView({
                     Assinatura {item.subscriber.status}.
                   </p>
                 ) : !canEnable && !item.isEnabledNow ? (
-                  <p className="mt-1.5 text-right text-[10px] text-slate-500">
+                  <p className="mt-1.5 text-right text-[10px] text-ink-500">
                     Sem estação livre na categoria permitida.
                   </p>
                 ) : null}
@@ -271,13 +271,13 @@ export function SubscribersView({
                       className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs transition ${
                         stationId === station.id
                           ? 'border-gx-cyan/60 bg-gx-cyan/10 text-gx-cyan'
-                          : 'border-gx-line bg-gx-card text-slate-300'
+                          : 'border-gx-line bg-gx-card text-ink-300'
                       }`}
                     >
                       <Monitor className="h-3.5 w-3.5 shrink-0" aria-hidden />
                       <span className="min-w-0 truncate">
                         <span className="block truncate font-semibold">{station.name}</span>
-                        <span className="block text-[10px] text-slate-500">
+                        <span className="block text-[10px] text-ink-500">
                           {CATEGORY_LABELS[station.category]}
                         </span>
                       </span>
@@ -287,7 +287,7 @@ export function SubscribersView({
               )}
             </div>
 
-            <p className="text-[11px] leading-relaxed text-slate-400">
+            <p className="text-[11px] leading-relaxed text-ink-400">
               A duração pode ser reduzida automaticamente se houver uma reserva futura na estação.
             </p>
 

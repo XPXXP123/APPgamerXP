@@ -137,7 +137,7 @@ export function HistoryView({
         </div>
 
         {detailLoading ? (
-          <Card className="flex items-center justify-center gap-2 py-10 text-sm text-slate-400">
+          <Card className="flex items-center justify-center gap-2 py-10 text-sm text-ink-400">
             <Loader2 className="h-4 w-4 animate-spin text-gx-cyan" aria-hidden />
             Lendo arquivo…
           </Card>
@@ -147,14 +147,14 @@ export function HistoryView({
           <>
             <div className="grid grid-cols-2 gap-2">
               <Card className="p-3">
-                <p className="text-[10px] uppercase tracking-wider text-slate-400">Linhas válidas</p>
+                <p className="text-[10px] uppercase tracking-wider text-ink-400">Linhas válidas</p>
                 <p className="mt-1 font-display text-xl font-bold text-white">
                   {detail.summary.validRowCount}
-                  <span className="text-xs text-slate-500">/{detail.summary.rowCount}</span>
+                  <span className="text-xs text-ink-500">/{detail.summary.rowCount}</span>
                 </p>
               </Card>
               <Card className="p-3">
-                <p className="text-[10px] uppercase tracking-wider text-slate-400">Duração total</p>
+                <p className="text-[10px] uppercase tracking-wider text-ink-400">Duração total</p>
                 <p className="mt-1 font-display text-xl font-bold text-gx-cyan">
                   {formatDurationMs(detail.summary.totals.totalDurationMs)}
                 </p>
@@ -189,11 +189,11 @@ export function HistoryView({
             ) : null}
 
             <Card className="p-3">
-              <h3 className="font-display text-sm font-bold uppercase tracking-wider text-slate-200">
+              <h3 className="font-display text-sm font-bold uppercase tracking-wider text-ink-200">
                 Registros ({detail.rows.length})
               </h3>
               {detail.rows.length === 0 ? (
-                <p className="mt-3 text-xs text-slate-500">Nenhuma linha neste arquivo.</p>
+                <p className="mt-3 text-xs text-ink-500">Nenhuma linha neste arquivo.</p>
               ) : (
                 <div className="mt-3 space-y-2">
                   {detail.rows.map((row) => (
@@ -201,12 +201,12 @@ export function HistoryView({
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="truncate text-xs font-semibold text-white">
-                            <span className="mr-1.5 font-mono text-[10px] text-slate-500">
+                            <span className="mr-1.5 font-mono text-[10px] text-ink-500">
                               #{row.lineNumber}
                             </span>
                             {row.customerName || row.id}
                           </p>
-                          <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                          <p className="mt-0.5 truncate text-[11px] text-ink-400">
                             {row.stationName || '—'} · {row.date}
                           </p>
                         </div>
@@ -214,7 +214,7 @@ export function HistoryView({
                           {RECORD_TYPE_LABELS[row.recordType]}
                         </Badge>
                       </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-400">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-ink-400">
                         {row.durationFormatted ? (
                           <span className="font-mono text-gx-cyan">{row.durationFormatted}</span>
                         ) : null}
@@ -223,7 +223,7 @@ export function HistoryView({
                         {row.incidentAction ? <span>Ação: {row.incidentAction}</span> : null}
                       </div>
                       {row.reason || row.notes ? (
-                        <p className="mt-1.5 text-[11px] text-slate-400">
+                        <p className="mt-1.5 text-[11px] text-ink-400">
                           {row.reason || row.notes}
                         </p>
                       ) : null}
@@ -251,7 +251,7 @@ export function HistoryView({
           <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
             Histórico Diário
           </h2>
-          <p className="text-xs text-slate-400">Arquivos CSV dos últimos 30 dias</p>
+          <p className="text-xs text-ink-400">Arquivos CSV dos últimos 30 dias</p>
         </div>
         <SecondaryButton
           onClick={() => void loadFiles()}
@@ -306,16 +306,16 @@ export function HistoryView({
                   </span>
                   <Badge tone={statusTone(file.status)}>{CSV_STATUS_LABELS[file.status]}</Badge>
                 </span>
-                <span className="mt-0.5 block text-[11px] text-slate-400">
+                <span className="mt-0.5 block text-[11px] text-ink-400">
                   {file.rowCount} linhas · {file.totals.sessionsCount} sessões ·{' '}
                   {formatDurationMs(file.totals.totalDurationMs)}
                 </span>
-                <span className="block text-[10px] text-slate-500">
+                <span className="block text-[10px] text-ink-500">
                   {formatBytes(file.sizeBytes)} · atualizado {formatDateTime(file.updatedAt)}
                   {file.warningCount > 0 ? ` · ${file.warningCount} aviso(s)` : ''}
                 </span>
               </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+              <ChevronRight className="h-4 w-4 shrink-0 text-ink-500" aria-hidden />
             </button>
           ))}
         </div>

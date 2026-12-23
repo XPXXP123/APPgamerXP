@@ -305,8 +305,8 @@ export default function AlertModal() {
   const totalAlerts = alerts.length + bookingAlerts.length
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
-      <header className="flex h-16 shrink-0 items-center gap-3 border-b border-rose-500/40 bg-gradient-to-r from-rose-950/80 via-rose-950/40 to-slate-950 px-5">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-ink-950 text-ink-100">
+      <header className="flex h-16 shrink-0 items-center gap-3 border-b border-rose-500/40 bg-gradient-to-r from-rose-950/80 via-rose-950/40 to-ink-950 px-5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-rose-500/20 text-rose-300">
           <TriangleAlert size={22} />
         </div>
@@ -329,7 +329,7 @@ export default function AlertModal() {
               'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors',
               muted
                 ? 'border-amber-400/50 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25'
-                : 'border-slate-600 bg-slate-800/80 text-slate-100 hover:bg-slate-700/80'
+                : 'border-ink-600 bg-ink-800/80 text-ink-100 hover:bg-ink-700/80'
             )}
           >
             {muted ? <Volume2 size={14} /> : <VolumeX size={14} />}
@@ -354,11 +354,11 @@ export default function AlertModal() {
 
         {totalAlerts === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-400">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-ink-700 bg-ink-900 text-ink-400">
               <ShieldAlert size={22} />
             </div>
-            <p className="text-sm font-semibold text-slate-200">Nenhum alerta pendente</p>
-            <p className="max-w-sm text-xs leading-relaxed text-slate-400">
+            <p className="text-sm font-semibold text-ink-200">Nenhum alerta pendente</p>
+            <p className="max-w-sm text-xs leading-relaxed text-ink-400">
               Esta janela fecha automaticamente quando não há sessões vencidas nem reservas aguardando decisão.
             </p>
           </div>
@@ -395,8 +395,8 @@ export default function AlertModal() {
                         className={cn(
                           'rounded-xl border p-4 shadow-lg shadow-black/40',
                           late
-                            ? 'border-amber-500/45 bg-gradient-to-br from-amber-950/45 via-slate-900 to-slate-900'
-                            : 'border-rose-500/45 bg-gradient-to-br from-rose-950/45 via-slate-900 to-slate-900'
+                            ? 'border-amber-500/45 bg-gradient-to-br from-amber-950/45 via-ink-900 to-ink-900'
+                            : 'border-rose-500/45 bg-gradient-to-br from-rose-950/45 via-ink-900 to-ink-900'
                         )}
                       >
                         <div className="flex items-start gap-3">
@@ -411,7 +411,7 @@ export default function AlertModal() {
 
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <p className="truncate text-base font-bold leading-tight text-slate-50">
+                              <p className="truncate text-base font-bold leading-tight text-ink-50">
                                 {alert.customerName}
                               </p>
                               <span
@@ -425,11 +425,11 @@ export default function AlertModal() {
                                 {late ? 'Atraso ≥ 15 min' : 'Janela expirada'}
                               </span>
                             </div>
-                            <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-300">
-                              <Monitor size={12} className="shrink-0 text-slate-400" />
+                            <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-ink-300">
+                              <Monitor size={12} className="shrink-0 text-ink-400" />
                               <span className="truncate font-medium">{scopeLabel}</span>
                             </p>
-                            <p className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400">
+                            <p className="mt-1 flex items-center gap-1.5 text-[11px] text-ink-400">
                               <Clock size={12} className="shrink-0" />
                               reserva {formatTime(alert.startsAt)} – {formatTime(alert.endsAt)}
                             </p>
@@ -443,10 +443,10 @@ export default function AlertModal() {
                                 : 'border-rose-500/40 bg-rose-500/15'
                             )}
                           >
-                            <p className="flex items-center justify-end gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                            <p className="flex items-center justify-end gap-1 text-[10px] font-semibold uppercase tracking-wider text-ink-300">
                               <Timer size={11} /> {late ? 'Atraso' : 'Expirada há'}
                             </p>
-                            <p className="text-2xl font-black leading-none tabular-nums text-slate-50">
+                            <p className="text-2xl font-black leading-none tabular-nums text-ink-50">
                               {formatDelay(delayMs)}
                             </p>
                           </div>
@@ -466,7 +466,7 @@ export default function AlertModal() {
                                 )
                               }
                               className={cn(
-                                'inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 transition-colors hover:bg-emerald-400',
+                                'inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3 py-2 text-xs font-bold text-ink-950 transition-colors hover:bg-brand-400',
                                 busyAny && 'cursor-not-allowed opacity-50'
                               )}
                             >
@@ -505,7 +505,7 @@ export default function AlertModal() {
                               )
                             }
                             className={cn(
-                              'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-600 bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-slate-700/80',
+                              'inline-flex items-center justify-center gap-1.5 rounded-lg border border-ink-600 bg-ink-800/80 px-3 py-2 text-xs font-semibold text-ink-200 transition-colors hover:bg-ink-700/80',
                               busyAny && 'cursor-not-allowed opacity-50'
                             )}
                           >
@@ -545,7 +545,7 @@ export default function AlertModal() {
               return (
                 <li
                   key={alert.sessionId}
-                  className="rounded-xl border border-rose-500/40 bg-gradient-to-br from-rose-950/45 via-slate-900 to-slate-900 p-4 shadow-lg shadow-black/40"
+                  className="rounded-xl border border-rose-500/40 bg-gradient-to-br from-rose-950/45 via-ink-900 to-ink-900 p-4 shadow-lg shadow-black/40"
                 >
                   <div className="flex items-start gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-rose-500/20 text-rose-200">
@@ -556,10 +556,10 @@ export default function AlertModal() {
                       <p className="truncate text-base font-bold leading-tight text-rose-50">
                         {alert.customerName}
                       </p>
-                      <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-300">
-                        <Monitor size={12} className="shrink-0 text-slate-400" />
+                      <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-ink-300">
+                        <Monitor size={12} className="shrink-0 text-ink-400" />
                         <span className="truncate font-medium">{alert.stationName}</span>
-                        <span className="text-slate-600">•</span>
+                        <span className="text-ink-500">•</span>
                         <span className="shrink-0">{CATEGORY_LABELS[alert.stationCategory]}</span>
                       </p>
                       <p className="mt-1 flex items-center gap-1.5 text-[11px] text-rose-200/80">
@@ -583,7 +583,7 @@ export default function AlertModal() {
                       disabled={busy}
                       onClick={() => void handleAck(alert.sessionId, 'finish')}
                       className={cn(
-                        'col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-emerald-400',
+                        'col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-3 py-2.5 text-sm font-bold text-ink-950 transition-colors hover:bg-brand-400',
                         busy && 'cursor-not-allowed opacity-50'
                       )}
                     >
@@ -669,7 +669,7 @@ export default function AlertModal() {
                                 'rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
                                 selected
                                   ? 'border-amber-300 bg-amber-400/25 text-amber-50'
-                                  : 'border-amber-500/30 bg-slate-900/60 text-amber-100/85 hover:bg-amber-500/15',
+                                  : 'border-amber-500/30 bg-ink-900/60 text-amber-100/85 hover:bg-amber-500/15',
                                 busy && 'cursor-not-allowed opacity-50'
                               )}
                             >
@@ -688,7 +688,7 @@ export default function AlertModal() {
                         onChange={(event) =>
                           setReasons((prev) => ({ ...prev, [alert.sessionId]: event.target.value }))
                         }
-                        className="w-full rounded-md border border-amber-500/30 bg-slate-950/80 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-500 focus:border-amber-400/70 disabled:opacity-50"
+                        className="w-full rounded-md border border-amber-500/30 bg-ink-950/80 px-3 py-2 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-amber-400/70 disabled:opacity-50"
                       />
 
                       <div className="flex flex-wrap items-center gap-2">
@@ -697,7 +697,7 @@ export default function AlertModal() {
                           disabled={busy || reason.trim().length === 0}
                           onClick={() => void handleIncident(alert.sessionId)}
                           className={cn(
-                            'inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-slate-950 transition-colors hover:bg-amber-300',
+                            'inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-ink-950 transition-colors hover:bg-amber-300',
                             (busy || reason.trim().length === 0) && 'cursor-not-allowed opacity-50'
                           )}
                         >
@@ -710,7 +710,7 @@ export default function AlertModal() {
                           disabled={busy}
                           onClick={() => setIncidentOpenIds((prev) => omitKey(prev, alert.sessionId))}
                           className={cn(
-                            'rounded-lg border border-slate-600 bg-slate-800/70 px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-slate-700/70',
+                            'rounded-lg border border-ink-600 bg-ink-800/70 px-3 py-2 text-xs font-semibold text-ink-200 transition-colors hover:bg-ink-700/70',
                             busy && 'cursor-not-allowed opacity-50'
                           )}
                         >
@@ -735,7 +735,7 @@ export default function AlertModal() {
         )}
       </main>
 
-      <footer className="flex h-8 shrink-0 items-center justify-between gap-3 border-t border-slate-800 bg-slate-900/70 px-5 text-[10px] text-slate-400">
+      <footer className="flex h-8 shrink-0 items-center justify-between gap-3 border-t border-ink-800 bg-ink-900/70 px-5 text-[10px] text-ink-400">
         <span className="truncate">Janela bloqueante · monitor primário · sempre no topo</span>
         <span className="shrink-0">Alarme sonoro · GamerXP</span>
       </footer>

@@ -38,7 +38,7 @@ export function PlacesDrawer({
             <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
               Minhas Places
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-ink-400">
               {places.length} dispositivo{places.length === 1 ? '' : 's'} pareado{places.length === 1 ? '' : 's'}
             </p>
           </div>
@@ -46,7 +46,7 @@ export function PlacesDrawer({
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="rounded-lg border border-gx-line p-1.5 text-slate-400 transition hover:border-gx-cyan/50 hover:text-gx-cyan"
+            className="rounded-lg border border-gx-line p-1.5 text-ink-400 transition hover:border-gx-cyan/50 hover:text-gx-cyan"
           >
             <X className="h-4 w-4" aria-hidden />
           </button>
@@ -78,15 +78,15 @@ export function PlacesDrawer({
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
                         active
                           ? 'border-gx-cyan/50 bg-gx-cyan/15 text-gx-cyan'
-                          : 'border-gx-line bg-gx-panel text-slate-400'
+                          : 'border-gx-line bg-gx-panel text-ink-400'
                       }`}
                     >
                       {active ? <Check className="h-4 w-4" aria-hidden /> : <MapPin className="h-4 w-4" aria-hidden />}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-white">{place.name}</span>
-                      <span className="block truncate text-[11px] text-slate-400">{place.baseUrl}</span>
-                      <span className="block text-[10px] text-slate-500">
+                      <span className="block truncate text-[11px] text-ink-400">{place.baseUrl}</span>
+                      <span className="block text-[10px] text-ink-500">
                         {place.lastSyncedAt
                           ? `Sincronizado às ${formatClock(place.lastSyncedAt)}`
                           : 'Aguardando primeira sincronização'}
@@ -97,7 +97,7 @@ export function PlacesDrawer({
                     type="button"
                     onClick={() => setConfirmRemoveId(confirming ? null : place.id)}
                     aria-label={`Remover ${place.name}`}
-                    className="rounded-lg border border-transparent p-1.5 text-slate-500 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300"
+                    className="rounded-lg border border-transparent p-1.5 text-ink-500 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-300"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden />
                   </button>
@@ -110,7 +110,7 @@ export function PlacesDrawer({
                       <button
                         type="button"
                         onClick={() => setConfirmRemoveId(null)}
-                        className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-300 hover:text-white"
+                        className="rounded-lg px-2 py-1 text-xs font-semibold text-ink-300 hover:text-white"
                       >
                         Não
                       </button>
@@ -132,7 +132,7 @@ export function PlacesDrawer({
           })}
 
           {places.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-gx-line p-6 text-center text-xs text-slate-400">
+            <p className="rounded-xl border border-dashed border-gx-line p-6 text-center text-xs text-ink-400">
               Nenhuma Place pareada neste dispositivo.
             </p>
           ) : null}

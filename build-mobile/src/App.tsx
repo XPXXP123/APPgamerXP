@@ -100,7 +100,7 @@ export default function App() {
   // Nenhuma Place pareada: entra direto na tela de boas-vindas/pareamento.
   if (places.length === 0) {
     return (
-      <div className="min-h-dvh bg-gx-dark text-slate-100">
+      <div className="min-h-dvh bg-gx-dark text-ink-100">
         <PairPlaceModal welcome onClose={() => undefined} onPaired={handlePaired} />
       </div>
     )
@@ -134,7 +134,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-gx-dark text-slate-100">
+    <div className="flex min-h-dvh flex-col bg-gx-dark text-ink-100">
       <header className="sticky top-0 z-20 border-b border-gx-line/80 bg-gx-dark/95 backdrop-blur">
         <div className="mx-auto flex w-full max-w-md items-center gap-2.5 px-3 py-2.5">
           <img
@@ -151,14 +151,14 @@ export default function App() {
           >
             <MapPin className="h-4 w-4 shrink-0 text-gx-cyan" aria-hidden />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[10px] uppercase tracking-widest text-slate-500">
+              <span className="block truncate text-[10px] uppercase tracking-widest text-ink-500">
                 Place ativa · {places.length}
               </span>
               <span className="block truncate text-sm font-semibold text-white">
                 {activePlace?.name ?? 'Nenhuma'}
               </span>
             </span>
-            <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+            <ChevronDown className="h-4 w-4 shrink-0 text-ink-400" aria-hidden />
           </button>
 
           <Badge tone={statusInfo.tone} className="gap-1 px-2 py-1">
@@ -173,7 +173,7 @@ export default function App() {
             type="button"
             onClick={() => void connection.refresh()}
             aria-label="Atualizar agora"
-            className="rounded-xl border border-gx-line bg-gx-panel p-2 text-slate-400 transition hover:border-gx-cyan/50 hover:text-gx-cyan"
+            className="rounded-xl border border-gx-line bg-gx-panel p-2 text-ink-400 transition hover:border-gx-cyan/50 hover:text-gx-cyan"
           >
             <RefreshCw className="h-4 w-4" aria-hidden />
           </button>
@@ -222,7 +222,7 @@ export default function App() {
         ) : null}
 
         {connection.error && !revokedPlace && connection.status === 'offline' ? (
-          <div className="rounded-xl border border-gx-line bg-gx-panel px-3 py-2 text-xs text-slate-400">
+          <div className="rounded-xl border border-gx-line bg-gx-panel px-3 py-2 text-xs text-ink-400">
             {errorMessage(connection.error)}
           </div>
         ) : null}
@@ -249,12 +249,12 @@ export default function App() {
             {connection.status === 'connecting' ? (
               <Loader2 className="h-7 w-7 animate-spin text-gx-cyan" aria-hidden />
             ) : (
-              <WifiOff className="h-7 w-7 text-slate-600" aria-hidden />
+              <WifiOff className="h-7 w-7 text-ink-500" aria-hidden />
             )}
             <p className="text-sm font-semibold text-white">
               {connection.status === 'connecting' ? 'Conectando à Place…' : 'Sem dados da Place'}
             </p>
-            <p className="max-w-xs text-xs leading-relaxed text-slate-400">
+            <p className="max-w-xs text-xs leading-relaxed text-ink-400">
               {connection.error ??
                 'Aguardando o primeiro snapshot. Verifique se o PC está ligado e o Tailscale ativo.'}
             </p>
@@ -265,7 +265,7 @@ export default function App() {
           </Card>
         )}
 
-        <p className="pt-2 text-center text-[10px] uppercase tracking-widest text-slate-600">
+        <p className="pt-2 text-center text-[10px] uppercase tracking-widest text-ink-500">
           GamerXP Mobile · v{APP_VERSION}
         </p>
       </main>
@@ -281,7 +281,7 @@ export default function App() {
                 type="button"
                 onClick={() => setTab(key)}
                 className={`relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold uppercase tracking-wider transition ${
-                  active ? 'text-gx-cyan' : 'text-slate-500 hover:text-slate-300'
+                  active ? 'text-gx-cyan' : 'text-ink-500 hover:text-ink-300'
                 }`}
               >
                 <span className="relative">

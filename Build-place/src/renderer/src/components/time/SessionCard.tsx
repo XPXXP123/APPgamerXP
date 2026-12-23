@@ -28,10 +28,10 @@ const CATEGORY_META: Record<StationCategory, { label: string; icon: LucideIcon }
 }
 
 const STATUS_META: Record<SessionStatus, { label: string; className: string }> = {
-  active: { label: 'Ativa', className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' },
+  active: { label: 'Ativa', className: 'border-brand-500/30 bg-brand-500/10 text-brand-300' },
   paused_incident: { label: 'Em incidente', className: 'border-amber-500/30 bg-amber-500/10 text-amber-300' },
   expired_unacked: { label: 'Vencida', className: 'border-rose-500/30 bg-rose-500/10 text-rose-300' },
-  finished: { label: 'Encerrada', className: 'border-slate-700 bg-slate-800/60 text-slate-400' }
+  finished: { label: 'Encerrada', className: 'border-ink-700 bg-ink-800/60 text-ink-400' }
 }
 
 const MINUTE_MS = 60_000
@@ -217,10 +217,10 @@ export default function SessionCard({
       : `Reservado às ${formatTime(nextReservationAt ?? extensionStartAt)} · máx ${formatCap(maxExtendMs)}`
     : null
 
-  let barClass = 'bg-slate-500'
+  let barClass = 'bg-ink-500'
   if (expired) barClass = 'bg-rose-600'
   else if (isPaused) barClass = 'bg-amber-500/70'
-  else if (remainingMs > CAUTION_MS) barClass = 'bg-emerald-500'
+  else if (remainingMs > CAUTION_MS) barClass = 'bg-brand-500'
   else if (remainingMs > WARN_MS) barClass = 'bg-amber-400'
   else barClass = 'bg-rose-500 animate-pulse'
 
@@ -233,7 +233,7 @@ export default function SessionCard({
         ? 'text-rose-300'
         : remainingMs <= CAUTION_MS
           ? 'text-amber-300'
-          : 'text-emerald-300'
+          : 'text-brand-300'
 
   async function runAction(
     key: string,
@@ -264,7 +264,7 @@ export default function SessionCard({
   }
 
   return (
-    <li className="gx-card transition hover:border-slate-700">
+    <li className="gx-card transition hover:border-ink-700">
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex flex-wrap items-start gap-3">
@@ -272,23 +272,23 @@ export default function SessionCard({
               className={cn(
                 'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
                 isSubscriber
-                  ? 'bg-violet-500/15 text-violet-300 ring-1 ring-violet-500/20'
-                  : 'bg-emerald-500/10 text-emerald-300'
+                  ? 'bg-royal-500/15 text-royal-300 ring-1 ring-royal-500/20'
+                  : 'bg-brand-500/10 text-brand-300'
               )}
             >
               {isSubscriber ? <Crown size={18} /> : <Clock size={18} />}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="truncate text-sm font-semibold text-slate-100">{session.customerName}</p>
+                <p className="truncate text-sm font-semibold text-ink-100">{session.customerName}</p>
                 {isUnlimited && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-violet-500/35 bg-violet-500/10 px-2 py-0.5 text-[10px] font-medium text-violet-300">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-royal-500/35 bg-royal-500/10 px-2 py-0.5 text-[10px] font-medium text-royal-300">
                     <InfinityIcon size={10} />
                     Ilimitado
                   </span>
                 )}
                 {isSubscriber && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/45 bg-gradient-to-r from-violet-500/20 to-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/45 bg-gradient-to-r from-royal-500/20 to-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
                     <Crown size={10} className="text-amber-300" />
                     Assinante
                   </span>
@@ -302,13 +302,13 @@ export default function SessionCard({
                   {status.label}
                 </span>
               </div>
-              <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-400">
-                <StationIcon size={13} className="shrink-0 text-sky-300" />
+              <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-ink-400">
+                <StationIcon size={13} className="shrink-0 text-tide-300" />
                 <span className="truncate">{station?.name ?? 'Estação desconhecida'}</span>
-                {category && <span className="shrink-0 text-slate-500">· {category.label}</span>}
+                {category && <span className="shrink-0 text-ink-500">· {category.label}</span>}
               </p>
               {reservationBadgeText && (
-                <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-200">
+                <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-tide-500/30 bg-tide-500/10 px-2 py-0.5 text-[10px] font-medium text-tide-200">
                   <CalendarClock size={10} className="shrink-0" />
                   {reservationBadgeText}
                 </p>
@@ -319,11 +319,11 @@ export default function SessionCard({
           <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
             <div>
               <p className="gx-section-title">Início</p>
-              <p className="mt-0.5 font-mono text-sm tabular-nums text-slate-200">
+              <p className="mt-0.5 font-mono text-sm tabular-nums text-ink-200">
                 {formatTime(session.startedAt)}
               </p>
               {session.startedAt !== session.originalStartedAt && (
-                <p className="mt-0.5 text-[10px] text-slate-500">
+                <p className="mt-0.5 text-[10px] text-ink-500">
                   Original {formatTime(session.originalStartedAt)}
                 </p>
               )}
@@ -332,7 +332,7 @@ export default function SessionCard({
               <p className="gx-section-title">{isUnlimited ? 'Término' : 'Término previsto'}</p>
               <p
                 className={cn(
-                  'mt-0.5 text-sm tabular-nums text-slate-200',
+                  'mt-0.5 text-sm tabular-nums text-ink-200',
                   !isUnlimited && 'font-mono'
                 )}
               >
@@ -345,7 +345,7 @@ export default function SessionCard({
                 <span
                   className={cn(
                     'font-mono text-lg font-semibold tabular-nums',
-                    isUnlimited ? 'text-violet-300' : remainingTone
+                    isUnlimited ? 'text-royal-300' : remainingTone
                   )}
                 >
                   {isUnlimited ? formatRemaining(elapsedMs) : remainingLabel}
@@ -362,12 +362,12 @@ export default function SessionCard({
 
           {!isUnlimited && (
             <div>
-              <div className="mb-1 flex items-center justify-between text-[10px] text-slate-500">
+              <div className="mb-1 flex items-center justify-between text-[10px] text-ink-500">
                 <span>Progresso do tempo</span>
                 <span className="tabular-nums">{Math.round(pct)}%</span>
               </div>
               <div
-                className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800"
+                className="h-1.5 w-full overflow-hidden rounded-full bg-ink-800"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -380,11 +380,11 @@ export default function SessionCard({
           )}
 
           {session.notes && (
-            <p className="line-clamp-2 text-[11px] italic text-slate-500">“{session.notes}”</p>
+            <p className="line-clamp-2 text-[11px] italic text-ink-500">“{session.notes}”</p>
           )}
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-slate-800 pt-3 lg:w-48 lg:flex-col lg:items-stretch lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-ink-800 pt-3 lg:w-48 lg:flex-col lg:items-stretch lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
           <p className="gx-section-title hidden lg:block">Ações rápidas</p>
           {!isUnlimited && (
             <div className="flex w-full flex-wrap gap-1.5">
@@ -405,7 +405,7 @@ export default function SessionCard({
                         : undefined
                     }
                     onClick={() => extend(option.ms, option.key)}
-                    className="flex-1 rounded-md border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex-1 rounded-md border border-ink-700 bg-ink-800/60 px-2 py-1.5 text-[11px] font-medium text-ink-300 transition hover:border-brand-500/40 hover:text-brand-300 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {busy === option.key ? '...' : option.label}
                   </button>
@@ -432,8 +432,8 @@ export default function SessionCard({
             className={cn(
               'flex w-full items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50',
               showSwap
-                ? 'border-sky-400/60 bg-sky-500/20 text-sky-200'
-                : 'border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20'
+                ? 'border-tide-400/60 bg-tide-500/20 text-tide-200'
+                : 'border-tide-500/40 bg-tide-500/10 text-tide-300 hover:bg-tide-500/20'
             )}
           >
             <ArrowRightLeft size={14} /> Trocar máquina
@@ -476,7 +476,7 @@ export default function SessionCard({
                       () => setConfirmFinish(false)
                     )
                   }
-                  className="flex-1 rounded bg-rose-500 px-2 py-1.5 text-[11px] font-semibold text-slate-950 transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex-1 rounded bg-rose-500 px-2 py-1.5 text-[11px] font-semibold text-ink-950 transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy === 'finish' ? '...' : 'Confirmar'}
                 </button>
@@ -484,7 +484,7 @@ export default function SessionCard({
                   type="button"
                   disabled={busy !== null}
                   onClick={() => setConfirmFinish(false)}
-                  className="flex-1 rounded border border-slate-700 bg-slate-800 px-2 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-slate-600"
+                  className="flex-1 rounded border border-ink-700 bg-ink-800 px-2 py-1.5 text-[11px] font-medium text-ink-300 transition hover:border-ink-600"
                 >
                   Cancelar
                 </button>
@@ -495,11 +495,11 @@ export default function SessionCard({
       </div>
 
       {showSwap && (
-        <div className="mt-3 rounded-lg border border-sky-500/25 bg-slate-950/60 p-3">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-sky-200">
-            <ArrowRightLeft size={13} className="shrink-0 text-sky-300" />
+        <div className="mt-3 rounded-lg border border-tide-500/25 bg-ink-950/60 p-3">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-tide-200">
+            <ArrowRightLeft size={13} className="shrink-0 text-tide-300" />
             <span>Trocar máquina</span>
-            <span className="text-[11px] font-normal text-slate-500">
+            <span className="text-[11px] font-normal text-ink-500">
               {isUnlimited
                 ? '(mantém tempo decorrido e status, sem incidente)'
                 : '(mantém tempo restante e status, sem incidente)'}
@@ -518,7 +518,7 @@ export default function SessionCard({
                   setTargetStationId('')
                   setError(null)
                 }}
-                className="rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-slate-600"
+                className="rounded-md border border-ink-700 bg-ink-800 px-3 py-1.5 text-[11px] font-medium text-ink-300 transition hover:border-ink-600"
               >
                 Cancelar
               </button>
@@ -532,7 +532,7 @@ export default function SessionCard({
                   setError(null)
                 }}
                 aria-label="Selecionar nova estação"
-                className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-sky-500/50"
+                className="min-w-0 flex-1 rounded-md border border-ink-700 bg-ink-900 px-3 py-1.5 text-xs text-ink-100 outline-none focus:border-tide-500/50"
               >
                 <option value="">Selecione a nova estação...</option>
                 {CATEGORY_GROUPS.map((group) => {
@@ -569,7 +569,7 @@ export default function SessionCard({
                       }
                     )
                   }
-                  className="rounded-md bg-sky-500 px-3 py-1.5 text-[11px] font-semibold text-slate-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-md bg-tide-500 px-3 py-1.5 text-[11px] font-semibold text-ink-950 transition hover:bg-tide-400 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy === 'swap' ? '...' : 'Confirmar'}
                 </button>
@@ -581,7 +581,7 @@ export default function SessionCard({
                     setTargetStationId('')
                     setError(null)
                   }}
-                  className="rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-slate-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-md border border-ink-700 bg-ink-800 px-3 py-1.5 text-[11px] font-medium text-ink-300 transition hover:border-ink-600 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Cancelar
                 </button>

@@ -161,7 +161,7 @@ export function PairPlaceModal({
               <p className="font-display text-base font-bold uppercase tracking-wider text-white">
                 GamerXP <span className="text-gx-cyan">Mobile</span>
               </p>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-ink-400">
                 Estações · Sessões · Agenda · Assinantes · Histórico
               </p>
             </div>
@@ -173,7 +173,7 @@ export function PairPlaceModal({
             type="button"
             onClick={() => setMode('qr')}
             className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition ${
-              mode === 'qr' ? 'bg-gx-cyan/15 text-gx-cyan' : 'text-slate-400 hover:text-slate-200'
+              mode === 'qr' ? 'bg-gx-cyan/15 text-gx-cyan' : 'text-ink-400 hover:text-ink-200'
             }`}
           >
             <QrCode className="h-4 w-4" aria-hidden />
@@ -185,7 +185,7 @@ export function PairPlaceModal({
             className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition ${
               mode === 'manual'
                 ? 'bg-gx-cyan/15 text-gx-cyan'
-                : 'text-slate-400 hover:text-slate-200'
+                : 'text-ink-400 hover:text-ink-200'
             }`}
           >
             <Link2 className="h-4 w-4" aria-hidden />
@@ -210,7 +210,7 @@ export function PairPlaceModal({
               <QrCode className="h-4 w-4" aria-hidden />
               Interpretar QR
             </SecondaryButton>
-            <p className="text-[11px] leading-relaxed text-slate-500">
+            <p className="text-[11px] leading-relaxed text-ink-500">
               O QR está no painel da Place no PC. Ele nunca contém o token de acesso.
             </p>
           </div>
@@ -291,11 +291,11 @@ export function PairPlaceModal({
         {error ? <ErrorBox message={error} /> : null}
 
         {health ? (
-          <div className="flex items-start gap-2 rounded-xl border border-emerald-400/40 bg-emerald-400/10 p-3 text-xs text-emerald-200">
+          <div className="flex items-start gap-2 rounded-xl border border-brand-400/40 bg-brand-400/10 p-3 text-xs text-brand-200">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <div>
               <p className="font-semibold">{health.placeName} · v{health.version}</p>
-              <p className="mt-0.5 text-emerald-300/80">
+              <p className="mt-0.5 text-brand-300/80">
                 Conectado · uptime {formatDurationMs(health.uptimeMs)} · ID {health.placeId}
               </p>
             </div>

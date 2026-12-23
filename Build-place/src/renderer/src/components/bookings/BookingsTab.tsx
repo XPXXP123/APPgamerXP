@@ -43,7 +43,7 @@ const CATEGORY_GROUPS: ReadonlyArray<{ key: StationCategory; label: string }> = 
 const STATUS_META: Record<BookingStatus, { label: string; className: string }> = {
   scheduled: {
     label: 'Agendada',
-    className: 'border-sky-500/35 bg-sky-500/10 text-sky-300'
+    className: 'border-tide-500/35 bg-tide-500/10 text-tide-300'
   },
   late_unacked: {
     label: 'Atrasada · sem check-in',
@@ -55,19 +55,19 @@ const STATUS_META: Record<BookingStatus, { label: string; className: string }> =
   },
   active: {
     label: 'Ativa',
-    className: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+    className: 'border-brand-500/35 bg-brand-500/10 text-brand-300'
   },
   completed: {
     label: 'Concluída',
-    className: 'border-emerald-500/20 bg-slate-800/70 text-slate-300'
+    className: 'border-brand-500/20 bg-ink-800/70 text-ink-300'
   },
   canceled: {
     label: 'Cancelada',
-    className: 'border-slate-700 bg-slate-800/70 text-slate-400'
+    className: 'border-ink-700 bg-ink-800/70 text-ink-400'
   },
   no_show: {
     label: 'No-Show',
-    className: 'border-rose-500/30 bg-slate-800/70 text-rose-300/80'
+    className: 'border-rose-500/30 bg-ink-800/70 text-rose-300/80'
   }
 }
 
@@ -152,12 +152,12 @@ function KpiCard({
 }) {
   return (
     <div className="gx-card flex items-center gap-3">
-      <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-800/70', tone)}>
+      <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-ink-800/70', tone)}>
         <Icon size={18} />
       </div>
       <div className="min-w-0">
         <p className={cn('text-2xl font-semibold leading-none tabular-nums', tone)}>{value}</p>
-        <p className="mt-1 truncate text-xs text-slate-500">{label}</p>
+        <p className="mt-1 truncate text-xs text-ink-500">{label}</p>
       </div>
     </div>
   )
@@ -464,17 +464,17 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
   return (
     <section className="space-y-5">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard icon={CalendarClock} label="Agendadas" value={summary.scheduled} tone="text-sky-300" />
+        <KpiCard icon={CalendarClock} label="Agendadas" value={summary.scheduled} tone="text-tide-300" />
         <KpiCard icon={TriangleAlert} label="Aguardando Decisão" value={summary.alerts} tone="text-rose-300" />
-        <KpiCard icon={Activity} label="Ativas" value={summary.active} tone="text-emerald-300" />
-        <KpiCard icon={Clock} label="Total de Reservas" value={bookings.length} tone="text-violet-300" />
+        <KpiCard icon={Activity} label="Ativas" value={summary.active} tone="text-brand-300" />
+        <KpiCard icon={Clock} label="Total de Reservas" value={bookings.length} tone="text-royal-300" />
       </div>
 
       <div className="gx-panel">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-800 px-5 py-4">
           <div>
             <h2 className="text-sm font-semibold">Nova Reserva</h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-500">
               Reserve estações específicas ou uma quantidade da categoria (mínimo 1h)
             </p>
           </div>
@@ -484,7 +484,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
               setShowForm((value) => !value)
               setFormError(null)
             }}
-            className="gx-badge transition hover:border-emerald-500/40 hover:text-emerald-300"
+            className="gx-badge transition hover:border-brand-500/40 hover:text-brand-300"
           >
             {showForm ? <X size={12} /> : <Plus size={12} />}
             {showForm ? 'Ocultar formulário' : 'Nova reserva'}
@@ -503,7 +503,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                     setFormError(null)
                   }}
                   placeholder="Ex.: Equipe Alpha"
-                  className="mt-1.5 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-emerald-500/50"
+                  className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-brand-500/50"
                 />
               </label>
 
@@ -516,7 +516,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                     setFormError(null)
                   }}
                   placeholder="Ex.: (11) 99999-0000"
-                  className="mt-1.5 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-emerald-500/50"
+                  className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-brand-500/50"
                 />
               </label>
 
@@ -539,8 +539,8 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                       className={cn(
                         'rounded-md border px-3 py-2 text-xs font-medium transition',
                         mode === option.id
-                          ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
-                          : 'border-slate-700 bg-slate-900 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                          ? 'border-brand-500/50 bg-brand-500/15 text-brand-200'
+                          : 'border-ink-700 bg-ink-900 text-ink-400 hover:border-ink-600 hover:text-ink-200'
                       )}
                     >
                       {option.label}
@@ -560,7 +560,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                       setCategory(event.target.value as StationCategory)
                       setFormError(null)
                     }}
-                    className="mt-1.5 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-500/50"
+                    className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-100 outline-none focus:border-brand-500/50"
                   >
                     {CATEGORY_GROUPS.map((group) => (
                       <option key={group.key} value={group.key}>
@@ -581,7 +581,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                       setQuantity(event.target.value)
                       setFormError(null)
                     }}
-                    className="mt-1.5 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm tabular-nums text-slate-100 outline-none focus:border-emerald-500/50"
+                    className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm tabular-nums text-ink-100 outline-none focus:border-brand-500/50"
                   />
                 </label>
               </div>
@@ -589,7 +589,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="gx-section-title">Estações reservadas *</span>
-                  <span className="text-[11px] text-slate-500 tabular-nums">
+                  <span className="text-[11px] text-ink-500 tabular-nums">
                     {selectedStationIds.length} selecionada(s)
                   </span>
                 </div>
@@ -604,7 +604,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                     if (groupStations.length === 0) return null
                     return (
                       <div key={group.key} className="w-full">
-                        <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                        <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-500">
                           {group.label}
                         </p>
                         <div className="flex flex-wrap gap-1.5">
@@ -619,11 +619,11 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                                 className={cn(
                                   'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition',
                                   selected
-                                    ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-100'
-                                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 hover:text-slate-100'
+                                    ? 'border-brand-400/60 bg-brand-500/20 text-brand-100'
+                                    : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500 hover:text-ink-100'
                                 )}
                               >
-                                {selected && <Check size={11} className="text-emerald-300" />}
+                                {selected && <Check size={11} className="text-brand-300" />}
                                 {station.name}
                               </button>
                             )
@@ -647,7 +647,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                       setStartsAtStr(event.target.value)
                       setFormError(null)
                     }}
-                    className="mt-1.5 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm tabular-nums text-slate-100 outline-none focus:border-emerald-500/50"
+                    className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm tabular-nums text-ink-100 outline-none focus:border-brand-500/50"
                   />
                 </label>
 
@@ -660,7 +660,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                       setEndsAtStr(event.target.value)
                       setFormError(null)
                     }}
-                    className="mt-1.5 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm tabular-nums text-slate-100 outline-none focus:border-emerald-500/50"
+                    className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm tabular-nums text-ink-100 outline-none focus:border-brand-500/50"
                   />
                 </label>
               </div>
@@ -677,8 +677,8 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                       className={cn(
                         'rounded-md border px-2.5 py-1.5 text-xs font-medium transition',
                         durationMs === preset.ms
-                          ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                          : 'border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-600',
+                          ? 'border-brand-500/40 bg-brand-500/10 text-brand-300'
+                          : 'border-ink-700 bg-ink-800/60 text-ink-300 hover:border-ink-600',
                         startsAtMs === null && 'cursor-not-allowed opacity-50'
                       )}
                     >
@@ -695,12 +695,12 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                   'flex flex-wrap items-center gap-1.5 rounded-md border px-3 py-2 text-xs tabular-nums',
                   durationMs < MIN_BOOKING_SESSION_MS
                     ? 'border-amber-500/30 bg-amber-500/5 text-amber-200'
-                    : 'border-slate-800 bg-slate-950/50 text-slate-300'
+                    : 'border-ink-800 bg-ink-950/50 text-ink-300'
                 )}
               >
-                <Clock size={13} className="shrink-0 text-emerald-400" />
+                <Clock size={13} className="shrink-0 text-brand-400" />
                 {formatDateTime(startsAtMs)} → {formatDateTime(endsAtMs)}
-                <span className="text-slate-500">·</span>
+                <span className="text-ink-500">·</span>
                 <span>{Math.max(0, Math.round(durationMs / MINUTE_MS))} min</span>
                 {durationMs < MIN_BOOKING_SESSION_MS && (
                   <span className="font-medium text-amber-300">(mínimo 1 hora)</span>
@@ -717,7 +717,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                   setFormError(null)
                 }}
                 placeholder="Ex.: torneio agendado, cliente prefere PCs próximos"
-                className="mt-1.5 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-emerald-500/50"
+                className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-brand-500/50"
               />
             </label>
 
@@ -732,7 +732,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                 type="button"
                 disabled={formBusy}
                 onClick={() => void handleCreateBooking()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-brand-500 px-4 py-2 text-xs font-semibold text-ink-950 transition hover:bg-brand-400 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {formBusy ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} fill="currentColor" />}
                 {formBusy ? 'Salvando...' : 'Criar Reserva'}
@@ -743,7 +743,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
       </div>
 
       <div className="gx-panel">
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-800 px-5 py-3">
+        <div className="flex flex-wrap items-center gap-3 border-b border-ink-800 px-5 py-3">
           <div className="flex flex-wrap gap-1.5">
             {FILTERS.map((item) => (
               <button
@@ -753,8 +753,8 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                 className={cn(
                   'rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition',
                   filter === item.id
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                    : 'border-slate-800 bg-slate-900/40 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                    ? 'border-brand-500/40 bg-brand-500/10 text-brand-300'
+                    : 'border-ink-800 bg-ink-900/40 text-ink-400 hover:border-ink-700 hover:text-ink-200'
                 )}
               >
                 {item.label}
@@ -763,19 +763,19 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
           </div>
 
           <label className="relative ml-auto flex min-w-[180px] flex-1 items-center sm:max-w-xs">
-            <Search size={13} className="pointer-events-none absolute left-2.5 text-slate-500" />
+            <Search size={13} className="pointer-events-none absolute left-2.5 text-ink-500" />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar cliente, telefone ou máquina"
-              className="w-full rounded-md border border-slate-700 bg-slate-900 py-1.5 pl-8 pr-8 text-xs text-slate-100 outline-none placeholder:text-slate-600 focus:border-emerald-500/50"
+              className="w-full rounded-md border border-ink-700 bg-ink-900 py-1.5 pl-8 pr-8 text-xs text-ink-100 outline-none placeholder:text-ink-500 focus:border-brand-500/50"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Limpar busca"
-                className="absolute right-2 text-slate-500 transition hover:text-slate-200"
+                className="absolute right-2 text-ink-500 transition hover:text-ink-200"
               >
                 <X size={13} />
               </button>
@@ -791,14 +791,14 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
           )}
 
           {loading ? (
-            <p className="py-10 text-center text-xs text-slate-500">Carregando agendamentos...</p>
+            <p className="py-10 text-center text-xs text-ink-500">Carregando agendamentos...</p>
           ) : visibleBookings.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-500">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-ink-800 bg-ink-900 text-ink-500">
                 <CalendarClock size={22} />
               </div>
-              <p className="text-sm font-medium text-slate-300">Nenhuma reserva encontrada</p>
-              <p className="max-w-sm text-xs leading-relaxed text-slate-500">
+              <p className="text-sm font-medium text-ink-300">Nenhuma reserva encontrada</p>
+              <p className="max-w-sm text-xs leading-relaxed text-ink-500">
                 Crie uma reserva no formulário acima ou ajuste os filtros e a busca.
               </p>
             </div>
@@ -827,59 +827,59 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                     : `${booking.quantity} × ${booking.category ? CATEGORY_LABELS[booking.category] : 'Estação'}`
 
                 return (
-                  <li key={booking.id} className="gx-card transition hover:border-slate-700">
+                  <li key={booking.id} className="gx-card transition hover:border-ink-700">
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
                       <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="truncate text-sm font-semibold text-slate-100">
+                          <p className="truncate text-sm font-semibold text-ink-100">
                             {booking.customerName}
                           </p>
                           <StatusBadge status={booking.status} />
                           {soon && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-[10px] font-medium text-sky-300">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-tide-500/35 bg-tide-500/10 px-2 py-0.5 text-[10px] font-medium text-tide-300">
                               <Timer size={10} /> Reserva em 30 min
                             </span>
                           )}
                           {reservedNow && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-violet-500/35 bg-violet-500/10 px-2 py-0.5 text-[10px] font-medium text-violet-200">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-royal-500/35 bg-royal-500/10 px-2 py-0.5 text-[10px] font-medium text-royal-200">
                               <MapPin size={10} /> Reservado agora
                             </span>
                           )}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400 tabular-nums">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-400 tabular-nums">
                           <span className="inline-flex items-center gap-1.5">
-                            <Clock size={12} className="text-emerald-400" />
+                            <Clock size={12} className="text-brand-400" />
                             {formatDateTime(booking.startsAt)} → {formatTime(booking.endsAt)}
                           </span>
                           <span className="inline-flex items-center gap-1.5">
-                            <MapPin size={12} className="text-sky-300" />
+                            <MapPin size={12} className="text-tide-300" />
                             <span className="truncate">{scopeLabel}</span>
                           </span>
                           {booking.phone && (
                             <span className="inline-flex items-center gap-1.5">
-                              <Phone size={12} className="text-slate-500" />
+                              <Phone size={12} className="text-ink-500" />
                               {booking.phone}
                             </span>
                           )}
                         </div>
 
                         {booking.notes && (
-                          <p className="flex items-start gap-1.5 text-[11px] italic text-slate-500">
+                          <p className="flex items-start gap-1.5 text-[11px] italic text-ink-500">
                             <StickyNote size={11} className="mt-0.5 shrink-0" />
                             “{booking.notes}”
                           </p>
                         )}
                       </div>
 
-                      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-slate-800 pt-3 lg:w-52 lg:justify-end lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+                      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-ink-800 pt-3 lg:w-52 lg:justify-end lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
                         {pending && (
                           <button
                             type="button"
                             disabled={busyAny}
                             onClick={() => openCheckIn(booking)}
                             className={cn(
-                              'inline-flex items-center gap-1.5 rounded-md bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400',
+                              'inline-flex items-center gap-1.5 rounded-md bg-brand-500 px-3 py-1.5 text-xs font-semibold text-ink-950 transition hover:bg-brand-400',
                               busyAny && 'cursor-not-allowed opacity-50'
                             )}
                           >
@@ -943,13 +943,13 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
         const modalBusyCheckIn = Boolean(busyKeys[`${checkInBooking.id}:checkin`])
         return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-lg rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-2xl shadow-black/60">
+          <div className="w-full max-w-lg rounded-xl border border-ink-700 bg-ink-900 p-5 shadow-2xl shadow-black/60">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-slate-100">
+                <h3 className="text-sm font-semibold text-ink-100">
                   Check-in · {checkInBooking.customerName}
                 </h3>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="mt-0.5 text-xs text-ink-400">
                   {formatDateTime(checkInBooking.startsAt)} → {formatTime(checkInBooking.endsAt)}
                 </p>
               </div>
@@ -960,25 +960,25 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                   setCheckInStationIds([])
                 }}
                 aria-label="Fechar"
-                className="rounded-md p-1 text-slate-500 transition hover:bg-slate-800 hover:text-slate-200"
+                className="rounded-md p-1 text-ink-500 transition hover:bg-ink-800 hover:text-ink-200"
               >
                 <X size={15} />
               </button>
             </div>
 
             {checkInBooking.mode === 'specific_stations' ? (
-              <div className="mt-4 rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+              <div className="mt-4 rounded-lg border border-ink-800 bg-ink-950/60 p-3">
                 <p className="gx-section-title">Estações desta reserva</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {checkInBooking.stationIds.map((id) => (
-                    <span key={id} className="gx-badge border-sky-500/30 text-sky-200">
+                    <span key={id} className="gx-badge border-tide-500/30 text-tide-200">
                       {stationMap.get(id)?.name ?? id}
                     </span>
                   ))}
                 </div>
               </div>
             ) : (
-              <div className="mt-4 rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+              <div className="mt-4 rounded-lg border border-ink-800 bg-ink-950/60 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="gx-section-title">
                     Estações para check-in ({checkInStationIds.length}/{checkInBooking.quantity})
@@ -986,12 +986,12 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                   <button
                     type="button"
                     onClick={() => setCheckInStationIds([])}
-                    className="text-[11px] font-medium text-emerald-300 transition hover:text-emerald-200"
+                    className="text-[11px] font-medium text-brand-300 transition hover:text-brand-200"
                   >
                     Escolha automática
                   </button>
                 </div>
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-[11px] text-ink-500">
                   Selecione exatamente {checkInBooking.quantity} estação(ões) ou deixe em branco para o motor escolher.
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -1009,11 +1009,11 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                         className={cn(
                           'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition',
                           selected
-                            ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-100'
-                            : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
+                            ? 'border-brand-400/60 bg-brand-500/20 text-brand-100'
+                            : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500'
                         )}
                       >
-                        {selected && <Check size={11} className="text-emerald-300" />}
+                        {selected && <Check size={11} className="text-brand-300" />}
                         {station.name}
                       </button>
                     )
@@ -1035,7 +1035,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                   setCheckInBooking(null)
                   setCheckInStationIds([])
                 }}
-                className="rounded-md border border-slate-700 bg-slate-800/70 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-600"
+                className="rounded-md border border-ink-700 bg-ink-800/70 px-3 py-2 text-xs font-medium text-ink-300 transition hover:border-ink-600"
               >
                 Cancelar
               </button>
@@ -1056,7 +1056,7 @@ export default function BookingsTab({ onDataChanged }: BookingsTabProps) {
                   )
                 }
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400',
+                  'inline-flex items-center gap-1.5 rounded-md bg-brand-500 px-4 py-2 text-xs font-semibold text-ink-950 transition hover:bg-brand-400',
                   modalBusyCheckIn && 'cursor-not-allowed opacity-50'
                 )}
               >

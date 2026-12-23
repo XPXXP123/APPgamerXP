@@ -35,10 +35,10 @@ const CATEGORY_GROUPS: ReadonlyArray<{ key: StationCategory; label: string }> = 
 ]
 
 const STATUS_META: Record<SessionStatus, { label: string; className: string }> = {
-  active: { label: 'Ativa', className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' },
+  active: { label: 'Ativa', className: 'border-brand-500/30 bg-brand-500/10 text-brand-300' },
   paused_incident: { label: 'Em incidente', className: 'border-amber-500/30 bg-amber-500/10 text-amber-300' },
   expired_unacked: { label: 'Vencida', className: 'border-rose-500/30 bg-rose-500/10 text-rose-300' },
-  finished: { label: 'Encerrada', className: 'border-slate-700 bg-slate-800/60 text-slate-400' }
+  finished: { label: 'Encerrada', className: 'border-ink-700 bg-ink-800/60 text-ink-400' }
 }
 
 const MINUTE_MS = 60_000
@@ -180,10 +180,10 @@ export default function CorujaoGroupCard({
   const overdueMs = Math.max(0, serverTime - earliestEndAt)
   const pct = clamp((remainingMs / Math.max(1, earliestEndSession.initialDurationMs)) * 100, 0, 100)
 
-  let barClass = 'bg-slate-500'
+  let barClass = 'bg-ink-500'
   if (expired) barClass = 'bg-rose-600'
   else if (isAllPaused) barClass = 'bg-amber-500/70'
-  else if (remainingMs > CAUTION_MS) barClass = 'bg-emerald-500'
+  else if (remainingMs > CAUTION_MS) barClass = 'bg-brand-500'
   else if (remainingMs > WARN_MS) barClass = 'bg-amber-400'
   else barClass = 'bg-rose-500 animate-pulse'
 
@@ -196,7 +196,7 @@ export default function CorujaoGroupCard({
         ? 'text-rose-300'
         : remainingMs <= CAUTION_MS
           ? 'text-amber-300'
-          : 'text-emerald-300'
+          : 'text-brand-300'
 
   async function runAction(
     key: string,
@@ -225,23 +225,23 @@ export default function CorujaoGroupCard({
   }
 
   return (
-    <li className="gx-card border-violet-500/30 bg-gradient-to-br from-violet-950/20 via-slate-900/60 to-slate-900/50 transition hover:border-violet-400/45">
+    <li className="gx-card border-royal-500/30 bg-gradient-to-br from-royal-950/20 via-ink-900/60 to-ink-900/50 transition hover:border-royal-400/45">
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex flex-wrap items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-violet-500/30 bg-violet-500/15 text-violet-300">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-royal-500/30 bg-royal-500/15 text-royal-300">
               {isUnlimitedGroup ? <InfinityIcon size={18} /> : <Layers size={18} />}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="truncate text-sm font-semibold text-slate-100">
+                <p className="truncate text-sm font-semibold text-ink-100">
                   {primarySession.customerName}
                 </p>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-violet-500/40 bg-violet-500/15 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-violet-200">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-royal-500/40 bg-royal-500/15 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-royal-200">
                   {isUnlimitedGroup ? (
-                    <InfinityIcon size={11} className="text-emerald-300" />
+                    <InfinityIcon size={11} className="text-brand-300" />
                   ) : (
-                    <Layers size={11} className="text-emerald-300" />
+                    <Layers size={11} className="text-brand-300" />
                   )}
                   {isUnlimitedGroup ? 'ILIMITADO' : 'GRUPO'} · {sortedSessions.length} MÁQUINAS
                 </span>
@@ -276,7 +276,7 @@ export default function CorujaoGroupCard({
                           ? 'border-rose-500/35 bg-rose-500/10 text-rose-200'
                           : memberPaused
                             ? 'border-amber-500/35 bg-amber-500/10 text-amber-200'
-                            : 'border-slate-700/80 bg-slate-900/80 text-slate-200'
+                            : 'border-ink-700/80 bg-ink-900/80 text-ink-200'
                       )}
                     >
                       <StationIcon
@@ -287,7 +287,7 @@ export default function CorujaoGroupCard({
                             ? 'text-rose-300'
                             : memberPaused
                               ? 'text-amber-300'
-                              : 'text-emerald-300'
+                              : 'text-brand-300'
                         )}
                       />
                       <span>{station?.name ?? 'Estação desconhecida'}</span>
@@ -301,11 +301,11 @@ export default function CorujaoGroupCard({
           <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
             <div>
               <p className="gx-section-title">Início</p>
-              <p className="mt-0.5 font-mono text-sm tabular-nums text-slate-200">
+              <p className="mt-0.5 font-mono text-sm tabular-nums text-ink-200">
                 {formatTime(earliestStartAt)}
               </p>
               {hasModifiedStart && (
-                <p className="mt-0.5 text-[10px] text-slate-500">
+                <p className="mt-0.5 text-[10px] text-ink-500">
                   Original {formatTime(earliestOriginalStartAt)}
                 </p>
               )}
@@ -314,7 +314,7 @@ export default function CorujaoGroupCard({
               <p className="gx-section-title">{isUnlimitedGroup ? 'Término' : 'Término previsto'}</p>
               <p
                 className={cn(
-                  'mt-0.5 text-sm tabular-nums text-slate-200',
+                  'mt-0.5 text-sm tabular-nums text-ink-200',
                   !isUnlimitedGroup && 'font-mono'
                 )}
               >
@@ -329,7 +329,7 @@ export default function CorujaoGroupCard({
                 <span
                   className={cn(
                     'font-mono text-lg font-semibold tabular-nums',
-                    isUnlimitedGroup ? 'text-violet-300' : remainingTone
+                    isUnlimitedGroup ? 'text-royal-300' : remainingTone
                   )}
                 >
                   {isUnlimitedGroup ? formatRemaining(elapsedMs) : remainingLabel}
@@ -351,12 +351,12 @@ export default function CorujaoGroupCard({
 
           {!isUnlimitedGroup && (
             <div>
-              <div className="mb-1 flex items-center justify-between text-[10px] text-slate-500">
+              <div className="mb-1 flex items-center justify-between text-[10px] text-ink-500">
                 <span>Progresso do tempo do grupo</span>
                 <span className="tabular-nums">{Math.round(pct)}%</span>
               </div>
               <div
-                className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800"
+                className="h-1.5 w-full overflow-hidden rounded-full bg-ink-800"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -369,13 +369,13 @@ export default function CorujaoGroupCard({
           )}
 
           {uniqueNotes.length > 0 && (
-            <p className="line-clamp-2 text-[11px] italic text-slate-500">
+            <p className="line-clamp-2 text-[11px] italic text-ink-500">
               “{uniqueNotes.join(' · ')}”
             </p>
           )}
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-slate-800 pt-3 lg:w-52 lg:flex-col lg:items-stretch lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-ink-800 pt-3 lg:w-52 lg:flex-col lg:items-stretch lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
           <p className="gx-section-title hidden lg:block">Ações do grupo</p>
           {!isUnlimitedGroup && (
             <div className="flex w-full flex-wrap gap-1.5">
@@ -389,7 +389,7 @@ export default function CorujaoGroupCard({
                   type="button"
                   disabled={busy !== null}
                   onClick={() => extendGroup(option.ms, option.key)}
-                  className="flex-1 rounded-md border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex-1 rounded-md border border-ink-700 bg-ink-800/60 px-2 py-1.5 text-[11px] font-medium text-ink-300 transition hover:border-brand-500/40 hover:text-brand-300 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy === option.key ? '...' : option.label}
                 </button>
@@ -405,7 +405,7 @@ export default function CorujaoGroupCard({
                 setConfirmFinishSessionId(null)
                 setConfirmFinishGroup(true)
               }}
-              className="flex w-full items-center justify-center gap-1.5 rounded-md border border-rose-500/45 bg-gradient-to-r from-violet-500/20 to-rose-500/20 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:from-violet-500/30 hover:to-rose-500/30 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-1.5 rounded-md border border-rose-500/45 bg-gradient-to-r from-royal-500/20 to-rose-500/20 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:from-royal-500/30 hover:to-rose-500/30 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <TriangleAlert size={13} /> {isUnlimitedGroup ? 'Encerrar Ilimitado' : 'Encerrar Grupo'}
             </button>
@@ -426,7 +426,7 @@ export default function CorujaoGroupCard({
                       () => setConfirmFinishGroup(false)
                     )
                   }
-                  className="flex-1 rounded bg-rose-500 px-2 py-1.5 text-[11px] font-semibold text-slate-950 transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex-1 rounded bg-rose-500 px-2 py-1.5 text-[11px] font-semibold text-ink-950 transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy === 'finish-group' ? '...' : 'Confirmar'}
                 </button>
@@ -434,7 +434,7 @@ export default function CorujaoGroupCard({
                   type="button"
                   disabled={busy !== null}
                   onClick={() => setConfirmFinishGroup(false)}
-                  className="flex-1 rounded border border-slate-700 bg-slate-800 px-2 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-slate-600"
+                  className="flex-1 rounded border border-ink-700 bg-ink-800 px-2 py-1.5 text-[11px] font-medium text-ink-300 transition hover:border-ink-600"
                 >
                   Cancelar
                 </button>
@@ -449,8 +449,8 @@ export default function CorujaoGroupCard({
             className={cn(
               'flex w-full items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-xs font-medium transition',
               expanded
-                ? 'border-violet-400/50 bg-violet-500/15 text-violet-200'
-                : 'border-slate-700 bg-slate-800/60 text-slate-300 hover:border-violet-500/40 hover:text-violet-200'
+                ? 'border-royal-400/50 bg-royal-500/15 text-royal-200'
+                : 'border-ink-700 bg-ink-800/60 text-ink-300 hover:border-royal-500/40 hover:text-royal-200'
             )}
           >
             {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -460,7 +460,7 @@ export default function CorujaoGroupCard({
       </div>
 
       {expanded && (
-        <div className="mt-4 space-y-2 border-t border-slate-800 pt-3">
+        <div className="mt-4 space-y-2 border-t border-ink-800 pt-3">
           {sortedSessions.map((member) => {
             const station = stationMap.get(member.stationId)
             const category = station ? CATEGORY_META[station.category] : null
@@ -480,7 +480,7 @@ export default function CorujaoGroupCard({
               ? `+${formatMMSS(memberOverdue)} vencido`
               : formatRemaining(memberRemaining)
             const memberTone = memberUnlimited
-              ? 'text-violet-300'
+              ? 'text-royal-300'
               : memberExpired
                 ? 'text-rose-400'
                 : memberPaused
@@ -489,7 +489,7 @@ export default function CorujaoGroupCard({
                     ? 'text-rose-300'
                     : memberRemaining <= CAUTION_MS
                       ? 'text-amber-300'
-                      : 'text-emerald-300'
+                      : 'text-brand-300'
 
             const isSwapping = swappingSessionId === member.id
             const isConfirmingFinish = confirmFinishSessionId === member.id
@@ -508,20 +508,20 @@ export default function CorujaoGroupCard({
             return (
               <div
                 key={member.id}
-                className="rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2.5"
+                className="rounded-lg border border-ink-800 bg-ink-950/50 px-3 py-2.5"
               >
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-800/80 text-sky-300">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-ink-800/80 text-tide-300">
                       <StationIcon size={15} />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="truncate text-xs font-semibold text-slate-100">
+                        <p className="truncate text-xs font-semibold text-ink-100">
                           {station?.name ?? 'Estação desconhecida'}
                         </p>
                         {category && (
-                          <span className="shrink-0 text-[10px] text-slate-500">
+                          <span className="shrink-0 text-[10px] text-ink-500">
                             · {category.label}
                           </span>
                         )}
@@ -540,7 +540,7 @@ export default function CorujaoGroupCard({
                             ? formatRemaining(Math.max(0, serverTime - member.startedAt))
                             : memberRemainingLabel}
                         </span>
-                        <span className="text-slate-500">
+                        <span className="text-ink-500">
                           {memberUnlimited
                             ? 'Manual · Virada 00:00'
                             : `Término ${formatTime(member.expectedEndAt)}`}
@@ -568,8 +568,8 @@ export default function CorujaoGroupCard({
                       className={cn(
                         'inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
                         isSwapping
-                          ? 'border-sky-400/60 bg-sky-500/20 text-sky-200'
-                          : 'border-sky-500/35 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20'
+                          ? 'border-tide-400/60 bg-tide-500/20 text-tide-200'
+                          : 'border-tide-500/35 bg-tide-500/10 text-tide-300 hover:bg-tide-500/20'
                       )}
                     >
                       <ArrowRightLeft size={12} /> Trocar máquina
@@ -612,7 +612,7 @@ export default function CorujaoGroupCard({
                               () => setConfirmFinishSessionId(null)
                             )
                           }
-                          className="rounded bg-rose-500 px-2 py-0.5 text-[10px] font-semibold text-slate-950 transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="rounded bg-rose-500 px-2 py-0.5 text-[10px] font-semibold text-ink-950 transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {busy === `finish-${member.id}` ? '...' : 'Confirmar'}
                         </button>
@@ -620,7 +620,7 @@ export default function CorujaoGroupCard({
                           type="button"
                           disabled={busy !== null}
                           onClick={() => setConfirmFinishSessionId(null)}
-                          className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300 transition hover:border-slate-600"
+                          className="rounded border border-ink-700 bg-ink-800 px-2 py-0.5 text-[10px] font-medium text-ink-300 transition hover:border-ink-600"
                         >
                           Cancelar
                         </button>
@@ -630,7 +630,7 @@ export default function CorujaoGroupCard({
                 </div>
 
                 {isSwapping && (
-                  <div className="mt-2.5 rounded-md border border-sky-500/25 bg-slate-900/80 p-2.5">
+                  <div className="mt-2.5 rounded-md border border-tide-500/25 bg-ink-900/80 p-2.5">
                     {swapOptions.length === 0 ? (
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-[11px] text-amber-300/90">
@@ -642,7 +642,7 @@ export default function CorujaoGroupCard({
                             setSwappingSessionId(null)
                             setSwapTargetId('')
                           }}
-                          className="rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-600"
+                          className="rounded border border-ink-700 bg-ink-800 px-2.5 py-1 text-[11px] font-medium text-ink-300 transition hover:border-ink-600"
                         >
                           Cancelar
                         </button>
@@ -656,7 +656,7 @@ export default function CorujaoGroupCard({
                             setError(null)
                           }}
                           aria-label={`Nova estação para ${station?.name ?? member.stationId}`}
-                          className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-sky-500/50"
+                          className="min-w-0 flex-1 rounded-md border border-ink-700 bg-ink-950 px-2.5 py-1.5 text-xs text-ink-100 outline-none focus:border-tide-500/50"
                         >
                           <option value="">Selecione a nova estação...</option>
                           {CATEGORY_GROUPS.map((group) => {
@@ -693,7 +693,7 @@ export default function CorujaoGroupCard({
                                 }
                               )
                             }
-                            className="rounded-md bg-sky-500 px-2.5 py-1.5 text-[11px] font-semibold text-slate-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="rounded-md bg-tide-500 px-2.5 py-1.5 text-[11px] font-semibold text-ink-950 transition hover:bg-tide-400 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {busy === `swap-${member.id}` ? '...' : 'Confirmar'}
                           </button>
@@ -705,7 +705,7 @@ export default function CorujaoGroupCard({
                               setSwapTargetId('')
                               setError(null)
                             }}
-                            className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-slate-600 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="rounded-md border border-ink-700 bg-ink-800 px-2.5 py-1.5 text-[11px] font-medium text-ink-300 transition hover:border-ink-600 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             Cancelar
                           </button>

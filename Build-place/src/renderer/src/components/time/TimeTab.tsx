@@ -147,12 +147,12 @@ function KpiCard({
 }) {
   return (
     <div className="gx-card flex items-center gap-3">
-      <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-800/70', tone)}>
+      <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-ink-800/70', tone)}>
         <Icon size={18} />
       </div>
       <div className="min-w-0">
         <p className={cn('text-2xl font-semibold leading-none tabular-nums', tone)}>{value}</p>
-        <p className="mt-1 truncate text-xs text-slate-500">{label}</p>
+        <p className="mt-1 truncate text-xs text-ink-500">{label}</p>
       </div>
     </div>
   )
@@ -630,22 +630,22 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
   return (
     <section className="space-y-5">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard icon={Activity} label="Ativas" value={summary.active} tone="text-emerald-300" />
+        <KpiCard icon={Activity} label="Ativas" value={summary.active} tone="text-brand-300" />
         <KpiCard icon={TriangleAlert} label="Alertas Vencidos" value={summary.expired} tone="text-rose-300" />
         <KpiCard icon={CircleAlert} label="Em Incidente" value={summary.incident} tone="text-amber-300" />
-        <KpiCard icon={CircleCheck} label="Estações Livres" value={summary.free} tone="text-sky-300" />
+        <KpiCard icon={CircleCheck} label="Estações Livres" value={summary.free} tone="text-tide-300" />
       </div>
 
       <div className="gx-panel">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-800 px-5 py-4">
           <div>
             <h2 className="text-sm font-semibold">Nova Entrada</h2>
-            <p className="text-xs text-slate-500">Inicie uma sessão em uma estação livre</p>
+            <p className="text-xs text-ink-500">Inicie uma sessão em uma estação livre</p>
           </div>
           <button
             type="button"
             onClick={() => setShowForm((value) => !value)}
-            className="gx-badge transition hover:border-emerald-500/40 hover:text-emerald-300"
+            className="gx-badge transition hover:border-brand-500/40 hover:text-brand-300"
           >
             {showForm ? <X size={12} /> : <Plus size={12} />}
             {showForm ? 'Ocultar formulário' : 'Abrir formulário'}
@@ -664,7 +664,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                     setFormError(null)
                   }}
                   placeholder="Ex.: Maria Souza"
-                  className="mt-1.5 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-emerald-500/50"
+                  className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-brand-500/50"
                 />
               </label>
 
@@ -673,12 +673,12 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                   <span className="gx-section-title">
                     {multiMode ? 'Estações livres (Grupo) *' : 'Estação livre *'}
                   </span>
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-violet-300">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-royal-300">
                     <input
                       type="checkbox"
                       checked={multiMode}
                       onChange={(event) => handleToggleMultiMode(event.target.checked)}
-                      className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 accent-violet-500"
+                      className="h-3.5 w-3.5 rounded border-ink-600 bg-ink-900 accent-royal-500"
                     />
                     <Layers size={12} className="shrink-0" />
                     Ocupar várias máquinas (Grupo)
@@ -693,7 +693,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                         setStationId(event.target.value)
                         setFormError(null)
                       }}
-                      className="mt-1.5 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-500/50"
+                      className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-100 outline-none focus:border-brand-500/50"
                     >
                       <option value="">Selecione a estação...</option>
                       {renderStationOptions()}
@@ -709,7 +709,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                           'mt-1.5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium',
                           maxAllowedMs < MIN_BOOKING_SESSION_MS
                             ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
-                            : 'border-sky-500/35 bg-sky-500/10 text-sky-200'
+                            : 'border-tide-500/35 bg-tide-500/10 text-tide-200'
                         )}
                       >
                         <CalendarClock size={11} /> {reservationBadgeText}
@@ -717,16 +717,16 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                     )}
                   </>
                 ) : (
-                  <div className="mt-1.5 rounded-lg border border-violet-500/30 bg-slate-950/60 p-3">
+                  <div className="mt-1.5 rounded-lg border border-royal-500/30 bg-ink-950/60 p-3">
                     <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/35 bg-violet-500/15 px-2.5 py-0.5 text-[11px] font-medium text-violet-200 tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-royal-500/35 bg-royal-500/15 px-2.5 py-0.5 text-[11px] font-medium text-royal-200 tabular-nums">
                         {selectedStationIds.length} máquina(s) selecionada(s)
                       </span>
                       <button
                         type="button"
                         disabled={selectedStationIds.length === 0}
                         onClick={() => setSelectedStationIds([])}
-                        className="rounded-md border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-600 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="rounded-md border border-ink-700 bg-ink-800/70 px-2.5 py-1 text-[11px] font-medium text-ink-300 transition hover:border-ink-600 hover:text-ink-100 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         Limpar seleção
                       </button>
@@ -745,7 +745,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                           if (groupStations.length === 0) return null
                           return (
                             <div key={group.key}>
-                              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-500">
                                 {group.label}
                               </p>
                               <div className="flex flex-wrap gap-1.5">
@@ -763,14 +763,14 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                                       className={cn(
                                         'inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition',
                                         selected
-                                          ? 'border-violet-400/60 bg-violet-500/20 text-violet-100 ring-1 ring-inset ring-emerald-400/30'
-                                          : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 hover:text-slate-100'
+                                          ? 'border-royal-400/60 bg-royal-500/20 text-royal-100 ring-1 ring-inset ring-brand-400/30'
+                                          : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500 hover:text-ink-100'
                                       )}
                                     >
-                                      {selected && <Check size={12} className="text-emerald-300" />}
+                                      {selected && <Check size={12} className="text-brand-300" />}
                                       {station.name}
                                       {limited && (
-                                        <span className="ml-0.5 inline-flex items-center gap-0.5 text-[10px] text-sky-300/90">
+                                        <span className="ml-0.5 inline-flex items-center gap-0.5 text-[10px] text-tide-300/90">
                                           <CalendarClock size={10} /> {formatCap(cap)}
                                         </span>
                                       )}
@@ -816,11 +816,11 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                             'inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition',
                             active
                               ? preset.isUnlimited
-                                ? 'border-violet-400/60 bg-violet-500/15 text-violet-200'
-                                : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                                ? 'border-royal-400/60 bg-royal-500/15 text-royal-200'
+                                : 'border-brand-500/40 bg-brand-500/10 text-brand-300'
                               : preset.isUnlimited
-                                ? 'border-violet-500/30 bg-violet-500/5 text-violet-300 hover:border-violet-400/50'
-                                : 'border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-600',
+                                ? 'border-royal-500/30 bg-royal-500/5 text-royal-300 hover:border-royal-400/50'
+                                : 'border-ink-700 bg-ink-800/60 text-ink-300 hover:border-ink-600',
                             blocked && 'cursor-not-allowed opacity-40'
                           )}
                         >
@@ -829,7 +829,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                         </button>
                       )
                     })}
-                    <label className="flex items-center gap-2 text-xs text-slate-400 sm:ml-auto">
+                    <label className="flex items-center gap-2 text-xs text-ink-400 sm:ml-auto">
                       Minutos customizados
                       <input
                         type="number"
@@ -837,7 +837,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                         value={customMinutes}
                         onChange={(event) => handleCustomMinutes(event.target.value)}
                         placeholder="Ex.: 45"
-                        className="w-24 rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-sm tabular-nums text-slate-100 outline-none placeholder:text-slate-600 focus:border-emerald-500/50"
+                        className="w-24 rounded-md border border-ink-700 bg-ink-900 px-2 py-1.5 text-sm tabular-nums text-ink-100 outline-none placeholder:text-ink-500 focus:border-brand-500/50"
                       />
                     </label>
                   </div>
@@ -854,7 +854,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                           setStartTimeStr(event.target.value)
                           setFormError(null)
                         }}
-                        className="w-full rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-sm tabular-nums text-slate-100 outline-none focus:border-emerald-500/50"
+                        className="w-full rounded-md border border-ink-700 bg-ink-900 px-2.5 py-1.5 text-sm tabular-nums text-ink-100 outline-none focus:border-brand-500/50"
                       />
                       <button
                         type="button"
@@ -865,35 +865,35 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                         className={cn(
                           'shrink-0 rounded-md border px-2.5 py-1.5 text-xs font-medium transition',
                           !startTimeStr
-                            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                            : 'border-slate-700 bg-slate-800/70 text-slate-300 hover:border-slate-600'
+                            ? 'border-brand-500/40 bg-brand-500/10 text-brand-300'
+                            : 'border-ink-700 bg-ink-800/70 text-ink-300 hover:border-ink-600'
                         )}
                       >
                         Agora
                       </button>
                     </div>
                   </label>
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="mt-1 text-[11px] text-ink-500">
                     Deixe vazio para usar o horário atual
                   </p>
                 </div>
               </div>
 
-              <p className="flex flex-wrap items-center gap-1.5 rounded-md border border-slate-800 bg-slate-950/50 px-3 py-2 text-xs text-slate-300 tabular-nums">
-                <Clock size={13} className={cn('shrink-0', unlimited ? 'text-violet-400' : 'text-emerald-400')} />
+              <p className="flex flex-wrap items-center gap-1.5 rounded-md border border-ink-800 bg-ink-950/50 px-3 py-2 text-xs text-ink-300 tabular-nums">
+                <Clock size={13} className={cn('shrink-0', unlimited ? 'text-royal-400' : 'text-brand-400')} />
                 {unlimited ? (
                   <span>
-                    Início: <strong className="font-mono text-slate-100">{formatTime(previewStartAt)}</strong>
-                    {' · '} Modo: <strong className="text-violet-300">Ilimitado</strong> (encerra ao remover
+                    Início: <strong className="font-mono text-ink-100">{formatTime(previewStartAt)}</strong>
+                    {' · '} Modo: <strong className="text-royal-300">Ilimitado</strong> (encerra ao remover
                     manualmente ou na virada do dia 00:00)
                   </span>
                 ) : previewEndAt !== null ? (
                   <>
                     <span>
-                      Início: <strong className="font-mono text-slate-100">{formatTime(previewStartAt)}</strong>
+                      Início: <strong className="font-mono text-ink-100">{formatTime(previewStartAt)}</strong>
                       {' · '}
                       Término previsto:{' '}
-                      <strong className="font-mono text-slate-100">{formatTime(previewEndAt)}</strong>
+                      <strong className="font-mono text-ink-100">{formatTime(previewEndAt)}</strong>
                     </span>
                     {previewAlreadyExpired && (
                       <span className="font-medium text-amber-300">
@@ -903,7 +903,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                   </>
                 ) : (
                   <span>
-                    Início: <strong className="font-mono text-slate-100">{formatTime(previewStartAt)}</strong>
+                    Início: <strong className="font-mono text-ink-100">{formatTime(previewStartAt)}</strong>
                     {' · '}
                     Informe uma duração válida
                   </span>
@@ -916,7 +916,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                     'flex flex-wrap items-center gap-1.5 rounded-md border px-3 py-2 text-xs',
                     durationExceedsCap || unlimitedBlockedByBooking || maxAllowedMs < MIN_BOOKING_SESSION_MS
                       ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
-                      : 'border-sky-500/25 bg-sky-500/5 text-sky-200/90'
+                      : 'border-tide-500/25 bg-tide-500/5 text-tide-200/90'
                   )}
                 >
                   <CalendarClock size={13} className="shrink-0" />
@@ -942,7 +942,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
                 placeholder="Ex.: cliente preferiu o PC 03"
-                className="mt-1.5 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-emerald-500/50"
+                className="mt-1.5 w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-brand-500/50"
               />
             </label>
 
@@ -967,7 +967,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                 type="button"
                 disabled={formBusy || durationExceedsCap || (unlimited && unlimitedBlockedByBooking)}
                 onClick={() => void handleCreate()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-brand-500 px-4 py-2 text-xs font-semibold text-ink-950 transition hover:bg-brand-400 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Zap size={14} fill="currentColor" />
                 {formBusy ? 'Iniciando...' : 'Iniciar Sessão'}
@@ -978,7 +978,7 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
       </div>
 
       <div className="gx-panel">
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-800 px-5 py-3">
+        <div className="flex flex-wrap items-center gap-3 border-b border-ink-800 px-5 py-3">
           <div className="flex flex-wrap gap-1.5">
             {FILTERS.map((item) => (
               <button
@@ -988,8 +988,8 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
                 className={cn(
                   'rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition',
                   filter === item.id
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                    : 'border-slate-800 bg-slate-900/40 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                    ? 'border-brand-500/40 bg-brand-500/10 text-brand-300'
+                    : 'border-ink-800 bg-ink-900/40 text-ink-400 hover:border-ink-700 hover:text-ink-200'
                 )}
               >
                 {item.label}
@@ -998,19 +998,19 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
           </div>
 
           <label className="relative ml-auto flex min-w-[180px] flex-1 items-center sm:max-w-xs">
-            <Search size={13} className="pointer-events-none absolute left-2.5 text-slate-500" />
+            <Search size={13} className="pointer-events-none absolute left-2.5 text-ink-500" />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar cliente ou máquina"
-              className="w-full rounded-md border border-slate-700 bg-slate-900 py-1.5 pl-8 pr-8 text-xs text-slate-100 outline-none placeholder:text-slate-600 focus:border-emerald-500/50"
+              className="w-full rounded-md border border-ink-700 bg-ink-900 py-1.5 pl-8 pr-8 text-xs text-ink-100 outline-none placeholder:text-ink-500 focus:border-brand-500/50"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Limpar busca"
-                className="absolute right-2 text-slate-500 transition hover:text-slate-200"
+                className="absolute right-2 text-ink-500 transition hover:text-ink-200"
               >
                 <X size={13} />
               </button>
@@ -1025,8 +1025,8 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
             className={cn(
               'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition',
               soundEnabled
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                : 'border-slate-800 bg-slate-900/40 text-slate-500 hover:text-slate-300'
+                ? 'border-brand-500/30 bg-brand-500/10 text-brand-300'
+                : 'border-ink-800 bg-ink-900/40 text-ink-500 hover:text-ink-300'
             )}
           >
             {soundEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
@@ -1037,11 +1037,11 @@ export default function TimeTab({ sessions, stations, serverTime, onDataChanged 
         <div className="p-5">
           {visibleSessions.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-500">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-ink-800 bg-ink-900 text-ink-500">
                 <Users size={22} />
               </div>
-              <p className="text-sm font-medium text-slate-300">Nenhuma sessão encontrada</p>
-              <p className="max-w-sm text-xs leading-relaxed text-slate-500">
+              <p className="text-sm font-medium text-ink-300">Nenhuma sessão encontrada</p>
+              <p className="max-w-sm text-xs leading-relaxed text-ink-500">
                 Inicie uma sessão no formulário acima ou ajuste os filtros e a busca.
               </p>
             </div>

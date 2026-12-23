@@ -227,7 +227,7 @@ function NumericField({
         }
       }}
       className={cn(
-        'w-14 rounded-md border border-slate-700 bg-slate-950/80 px-1.5 py-1 text-center text-sm font-bold tabular-nums text-slate-100 outline-none transition focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30 disabled:opacity-50',
+        'w-14 rounded-md border border-ink-700 bg-ink-950/80 px-1.5 py-1 text-center text-sm font-bold tabular-nums text-ink-100 outline-none transition focus:border-brand-500/60 focus:ring-1 focus:ring-brand-500/30 disabled:opacity-50',
         className
       )}
     />
@@ -238,11 +238,11 @@ const SERIES_FORMATS: ReadonlyArray<SeriesFormat> = ['BO1', 'BO3', 'BO5', 'FT2',
 const COLOR_SWATCHES = ['#10b981', '#38bdf8', '#a855f7', '#f59e0b', '#ef4444', '#f8fafc']
 
 const BTN =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-ink-700 bg-ink-800/60 px-3 py-2 text-xs font-medium text-ink-200 transition hover:border-brand-500/40 hover:text-brand-300 disabled:cursor-not-allowed disabled:opacity-40'
 const BTN_SOFT =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-[11px] font-medium text-slate-400 transition hover:border-slate-600 hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-ink-800 bg-ink-900/60 px-2.5 py-1.5 text-[11px] font-medium text-ink-400 transition hover:border-ink-600 hover:text-ink-200 disabled:cursor-not-allowed disabled:opacity-40'
 const INPUT =
-  'w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30 disabled:opacity-50'
+  'w-full rounded-lg border border-ink-700 bg-ink-950/60 px-3 py-2 text-sm text-ink-100 outline-none transition placeholder:text-ink-500 focus:border-brand-500/60 focus:ring-1 focus:ring-brand-500/30 disabled:opacity-50'
 const SECTION_TITLE = 'gx-section-title mb-3'
 
 // ---------------------------------------------------------------------------
@@ -272,10 +272,10 @@ function Section({
 }) {
   return (
     <section className="gx-panel">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-800 px-5 py-4">
         <div>
           <h2 className="text-sm font-semibold">{title}</h2>
-          <p className="text-xs text-slate-500">{caption}</p>
+          <p className="text-xs text-ink-500">{caption}</p>
         </div>
         {badge}
       </div>
@@ -770,7 +770,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                 value={t?.color ?? '#ffffff'}
                 disabled={disabled}
                 onChange={(event) => updateTeam(team, { color: event.target.value })}
-                className="h-9 w-12 shrink-0 cursor-pointer rounded border border-slate-700 bg-slate-950 p-0.5 disabled:opacity-50"
+                className="h-9 w-12 shrink-0 cursor-pointer rounded border border-ink-700 bg-ink-950 p-0.5 disabled:opacity-50"
               />
               <div className="flex flex-wrap gap-1.5">
                 {COLOR_SWATCHES.map((color) => (
@@ -782,7 +782,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                     onClick={() => updateTeam(team, { color })}
                     className={cn(
                       'h-5 w-5 rounded-full border-2 transition disabled:opacity-40',
-                      t?.color?.toLowerCase() === color ? 'border-white' : 'border-slate-700 hover:border-slate-400'
+                      t?.color?.toLowerCase() === color ? 'border-white' : 'border-ink-700 hover:border-ink-400'
                     )}
                     style={{ backgroundColor: color }}
                   />
@@ -804,7 +804,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
         </div>
 
         <div className="grid gap-2 sm:grid-cols-2">
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2">
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-ink-800 bg-ink-950/50 px-3 py-2">
             <span className="gx-section-title !mb-0">Placar</span>
             <div className="flex items-center gap-1.5">
               <button
@@ -835,7 +835,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2">
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-ink-800 bg-ink-950/50 px-3 py-2">
             <span className="gx-section-title !mb-0">Placar da série</span>
             <div className="flex items-center gap-1.5">
               <button
@@ -867,7 +867,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </div>
         </div>
 
-        <div className="space-y-2 border-t border-slate-800 pt-3">
+        <div className="space-y-2 border-t border-ink-800 pt-3">
           <p className={SECTION_TITLE}>Logo local</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={BTN_SOFT} disabled={disabled} onClick={() => pickLogo(team)}>
@@ -888,7 +888,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
               {logos.map((logo) => (
                 <div
                   key={logo.id}
-                  className="group relative flex h-10 w-10 items-center justify-center rounded-md border border-slate-700 bg-slate-950/60 p-1"
+                  className="group relative flex h-10 w-10 items-center justify-center rounded-md border border-ink-700 bg-ink-950/60 p-1"
                   title={logo.name}
                 >
                   <button
@@ -947,14 +947,14 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
             className={cn(
               'gx-badge',
               isOpen
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-slate-700 bg-slate-800/70 text-slate-400'
+                ? 'border-brand-500/40 bg-brand-500/10 text-brand-300'
+                : 'border-ink-700 bg-ink-800/70 text-ink-400'
             )}
           >
             <span
               className={cn(
                 'h-2 w-2 rounded-full',
-                isOpen ? 'animate-pulse bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]' : 'bg-slate-500'
+                isOpen ? 'animate-pulse bg-brand-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]' : 'bg-ink-500'
               )}
             />
             {isOpen ? 'NO AR' : 'OFFLINE'}
@@ -1080,30 +1080,30 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
         </div>
 
         {testMode && (
-          <p className="mt-3 text-[11px] text-slate-500">
+          <p className="mt-3 text-[11px] text-ink-500">
             Modo teste 1280×720 — o preview usa um monitor único/principal; conecte uma segunda tela para o HUD cheio.
           </p>
         )}
 
-        <div className="mt-4 rounded-lg border border-slate-800 bg-slate-950/50 p-3">
+        <div className="mt-4 rounded-lg border border-ink-800 bg-ink-950/50 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Globe size={14} className="shrink-0 text-slate-400" />
-              <span className="text-xs font-semibold text-slate-200">
+              <Globe size={14} className="shrink-0 text-ink-400" />
+              <span className="text-xs font-semibold text-ink-200">
                 OBS Studio — Browser Source (loopback 127.0.0.1:4545)
               </span>
               <span
                 className={cn(
                   'gx-badge',
                   obsStatus?.running
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                    : 'border-slate-700 bg-slate-800/70 text-slate-400'
+                    ? 'border-brand-500/40 bg-brand-500/10 text-brand-300'
+                    : 'border-ink-700 bg-ink-800/70 text-ink-400'
                 )}
               >
                 <span
                   className={cn(
                     'h-1.5 w-1.5 rounded-full',
-                    obsStatus?.running ? 'animate-pulse bg-emerald-400' : 'bg-slate-500'
+                    obsStatus?.running ? 'animate-pulse bg-brand-400' : 'bg-ink-500'
                   )}
                 />
                 {obsStatus?.running
@@ -1125,10 +1125,10 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </div>
 
           {obsStatus?.running && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-800 bg-slate-900/60 px-3 py-2">
-              <code className="truncate font-mono text-xs text-emerald-300">{obsStatus.url}</code>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-ink-800 bg-ink-900/60 px-3 py-2">
+              <code className="truncate font-mono text-xs text-brand-300">{obsStatus.url}</code>
               <button type="button" className={BTN_SOFT} onClick={() => void copyObsUrl()}>
-                {copiedObsUrl ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                {copiedObsUrl ? <Check size={12} className="text-brand-400" /> : <Copy size={12} />}
                 {copiedObsUrl ? 'Copiado!' : 'Copiar URL'}
               </button>
             </div>
@@ -1156,7 +1156,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                 selectedRoundNumber={selectedRoundNumber}
               />
             ) : (
-              <div className="flex aspect-video w-full items-center justify-center rounded bg-slate-950 text-xs uppercase tracking-widest text-slate-600">
+              <div className="flex aspect-video w-full items-center justify-center rounded bg-ink-950 text-xs uppercase tracking-widest text-ink-500">
                 Carregando prévia do HUD…
               </div>
             )}
@@ -1176,14 +1176,14 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                   className={cn(
                     'flex flex-col items-center gap-2 rounded-lg border p-3 text-center transition',
                     active
-                      ? 'border-emerald-500/50 bg-emerald-500/10'
-                      : 'border-slate-800 bg-slate-950/50 hover:border-emerald-500/30'
+                      ? 'border-brand-500/50 bg-brand-500/10'
+                      : 'border-ink-800 bg-ink-950/50 hover:border-brand-500/30'
                   )}
                 >
                   <div className="flex h-10 w-full items-center justify-center">
                     <img src={template.icon} alt="" className="h-8 w-16 object-contain" />
                   </div>
-                  <span className={cn('truncate text-[11px]', active ? 'text-emerald-300' : 'text-slate-300')}>
+                  <span className={cn('truncate text-[11px]', active ? 'text-brand-300' : 'text-ink-300')}>
                     {template.name}
                   </span>
                 </button>
@@ -1198,11 +1198,11 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
         title="Tipografia & Escala do HUD"
         caption="Fonte do campeonato, fonte local opcional e escala de texto ao vivo"
         badge={
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-[11px] text-slate-300">
-            <Type size={12} className="shrink-0 text-emerald-400" />
-            <span className="font-semibold text-slate-100">{resolvedTypography.championship}</span>
-            <span className="text-slate-500">·</span>
-            <span className="max-w-[280px] truncate text-slate-400" title={resolvedTypography.officialReference}>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-ink-700 bg-ink-900/70 px-2.5 py-1 text-[11px] text-ink-300">
+            <Type size={12} className="shrink-0 text-brand-400" />
+            <span className="font-semibold text-ink-100">{resolvedTypography.championship}</span>
+            <span className="text-ink-500">·</span>
+            <span className="max-w-[280px] truncate text-ink-400" title={resolvedTypography.officialReference}>
               {resolvedTypography.officialReference}
             </span>
           </span>
@@ -1297,7 +1297,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                   className="w-16 py-1.5"
                   onChange={(next) => updateExtra({ hudTextScale: clampHudTextScale(next) })}
                 />
-                <span className="text-xs font-semibold text-slate-400">%</span>
+                <span className="text-xs font-semibold text-ink-400">%</span>
               </div>
               <div className="flex items-center gap-1">
                 {HUD_TEXT_SCALE_QUICK_PRESETS.map((pct) => (
@@ -1309,7 +1309,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                     className={cn(
                       BTN_SOFT,
                       typographyExtra.textScale === pct &&
-                        'border-emerald-500/60 bg-emerald-500/15 text-emerald-200 hover:text-emerald-100'
+                        'border-brand-500/60 bg-brand-500/15 text-brand-200 hover:text-brand-100'
                     )}
                   >
                     {pct}%
@@ -1371,8 +1371,8 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                   className={cn(
                     'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition disabled:opacity-40',
                     hud?.currentMap === chip.name
-                      ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300'
-                      : 'border-slate-700 bg-slate-800/50 text-slate-400 hover:border-slate-500 hover:text-slate-200'
+                      ? 'border-brand-500/50 bg-brand-500/10 text-brand-300'
+                      : 'border-ink-700 bg-ink-800/50 text-ink-400 hover:border-ink-500 hover:text-ink-200'
                   )}
                 >
                   {chip.image && (
@@ -1390,7 +1390,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           )}
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/50 p-3">
+        <div className="mt-5 flex flex-wrap items-center gap-2 rounded-lg border border-ink-800 bg-ink-950/50 p-3">
           <button type="button" className={BTN} disabled={!hud} onClick={toggleClock}>
             {hud?.clockRunning ? <Pause size={13} /> : <Play size={13} />}
             {hud?.clockRunning ? 'Pausar' : 'Iniciar'}
@@ -1427,7 +1427,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           >
             Overtime {hud?.isOvertime ? 'ON' : 'OFF'}
           </button>
-          <div className="ml-auto inline-flex items-center gap-1 font-mono text-lg font-bold tabular-nums text-slate-100">
+          <div className="ml-auto inline-flex items-center gap-1 font-mono text-lg font-bold tabular-nums text-ink-100">
             <NumericField
               value={clockMinutes}
               min={0}
@@ -1438,7 +1438,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
               className="w-16 font-mono text-lg"
               onChange={(mm) => updateMatch({ clockSeconds: mm * 60 + clockSecs })}
             />
-            <span className="text-slate-400">:</span>
+            <span className="text-ink-400">:</span>
             <NumericField
               value={clockSecs}
               min={0}
@@ -1485,7 +1485,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           <div className="grid gap-4 lg:grid-cols-2">
             {(['A', 'B'] as const).map((team) => (
               <div key={team} className="gx-card">
-                <p className={cn(SECTION_TITLE, team === 'A' ? 'text-sky-300' : 'text-rose-300')}>
+                <p className={cn(SECTION_TITLE, team === 'A' ? 'text-tide-300' : 'text-rose-300')}>
                   {team === 'A' ? 'Equipe A' : 'Equipe B'}
                 </p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -1496,7 +1496,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                       disabled={!hud}
                       title={`${action.label} — ${action.winType}`}
                       onClick={() => addRound(team, action.winType)}
-                      className="flex flex-col items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950/50 px-2 py-3 text-[11px] text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:opacity-40"
+                      className="flex flex-col items-center gap-1.5 rounded-lg border border-ink-700 bg-ink-950/50 px-2 py-3 text-[11px] text-ink-300 transition hover:border-brand-500/40 hover:text-brand-300 disabled:opacity-40"
                     >
                       <img src={action.icon} alt="" className="h-6 w-6 object-contain" />
                       <span className="text-center leading-tight">{action.label}</span>
@@ -1578,7 +1578,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
         )}
 
         {hud && (
-          <div className="mt-4 border-t border-slate-800 pt-4">
+          <div className="mt-4 border-t border-ink-800 pt-4">
             <GameExtraControls
               hud={hud}
               selectedRoundNumber={selectedRoundNumber}
@@ -1612,7 +1612,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
               return (
                 <div
                   key={preset.id}
-                  className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2"
+                  className="flex items-center gap-3 rounded-lg border border-ink-800 bg-ink-950/50 px-3 py-2"
                 >
                   {templateMeta && (
                     <img
@@ -1623,8 +1623,8 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                     />
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-slate-100">{preset.name}</p>
-                    <p className="truncate text-[11px] text-slate-500" title={preset.description}>
+                    <p className="truncate text-xs font-semibold text-ink-100">{preset.name}</p>
+                    <p className="truncate text-[11px] text-ink-500" title={preset.description}>
                       {preset.description}
                     </p>
                   </div>
@@ -1648,20 +1648,20 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </div>
         </div>
 
-        <div className="mt-5 border-t border-slate-800 pt-4">
+        <div className="mt-5 border-t border-ink-800 pt-4">
           <p className={SECTION_TITLE}>Presets customizados</p>
           {presets.length === 0 ? (
-            <p className="text-xs text-slate-500">Nenhum preset salvo ainda.</p>
+            <p className="text-xs text-ink-500">Nenhum preset salvo ainda.</p>
           ) : (
             <div className="space-y-2">
               {presets.map((preset) => (
                 <div
                   key={preset.id}
-                  className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2"
+                  className="flex flex-wrap items-center gap-3 rounded-lg border border-ink-800 bg-ink-950/50 px-3 py-2"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{preset.name}</p>
-                    <p className="text-[11px] text-slate-500">{preset.templateId}</p>
+                    <p className="text-[11px] text-ink-500">{preset.templateId}</p>
                   </div>
                   <button
                     type="button"
@@ -1691,24 +1691,24 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
       </Section>
 
       {/* A.9 — Legenda de atalhos */}
-      <footer className="flex flex-wrap gap-x-5 gap-y-1 px-1 text-[11px] text-slate-500">
+      <footer className="flex flex-wrap gap-x-5 gap-y-1 px-1 text-[11px] text-ink-500">
         <span>
-          <kbd className="text-slate-400">Ctrl+Z</kbd> desfazer
+          <kbd className="text-ink-400">Ctrl+Z</kbd> desfazer
         </span>
         <span>
-          <kbd className="text-slate-400">Ctrl+Y</kbd> refazer
+          <kbd className="text-ink-400">Ctrl+Y</kbd> refazer
         </span>
         <span>
-          <kbd className="text-slate-400">Shift+A</kbd> +1 Equipe A
+          <kbd className="text-ink-400">Shift+A</kbd> +1 Equipe A
         </span>
         <span>
-          <kbd className="text-slate-400">Shift+B</kbd> +1 Equipe B
+          <kbd className="text-ink-400">Shift+B</kbd> +1 Equipe B
         </span>
         <span>
-          <kbd className="text-slate-400">Shift+S</kbd> inverter lados
+          <kbd className="text-ink-400">Shift+S</kbd> inverter lados
         </span>
         <span>
-          <kbd className="text-slate-400">Espaço</kbd> iniciar/pausar
+          <kbd className="text-ink-400">Espaço</kbd> iniciar/pausar
         </span>
       </footer>
     </section>

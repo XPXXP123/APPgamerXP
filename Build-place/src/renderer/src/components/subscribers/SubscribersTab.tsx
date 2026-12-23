@@ -52,7 +52,7 @@ const CATEGORY_LIST: ReadonlyArray<{ key: StationCategory; label: string }> = [
 const STATUS_META: Record<SubscriberStatus, { label: string; className: string }> = {
   active: {
     label: 'Ativo',
-    className: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+    className: 'border-brand-500/35 bg-brand-500/10 text-brand-300'
   },
   paused: {
     label: 'Pausado',
@@ -275,7 +275,7 @@ function SubscriberFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/80 p-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onClose()
@@ -287,16 +287,16 @@ function SubscriberFormModal({
         aria-label={editing ? 'Editar assinante' : 'Novo assinante'}
         className="gx-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-ink-800 px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-royal-500/15 text-royal-300">
               <Crown size={18} />
             </span>
             <div>
-              <h2 className="text-sm font-semibold text-slate-100">
+              <h2 className="text-sm font-semibold text-ink-100">
                 {editing ? 'Editar assinante' : 'Novo assinante'}
               </h2>
-              <p className="text-[11px] text-slate-500">Plano, cota diária e categorias permitidas</p>
+              <p className="text-[11px] text-ink-500">Plano, cota diária e categorias permitidas</p>
             </div>
           </div>
           <button
@@ -304,7 +304,7 @@ function SubscriberFormModal({
             disabled={busy}
             onClick={onClose}
             aria-label="Fechar"
-            className="rounded-md p-1.5 text-slate-500 transition hover:bg-slate-800 hover:text-slate-200 disabled:opacity-50"
+            className="rounded-md p-1.5 text-ink-500 transition hover:bg-ink-800 hover:text-ink-200 disabled:opacity-50"
           >
             <X size={16} />
           </button>
@@ -318,7 +318,7 @@ function SubscriberFormModal({
                 value={form.name}
                 onChange={(event) => update('name', event.target.value)}
                 placeholder="Ex.: Ana Paula"
-                className="w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-violet-500/60"
+                className="w-full rounded-md border border-ink-700 bg-ink-950/70 px-3 py-2 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-royal-500/60"
               />
             </label>
             <label className="block space-y-1">
@@ -327,7 +327,7 @@ function SubscriberFormModal({
                 value={form.phone}
                 onChange={(event) => update('phone', event.target.value)}
                 placeholder="(11) 99999-9999"
-                className="w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-violet-500/60"
+                className="w-full rounded-md border border-ink-700 bg-ink-950/70 px-3 py-2 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-royal-500/60"
               />
             </label>
           </div>
@@ -338,29 +338,29 @@ function SubscriberFormModal({
               value={form.planName}
               onChange={(event) => update('planName', event.target.value)}
               placeholder="Ex.: Plano Ouro"
-              className="w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-violet-500/60"
+              className="w-full rounded-md border border-ink-700 bg-ink-950/70 px-3 py-2 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-royal-500/60"
             />
           </label>
 
-          <div className="rounded-lg border border-slate-800 bg-slate-950/40 p-3.5 space-y-3">
+          <div className="rounded-lg border border-ink-800 bg-ink-950/40 p-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="gx-section-title">Cota diária</span>
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-300">
                 <input
                   type="checkbox"
                   checked={form.unlimitedQuota}
                   onChange={(event) => update('unlimitedQuota', event.target.checked)}
-                  className="h-4 w-4 rounded border-slate-600 bg-slate-900 accent-violet-500"
+                  className="h-4 w-4 rounded border-ink-600 bg-ink-900 accent-royal-500"
                 />
                 <span className="inline-flex items-center gap-1">
-                  <InfinityIcon size={13} className="text-violet-300" />
+                  <InfinityIcon size={13} className="text-royal-300" />
                   Sem cota fixa / Ilimitado
                 </span>
               </label>
             </div>
 
             {form.unlimitedQuota ? (
-              <p className="text-[11px] text-violet-200/80">
+              <p className="text-[11px] text-royal-200/80">
                 Livre até a virada do dia (00:00), sem contagem regressiva. Reservas futuras continuam
                 bloqueando a alocação.
               </p>
@@ -372,7 +372,7 @@ function SubscriberFormModal({
                       key={preset.label}
                       type="button"
                       onClick={() => applyPreset(preset.minutes)}
-                      className="rounded-md border border-slate-700 bg-slate-800/60 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-violet-500/50 hover:text-violet-200"
+                      className="rounded-md border border-ink-700 bg-ink-800/60 px-2.5 py-1 text-[11px] font-medium text-ink-300 transition hover:border-royal-500/50 hover:text-royal-200"
                     >
                       {preset.label}
                     </button>
@@ -387,7 +387,7 @@ function SubscriberFormModal({
                       max={24}
                       value={form.quotaHours}
                       onChange={(event) => update('quotaHours', event.target.value)}
-                      className="w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 py-1.5 text-sm tabular-nums text-slate-100 outline-none focus:border-violet-500/60"
+                      className="w-full rounded-md border border-ink-700 bg-ink-950/70 px-3 py-1.5 text-sm tabular-nums text-ink-100 outline-none focus:border-royal-500/60"
                     />
                   </label>
                   <label className="block w-28 space-y-1">
@@ -398,10 +398,10 @@ function SubscriberFormModal({
                       max={59}
                       value={form.quotaMinutes}
                       onChange={(event) => update('quotaMinutes', event.target.value)}
-                      className="w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 py-1.5 text-sm tabular-nums text-slate-100 outline-none focus:border-violet-500/60"
+                      className="w-full rounded-md border border-ink-700 bg-ink-950/70 px-3 py-1.5 text-sm tabular-nums text-ink-100 outline-none focus:border-royal-500/60"
                     />
                   </label>
-                  <span className="pb-2 text-[11px] text-slate-500">
+                  <span className="pb-2 text-[11px] text-ink-500">
                     = {formatDuration(formToInput(form).dailyQuotaMs ?? 0)} por dia
                   </span>
                 </div>
@@ -409,10 +409,10 @@ function SubscriberFormModal({
             )}
           </div>
 
-          <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/40 p-3.5">
+          <div className="space-y-2 rounded-lg border border-ink-800 bg-ink-950/40 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="gx-section-title">Categorias permitidas</span>
-              <span className="text-[10px] text-slate-500">Vazio = todas as estações</span>
+              <span className="text-[10px] text-ink-500">Vazio = todas as estações</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {CATEGORY_LIST.map(({ key, label }) => {
@@ -425,8 +425,8 @@ function SubscriberFormModal({
                     className={cn(
                       'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition',
                       selected
-                        ? 'border-violet-500/50 bg-violet-500/15 text-violet-200'
-                        : 'border-slate-700 bg-slate-800/50 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                        ? 'border-royal-500/50 bg-royal-500/15 text-royal-200'
+                        : 'border-ink-700 bg-ink-800/50 text-ink-400 hover:border-ink-600 hover:text-ink-200'
                     )}
                   >
                     {selected && <Check size={12} />}
@@ -444,7 +444,7 @@ function SubscriberFormModal({
                 type="datetime-local"
                 value={form.validUntil}
                 onChange={(event) => update('validUntil', event.target.value)}
-                className="w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 outline-none focus:border-violet-500/60"
+                className="w-full rounded-md border border-ink-700 bg-ink-950/70 px-3 py-2 text-sm text-ink-100 outline-none focus:border-royal-500/60"
               />
             </label>
             <label className="block space-y-1">
@@ -453,7 +453,7 @@ function SubscriberFormModal({
                 value={form.notes}
                 onChange={(event) => update('notes', event.target.value)}
                 placeholder="Observações do plano"
-                className="w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-violet-500/60"
+                className="w-full rounded-md border border-ink-700 bg-ink-950/70 px-3 py-2 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-royal-500/60"
               />
             </label>
           </div>
@@ -465,19 +465,19 @@ function SubscriberFormModal({
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-2 border-t border-slate-800 pt-3">
+          <div className="flex items-center justify-end gap-2 border-t border-ink-800 pt-3">
             <button
               type="button"
               disabled={busy}
               onClick={onClose}
-              className="rounded-md border border-slate-700 bg-slate-800/60 px-3.5 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-600 disabled:opacity-50"
+              className="rounded-md border border-ink-700 bg-ink-800/60 px-3.5 py-2 text-xs font-medium text-ink-300 transition hover:border-ink-600 disabled:opacity-50"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-md bg-violet-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-royal-500 px-4 py-2 text-xs font-semibold text-ink-950 transition hover:bg-royal-400 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy ? 'Salvando...' : editing ? 'Salvar alterações' : 'Cadastrar assinante'}
             </button>
@@ -729,10 +729,10 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="gx-badge border-violet-500/30 bg-violet-500/10 text-violet-200">
+          <span className="gx-badge border-royal-500/30 bg-royal-500/10 text-royal-200">
             <Crown size={12} /> Ativos <strong className="tabular-nums">{kpis.active}</strong>
           </span>
-          <span className="gx-badge border-emerald-500/25 bg-emerald-500/5 text-emerald-300">
+          <span className="gx-badge border-brand-500/25 bg-brand-500/5 text-brand-300">
             Habilitados agora <strong className="tabular-nums">{kpis.enabledNow}</strong>
           </span>
           <span className="gx-badge border-rose-500/25 bg-rose-500/5 text-rose-300">
@@ -745,7 +745,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-md bg-violet-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-violet-400"
+          className="inline-flex items-center gap-1.5 rounded-md bg-royal-500 px-3.5 py-2 text-xs font-semibold text-ink-950 transition hover:bg-royal-400"
         >
           <Plus size={14} /> Novo Assinante
         </button>
@@ -761,8 +761,8 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
               className={cn(
                 'rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition',
                 filter === option.id
-                  ? 'border-violet-500/50 bg-violet-500/15 text-violet-200'
-                  : 'border-slate-700/70 bg-slate-800/40 text-slate-400 hover:text-slate-200'
+                  ? 'border-royal-500/50 bg-royal-500/15 text-royal-200'
+                  : 'border-ink-700/70 bg-ink-800/40 text-ink-400 hover:text-ink-200'
               )}
             >
               {option.label}
@@ -770,12 +770,12 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
           ))}
         </div>
         <label className="relative flex min-w-[220px] flex-1 items-center sm:max-w-xs">
-          <Search size={14} className="pointer-events-none absolute left-3 text-slate-500" />
+          <Search size={14} className="pointer-events-none absolute left-3 text-ink-500" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Buscar por nome, telefone ou plano..."
-            className="w-full rounded-md border border-slate-700 bg-slate-950/70 py-1.5 pl-9 pr-3 text-xs text-slate-100 outline-none placeholder:text-slate-600 focus:border-violet-500/60"
+            className="w-full rounded-md border border-ink-700 bg-ink-950/70 py-1.5 pl-9 pr-3 text-xs text-ink-100 outline-none placeholder:text-ink-500 focus:border-royal-500/60"
           />
         </label>
       </div>
@@ -811,16 +811,16 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
       )}
 
       {loading ? (
-        <div className="gx-panel px-6 py-10 text-center text-sm text-slate-400">
+        <div className="gx-panel px-6 py-10 text-center text-sm text-ink-400">
           Carregando assinantes...
         </div>
       ) : filtered.length === 0 ? (
         <div className="gx-panel px-6 py-10 text-center">
-          <Crown size={26} className="mx-auto text-slate-600" />
-          <p className="mt-2 text-sm text-slate-300">
+          <Crown size={26} className="mx-auto text-ink-500" />
+          <p className="mt-2 text-sm text-ink-300">
             {items.length === 0 ? 'Nenhum assinante cadastrado.' : 'Nenhum assinante encontrado.'}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-ink-500">
             {items.length === 0
               ? 'Cadastre o primeiro plano para habilitar o tempo diário em 1 clique.'
               : 'Ajuste os filtros ou a busca.'}
@@ -848,14 +848,14 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
             const busyKey = `enable:${sub.id}`
 
             return (
-              <article key={sub.id} className="gx-card space-y-3 transition hover:border-violet-500/30">
+              <article key={sub.id} className="gx-card space-y-3 transition hover:border-royal-500/30">
                 <div className="flex flex-wrap items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300 ring-1 ring-violet-500/20">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-royal-500/15 text-royal-300 ring-1 ring-royal-500/20">
                     <Crown size={18} />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-semibold text-slate-100">{sub.name}</p>
+                      <p className="truncate text-sm font-semibold text-ink-100">{sub.name}</p>
                       <span
                         className={cn(
                           'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium',
@@ -865,26 +865,26 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                         {statusMeta.label}
                       </span>
                       {item.isEnabledNow && (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-brand-500/40 bg-brand-500/15 px-2 py-0.5 text-[10px] font-semibold text-brand-200">
                           <Play size={9} /> Habilitado agora
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
-                      <span className="font-medium text-violet-300/90">{sub.planName}</span>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-400">
+                      <span className="font-medium text-royal-300/90">{sub.planName}</span>
                       {sub.phone && (
-                        <span className="inline-flex items-center gap-1 text-slate-500">
+                        <span className="inline-flex items-center gap-1 text-ink-500">
                           <Phone size={11} /> {sub.phone}
                         </span>
                       )}
                       {sub.validUntil !== null && (
-                        <span className="inline-flex items-center gap-1 text-slate-500">
+                        <span className="inline-flex items-center gap-1 text-ink-500">
                           <CalendarClock size={11} /> até {formatDateTime(sub.validUntil)}
                         </span>
                       )}
                     </p>
                     {sub.allowedCategories.length > 0 && (
-                      <p className="mt-1 text-[10px] text-slate-500">
+                      <p className="mt-1 text-[10px] text-ink-500">
                         Categorias: {sub.allowedCategories.map((c) => CATEGORY_META[c].label).join(', ')}
                       </p>
                     )}
@@ -894,25 +894,25 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                     disabled={actionBusy !== null}
                     onClick={() => openEdit(item)}
                     title="Editar assinante"
-                    className="shrink-0 rounded-md border border-slate-700 bg-slate-800/50 p-1.5 text-slate-400 transition hover:border-violet-500/40 hover:text-violet-200 disabled:opacity-50"
+                    className="shrink-0 rounded-md border border-ink-700 bg-ink-800/50 p-1.5 text-ink-400 transition hover:border-royal-500/40 hover:text-royal-200 disabled:opacity-50"
                   >
                     <Edit3 size={14} />
                   </button>
                 </div>
 
-                <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-3">
+                <div className="rounded-lg border border-ink-800 bg-ink-950/50 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="gx-section-title">Saldo de hoje</p>
-                      <p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-100">
+                      <p className="mt-0.5 text-sm font-semibold tabular-nums text-ink-100">
                         {unlimitedQuota ? (
-                          <span className="inline-flex items-center gap-1 text-violet-300">
+                          <span className="inline-flex items-center gap-1 text-royal-300">
                             <InfinityIcon size={14} /> Ilimitado
                           </span>
                         ) : (
                           <>
-                            <span className="text-emerald-300">{formatDuration(remainingMs ?? 0)}</span>
-                            <span className="text-xs font-normal text-slate-500">
+                            <span className="text-brand-300">{formatDuration(remainingMs ?? 0)}</span>
+                            <span className="text-xs font-normal text-ink-500">
                               {' '}
                               / {formatDuration(sub.dailyQuotaMs ?? 0)}
                             </span>
@@ -922,7 +922,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                     </div>
                     <div className="text-right">
                       <p className="gx-section-title">Usado hoje</p>
-                      <p className="mt-0.5 font-mono text-xs tabular-nums text-slate-300">
+                      <p className="mt-0.5 font-mono text-xs tabular-nums text-ink-300">
                         {formatDuration(item.liveUsedMs)}
                       </p>
                     </div>
@@ -930,7 +930,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
 
                   {!unlimitedQuota && (
                     <div
-                      className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800"
+                      className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink-800"
                       role="progressbar"
                       aria-valuemin={0}
                       aria-valuemax={100}
@@ -944,7 +944,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                             ? 'bg-rose-500'
                             : pct > 75
                               ? 'bg-amber-400'
-                              : 'bg-violet-500'
+                              : 'bg-royal-500'
                         )}
                         style={{ width: `${pct}%` }}
                       />
@@ -952,10 +952,10 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                   )}
 
                   {item.isEnabledNow && (
-                    <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-emerald-300/90">
+                    <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-brand-300/90">
                       <Monitor size={12} className="shrink-0" />
                       Em uso: <strong>{item.activeStationName ?? 'Estação desconhecida'}</strong>
-                      <span className="text-slate-500">· desde {formatTime(item.today.enabledAt ?? now)}</span>
+                      <span className="text-ink-500">· desde {formatTime(item.today.enabledAt ?? now)}</span>
                     </p>
                   )}
                   {!item.isEnabledNow && !canEnable && status === 'active' && (
@@ -966,7 +966,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                 </div>
 
                 {sub.notes && (
-                  <p className="line-clamp-2 flex items-start gap-1.5 text-[11px] italic text-slate-500">
+                  <p className="line-clamp-2 flex items-start gap-1.5 text-[11px] italic text-ink-500">
                     <StickyNote size={12} className="mt-0.5 shrink-0" /> “{sub.notes}”
                   </p>
                 )}
@@ -981,7 +981,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                         setEnableStationId('')
                         setConfirmEndId(null)
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-violet-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-royal-500 px-3 py-1.5 text-xs font-semibold text-ink-950 transition hover:bg-royal-400 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Play size={13} /> Habilitar
                     </button>
@@ -1007,7 +1007,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                           type="button"
                           disabled={actionBusy !== null}
                           onClick={() => void handleEndDay(item)}
-                          className="rounded bg-rose-500 px-2 py-1 text-[11px] font-semibold text-slate-950 hover:bg-rose-400 disabled:opacity-50"
+                          className="rounded bg-rose-500 px-2 py-1 text-[11px] font-semibold text-ink-950 hover:bg-rose-400 disabled:opacity-50"
                         >
                           {actionBusy === `end:${sub.id}` ? '...' : 'Confirmar'}
                         </button>
@@ -1015,7 +1015,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                           type="button"
                           disabled={actionBusy !== null}
                           onClick={() => setConfirmEndId(null)}
-                          className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] text-slate-300"
+                          className="rounded border border-ink-700 bg-ink-800 px-2 py-1 text-[11px] text-ink-300"
                         >
                           Cancelar
                         </button>
@@ -1028,7 +1028,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                         type="button"
                         disabled={actionBusy !== null}
                         onClick={() => void handleStatus(sub.id, 'active')}
-                        className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-1.5 text-[11px] font-medium text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-md border border-brand-500/35 bg-brand-500/10 px-2 py-1.5 text-[11px] font-medium text-brand-300 transition hover:bg-brand-500/20 disabled:opacity-50"
                       >
                         <Check size={12} /> Ativar
                       </button>
@@ -1048,7 +1048,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                         type="button"
                         disabled={actionBusy !== null}
                         onClick={() => void handleStatus(sub.id, 'expired')}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-[11px] font-medium text-slate-400 transition hover:border-rose-500/30 hover:text-rose-300 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-md border border-ink-700 bg-ink-800/60 px-2 py-1.5 text-[11px] font-medium text-ink-400 transition hover:border-rose-500/30 hover:text-rose-300 disabled:opacity-50"
                       >
                         <UserX size={12} /> Marcar vencido
                       </button>
@@ -1057,8 +1057,8 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                 </div>
 
                 {pickerOpen && canEnable && (
-                  <div className="rounded-lg border border-violet-500/30 bg-violet-500/5 p-3">
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-violet-200">
+                  <div className="rounded-lg border border-royal-500/30 bg-royal-500/5 p-3">
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-royal-200">
                       <Clock size={13} /> Selecionar estação livre para habilitar
                     </p>
                     {eligibleStations.length === 0 ? (
@@ -1069,7 +1069,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                         <button
                           type="button"
                           onClick={() => setEnableForId(null)}
-                          className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] text-slate-300"
+                          className="rounded-md border border-ink-700 bg-ink-800 px-2.5 py-1 text-[11px] text-ink-300"
                         >
                           Cancelar
                         </button>
@@ -1080,7 +1080,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                           value={effectiveStationId}
                           onChange={(event) => setEnableStationId(event.target.value)}
                           aria-label="Estação livre"
-                          className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-violet-500/60"
+                          className="min-w-0 flex-1 rounded-md border border-ink-700 bg-ink-900 px-3 py-1.5 text-xs text-ink-100 outline-none focus:border-royal-500/60"
                         >
                           <option value="">Selecione uma estação...</option>
                           {CATEGORY_LIST.map((group) => {
@@ -1104,7 +1104,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                             type="button"
                             disabled={!effectiveStationId || actionBusy !== null}
                             onClick={() => void handleEnable(item, effectiveStationId)}
-                            className="rounded-md bg-violet-500 px-3 py-1.5 text-[11px] font-semibold text-slate-950 transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="rounded-md bg-royal-500 px-3 py-1.5 text-[11px] font-semibold text-ink-950 transition hover:bg-royal-400 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {actionBusy === busyKey ? '...' : 'Confirmar'}
                           </button>
@@ -1115,7 +1115,7 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
                               setEnableForId(null)
                               setEnableStationId('')
                             }}
-                            className="rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-medium text-slate-300"
+                            className="rounded-md border border-ink-700 bg-ink-800 px-3 py-1.5 text-[11px] font-medium text-ink-300"
                           >
                             Cancelar
                           </button>

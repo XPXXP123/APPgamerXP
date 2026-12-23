@@ -83,7 +83,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
 }
 
 const inputClass =
-  'w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-emerald-500/50'
+  'w-full rounded-md border border-ink-700 bg-ink-900 px-3 py-2 text-sm text-ink-100 outline-none placeholder:text-ink-500 focus:border-brand-500/50'
 
 export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
   const api = typeof window === 'undefined' ? undefined : window.gamerxp
@@ -275,24 +275,24 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/80 p-4 backdrop-blur-sm"
       onClick={onClose}
       role="presentation"
     >
       <div
-        className="gx-panel flex max-h-[92vh] w-full max-w-3xl flex-col border-emerald-500/20"
+        className="gx-panel flex max-h-[92vh] w-full max-w-3xl flex-col border-brand-500/20"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label="Servidor Multi-Place"
       >
-        <div className="flex items-start gap-3 border-b border-slate-800 px-5 py-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-300">
+        <div className="flex items-start gap-3 border-b border-ink-800 px-5 py-4">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-500/10 text-brand-300">
             <Server size={19} />
           </div>
           <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-semibold text-emerald-200">Servidor Multi-Place</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="text-sm font-semibold text-brand-200">Servidor Multi-Place</h2>
+            <p className="text-xs text-ink-500">
               Micro-servidor HTTP/SSE da LAN e pareamento de dispositivos móveis.
             </p>
           </div>
@@ -300,7 +300,7 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="shrink-0 rounded-md p-1.5 text-slate-500 transition hover:bg-slate-800 hover:text-slate-200"
+            className="shrink-0 rounded-md p-1.5 text-ink-500 transition hover:bg-ink-800 hover:text-ink-200"
           >
             <X size={16} />
           </button>
@@ -314,27 +314,27 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
           )}
 
           {loading && (
-            <p className="flex items-center gap-2 text-xs text-slate-500">
+            <p className="flex items-center gap-2 text-xs text-ink-500">
               <Loader2 size={13} className="animate-spin" /> Carregando configuração do servidor...
             </p>
           )}
 
           {/* Status + toggle --------------------------------------------------- */}
-          <section className="gx-card border-slate-800">
+          <section className="gx-card border-ink-800">
             <div className="flex flex-wrap items-center gap-3">
               <span
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold',
                   running
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                    : 'border-slate-700 bg-slate-800/70 text-slate-400'
+                    ? 'border-brand-500/40 bg-brand-500/10 text-brand-300'
+                    : 'border-ink-700 bg-ink-800/70 text-ink-400'
                 )}
               >
                 {running ? <Wifi size={12} /> : <WifiOff size={12} />}
                 {running ? 'Rodando' : 'Parado'}
               </span>
-              <span className="font-mono text-xs text-slate-400">{localUrl}</span>
-              <span className="text-[11px] text-slate-500">
+              <span className="font-mono text-xs text-ink-400">{localUrl}</span>
+              <span className="text-[11px] text-ink-500">
                 {status?.clientsCount ?? 0} cliente(s) SSE
               </span>
               <button
@@ -345,7 +345,7 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
                   'ml-auto inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50',
                   running
                     ? 'bg-rose-500 text-white hover:bg-rose-400'
-                    : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                    : 'bg-brand-500 text-ink-950 hover:bg-brand-400'
                 )}
               >
                 {serverBusy ? (
@@ -366,11 +366,11 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
           </section>
 
           {/* Configuração ------------------------------------------------------ */}
-          <section className="gx-card border-slate-800">
+          <section className="gx-card border-ink-800">
             <p className="gx-section-title mb-3">Configuração do Place</p>
             <div className="grid gap-3 sm:grid-cols-[1fr_140px]">
               <label className="block min-w-0">
-                <span className="mb-1 block text-[10px] text-slate-500">Nome do Place</span>
+                <span className="mb-1 block text-[10px] text-ink-500">Nome do Place</span>
                 <input
                   type="text"
                   value={placeName}
@@ -380,7 +380,7 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
                 />
               </label>
               <label className="block min-w-0">
-                <span className="mb-1 block text-[10px] text-slate-500">Porta</span>
+                <span className="mb-1 block text-[10px] text-ink-500">Porta</span>
                 <input
                   type="number"
                   min={1024}
@@ -392,7 +392,7 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
               </label>
             </div>
             <label className="mt-3 block">
-              <span className="mb-1 block text-[10px] text-slate-500">
+              <span className="mb-1 block text-[10px] text-ink-500">
                 URL pública (Tailscale / Cloudflare Tunnel)
               </span>
               <input
@@ -420,24 +420,24 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
                 type="button"
                 onClick={() => void handleSaveConfig()}
                 disabled={saveBusy || loading}
-                className="inline-flex items-center gap-2 rounded-md border border-slate-700 bg-slate-800/60 px-4 py-2 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-md border border-ink-700 bg-ink-800/60 px-4 py-2 text-xs font-medium text-ink-300 transition hover:border-brand-500/40 hover:text-brand-300 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {saveBusy ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
                 {savedFlash ? 'Configuração salva' : 'Salvar Configuração'}
               </button>
-              <span className="text-[10px] text-slate-600">
+              <span className="text-[10px] text-ink-500">
                 Alterar a porta com o servidor ativo reinicia o bind.
               </span>
             </div>
           </section>
 
           {/* Pareamento -------------------------------------------------------- */}
-          <section className="gx-card border-slate-800">
+          <section className="gx-card border-ink-800">
             <div className="flex items-center gap-2">
-              <KeyRound size={14} className="text-emerald-400" />
-              <p className="text-xs font-semibold text-slate-200">Parear Novo Dispositivo</p>
+              <KeyRound size={14} className="text-brand-400" />
+              <p className="text-xs font-semibold text-ink-200">Parear Novo Dispositivo</p>
             </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+            <p className="mt-1 text-[11px] leading-relaxed text-ink-500">
               Gere um código de uso único (5 min) e digite-o no app do gestor, ou copie o payload
               JSON para pareamento manual/QR.
             </p>
@@ -445,7 +445,7 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
               type="button"
               onClick={() => void handleGeneratePairing()}
               disabled={pairingBusy || loading}
-              className="mt-3 inline-flex items-center gap-2 rounded-md bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-500/30 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-3 inline-flex items-center gap-2 rounded-md bg-brand-500/15 px-4 py-2 text-xs font-semibold text-brand-300 ring-1 ring-inset ring-brand-500/30 transition hover:bg-brand-500/25 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {pairingBusy ? (
                 <Loader2 size={14} className="animate-spin" />
@@ -456,11 +456,11 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
             </button>
 
             {pairing && (
-              <div className="mt-4 rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-4">
+              <div className="mt-4 rounded-lg border border-brand-500/25 bg-brand-500/5 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="gx-section-title">Código de pareamento</p>
-                    <p className="mt-1 font-mono text-3xl font-bold tracking-[0.25em] text-emerald-300">
+                    <p className="mt-1 font-mono text-3xl font-bold tracking-[0.25em] text-brand-300">
                       {formatCode(pairing.code)}
                     </p>
                   </div>
@@ -469,7 +469,7 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
                     <p
                       className={cn(
                         'mt-1 flex items-center justify-end gap-1 font-mono text-sm tabular-nums',
-                        pairingExpired ? 'text-rose-300' : 'text-slate-200'
+                        pairingExpired ? 'text-rose-300' : 'text-ink-200'
                       )}
                     >
                       <Clock size={13} />
@@ -485,18 +485,18 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
                     className={cn(
                       'inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-[11px] font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
                       copyState === 'copied'
-                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                        : 'border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-600'
+                        ? 'border-brand-500/40 bg-brand-500/10 text-brand-300'
+                        : 'border-ink-700 bg-ink-800/60 text-ink-300 hover:border-ink-600'
                     )}
                   >
                     {copyState === 'copied' ? <Check size={12} /> : <Copy size={12} />}
                     {copyState === 'copied' ? 'Payload copiado' : 'Copiar payload (JSON)'}
                   </button>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-ink-500">
                     Host: {pairing.payload.host}:{pairing.payload.port}
                   </span>
                 </div>
-                <pre className="mt-3 max-h-24 overflow-auto rounded-md border border-slate-800 bg-slate-950/60 p-2 text-[10px] leading-relaxed text-slate-400">
+                <pre className="mt-3 max-h-24 overflow-auto rounded-md border border-ink-800 bg-ink-950/60 p-2 text-[10px] leading-relaxed text-ink-400">
                   {pairing.qrText}
                 </pre>
                 {copyState === 'failed' && (
@@ -509,16 +509,16 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
           </section>
 
           {/* Dispositivos ------------------------------------------------------ */}
-          <section className="gx-card border-slate-800">
+          <section className="gx-card border-ink-800">
             <div className="flex flex-wrap items-center gap-2">
-              <Smartphone size={14} className="text-emerald-400" />
-              <p className="text-xs font-semibold text-slate-200">Dispositivos Pareados</p>
+              <Smartphone size={14} className="text-brand-400" />
+              <p className="text-xs font-semibold text-ink-200">Dispositivos Pareados</p>
               <span className="gx-badge">{devices.length}</span>
               <button
                 type="button"
                 onClick={() => void refreshDevices()}
                 disabled={devicesBusy}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] text-slate-400 transition hover:bg-slate-800 hover:text-slate-200 disabled:opacity-50"
+                className="ml-auto inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] text-ink-400 transition hover:bg-ink-800 hover:text-ink-200 disabled:opacity-50"
               >
                 <RefreshCw size={12} className={devicesBusy ? 'animate-spin' : undefined} />
                 Atualizar
@@ -526,26 +526,26 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
             </div>
 
             {devices.length === 0 ? (
-              <p className="mt-3 rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-4 text-center text-[11px] text-slate-500">
+              <p className="mt-3 rounded-lg border border-ink-800 bg-ink-900/40 px-3 py-4 text-center text-[11px] text-ink-500">
                 Nenhum dispositivo pareado ainda.
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-slate-800 rounded-lg border border-slate-800 bg-slate-900/40">
+              <ul className="mt-3 divide-y divide-ink-800 rounded-lg border border-ink-800 bg-ink-900/40">
                 {devices.map((device) => (
                   <li key={device.tokenId} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-800 text-slate-400">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-ink-800 text-ink-400">
                       <Smartphone size={15} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium text-slate-200">
+                      <p className="truncate text-xs font-medium text-ink-200">
                         {device.deviceName}
                       </p>
-                      <p className="truncate text-[10px] text-slate-500">
+                      <p className="truncate text-[10px] text-ink-500">
                         Pareado em {formatDateTime(device.createdAt)} · Último acesso:{' '}
                         {formatDateTime(device.lastSeenAt)}
                       </p>
                     </div>
-                    <span className="gx-badge border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
+                    <span className="gx-badge border-brand-500/30 bg-brand-500/10 text-brand-300">
                       {device.scopes.length > 0 ? device.scopes.join(', ') : 'read'}
                     </span>
                     <button
@@ -568,12 +568,12 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
           </section>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-slate-800 px-5 py-3">
-          <span className="hidden text-[11px] text-slate-500 sm:block">ESC para fechar</span>
+        <div className="flex items-center justify-between gap-2 border-t border-ink-800 px-5 py-3">
+          <span className="hidden text-[11px] text-ink-500 sm:block">ESC para fechar</span>
           <button
             type="button"
             onClick={onClose}
-            className="ml-auto rounded-md border border-slate-700 bg-slate-800/60 px-4 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-600"
+            className="ml-auto rounded-md border border-ink-700 bg-ink-800/60 px-4 py-2 text-xs font-medium text-ink-300 transition hover:border-ink-600"
           >
             Fechar
           </button>

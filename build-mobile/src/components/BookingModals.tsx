@@ -176,7 +176,7 @@ export function NewBookingModal({
             type="button"
             onClick={() => setMode('specific_stations')}
             className={`rounded-lg py-2 text-xs font-semibold transition ${
-              mode === 'specific_stations' ? 'bg-gx-cyan/15 text-gx-cyan' : 'text-slate-400'
+              mode === 'specific_stations' ? 'bg-gx-cyan/15 text-gx-cyan' : 'text-ink-400'
             }`}
           >
             Estações específicas
@@ -185,7 +185,7 @@ export function NewBookingModal({
             type="button"
             onClick={() => setMode('category_pool')}
             className={`rounded-lg py-2 text-xs font-semibold transition ${
-              mode === 'category_pool' ? 'bg-gx-cyan/15 text-gx-cyan' : 'text-slate-400'
+              mode === 'category_pool' ? 'bg-gx-cyan/15 text-gx-cyan' : 'text-ink-400'
             }`}
           >
             Pool por categoria
@@ -208,13 +208,13 @@ export function NewBookingModal({
                       className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-xs transition ${
                         selected
                           ? 'border-gx-cyan/60 bg-gx-cyan/10 text-gx-cyan'
-                          : 'border-gx-line bg-gx-card text-slate-300'
+                          : 'border-gx-line bg-gx-card text-ink-300'
                       }`}
                     >
                       <CheckCircle2 className={`h-3.5 w-3.5 shrink-0 ${selected ? 'opacity-100' : 'opacity-30'}`} aria-hidden />
                       <span className="min-w-0 truncate">
                         <span className="block truncate font-semibold">{station.name}</span>
-                        <span className="block text-[10px] text-slate-500">
+                        <span className="block text-[10px] text-ink-500">
                           {CATEGORY_LABELS[station.category]}
                         </span>
                       </span>
@@ -369,7 +369,7 @@ export function CheckInModal({
       onClose={onClose}
     >
       <div className="space-y-4">
-        <div className="rounded-xl border border-gx-line bg-gx-card p-3 text-xs text-slate-300">
+        <div className="rounded-xl border border-gx-line bg-gx-card p-3 text-xs text-ink-300">
           <p>
             Duração prevista: <span className="font-semibold text-white">{formatDurationMs(booking.endsAt - nowMs)}</span>
           </p>
@@ -410,11 +410,11 @@ export function CheckInModal({
                     className={`rounded-xl border px-2.5 py-2 text-left text-xs transition disabled:cursor-not-allowed disabled:opacity-40 ${
                       isSelected
                         ? 'border-gx-cyan/60 bg-gx-cyan/10 text-gx-cyan'
-                        : 'border-gx-line bg-gx-card text-slate-300'
+                        : 'border-gx-line bg-gx-card text-ink-300'
                     }`}
                   >
                     <span className="block truncate font-semibold">{station.name}</span>
-                    <span className="block text-[10px] text-slate-500">
+                    <span className="block text-[10px] text-ink-500">
                       {blocked ? 'Ocupada / reservada' : 'Livre'}
                     </span>
                   </button>
@@ -424,7 +424,7 @@ export function CheckInModal({
           </div>
         )}
 
-        <p className="text-[11px] text-slate-500">
+        <p className="text-[11px] text-ink-500">
           Status atual: {BOOKING_STATUS_LABELS[booking.status]}
         </p>
         {error ? <ErrorBox message={error} /> : null}

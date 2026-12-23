@@ -6,11 +6,11 @@ export type Tone = 'cyan' | 'green' | 'amber' | 'red' | 'violet' | 'slate'
 
 const TONE_CLASSES: Record<Tone, string> = {
   cyan: 'border-gx-cyan/40 bg-gx-cyan/10 text-gx-cyan',
-  green: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300',
+  green: 'border-brand-400/40 bg-brand-400/10 text-brand-300',
   amber: 'border-amber-400/40 bg-amber-400/10 text-amber-300',
   red: 'border-rose-400/40 bg-rose-400/10 text-rose-300',
-  violet: 'border-violet-400/40 bg-violet-400/10 text-violet-300',
-  slate: 'border-slate-600/50 bg-slate-700/20 text-slate-300'
+  violet: 'border-royal-400/40 bg-royal-400/10 text-royal-300',
+  slate: 'border-ink-600/50 bg-ink-700/20 text-ink-300'
 }
 
 export function Badge({
@@ -58,9 +58,9 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-gx-line bg-gx-panel/40 px-6 py-10 text-center">
-      <div className="text-slate-600">{icon}</div>
-      <p className="text-sm font-semibold text-slate-200">{title}</p>
-      <p className="text-xs leading-relaxed text-slate-400">{description}</p>
+      <div className="text-ink-500">{icon}</div>
+      <p className="text-sm font-semibold text-ink-200">{title}</p>
+      <p className="text-xs leading-relaxed text-ink-400">{description}</p>
     </div>
   )
 }
@@ -91,14 +91,14 @@ export function ModalShell({
             <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
               {title}
             </h2>
-            {subtitle ? <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p> : null}
+            {subtitle ? <p className="mt-0.5 text-xs text-ink-400">{subtitle}</p> : null}
           </div>
           {dismissible ? (
             <button
               type="button"
               onClick={onClose}
               aria-label="Fechar"
-              className="rounded-lg border border-gx-line p-1.5 text-slate-400 transition hover:border-gx-cyan/50 hover:text-gx-cyan"
+              className="rounded-lg border border-gx-line p-1.5 text-ink-400 transition hover:border-gx-cyan/50 hover:text-gx-cyan"
             >
               <X className="h-4 w-4" aria-hidden />
             </button>
@@ -111,9 +111,9 @@ export function ModalShell({
 }
 
 export const INPUT_CLASS =
-  'w-full rounded-xl border border-gx-line bg-gx-card px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-gx-cyan/70 focus:ring-1 focus:ring-gx-cyan/30'
+  'w-full rounded-xl border border-gx-line bg-gx-card px-3 py-2.5 text-sm text-ink-100 placeholder:text-ink-500 outline-none transition focus:border-gx-cyan/70 focus:ring-1 focus:ring-gx-cyan/30'
 
-export const LABEL_CLASS = 'mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400'
+export const LABEL_CLASS = 'mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-ink-400'
 
 export function PrimaryButton({
   children,
@@ -140,7 +140,7 @@ export function SecondaryButton({
     <button
       type="button"
       {...props}
-      className={`flex items-center justify-center gap-2 rounded-xl border border-gx-line bg-gx-card px-3 py-2.5 text-sm font-semibold text-slate-200 transition hover:border-gx-cyan/50 hover:text-gx-cyan disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`flex items-center justify-center gap-2 rounded-xl border border-gx-line bg-gx-card px-3 py-2.5 text-sm font-semibold text-ink-200 transition hover:border-gx-cyan/50 hover:text-gx-cyan disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
     >
       {children}
     </button>

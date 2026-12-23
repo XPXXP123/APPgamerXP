@@ -61,12 +61,12 @@ function KpiCard({
 }) {
   return (
     <div className="gx-card flex items-center gap-3">
-      <div className={cn('flex h-10 w-10 items-center justify-center rounded-lg bg-slate-800/70', tone)}>
+      <div className={cn('flex h-10 w-10 items-center justify-center rounded-lg bg-ink-800/70', tone)}>
         <Icon size={18} />
       </div>
       <div className="min-w-0">
         <p className={cn('text-2xl font-semibold leading-none tabular-nums', tone)}>{value}</p>
-        <p className="mt-1 truncate text-xs text-slate-500">{label}</p>
+        <p className="mt-1 truncate text-xs text-ink-500">{label}</p>
       </div>
     </div>
   )
@@ -75,11 +75,11 @@ function KpiCard({
 function EmptyState({ title, message }: { title: string; message: string }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-500">
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-ink-800 bg-ink-900 text-ink-500">
         <Monitor size={22} />
       </div>
-      <p className="text-sm font-medium text-slate-300">{title}</p>
-      <p className="max-w-sm text-xs leading-relaxed text-slate-500">{message}</p>
+      <p className="text-sm font-medium text-ink-300">{title}</p>
+      <p className="max-w-sm text-xs leading-relaxed text-ink-500">{message}</p>
     </div>
   )
 }
@@ -251,17 +251,17 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
   return (
     <section className="space-y-5">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard icon={Monitor} label="Total" value={kpis.total} tone="text-slate-200" />
-        <KpiCard icon={Power} label="Ativas" value={kpis.ativas} tone="text-emerald-300" />
+        <KpiCard icon={Monitor} label="Total" value={kpis.total} tone="text-ink-200" />
+        <KpiCard icon={Power} label="Ativas" value={kpis.ativas} tone="text-brand-300" />
         <KpiCard icon={AlertCircle} label="Ocupadas" value={kpis.ocupadas} tone="text-amber-300" />
-        <KpiCard icon={Check} label="Livres" value={kpis.livres} tone="text-sky-300" />
+        <KpiCard icon={Check} label="Livres" value={kpis.livres} tone="text-tide-300" />
       </div>
 
       <div className="gx-panel">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-800 px-5 py-4">
           <div>
             <h2 className="text-sm font-semibold">Estações cadastradas</h2>
-            <p className="text-xs text-slate-500">Frota local de PCs, consoles, VR, VR/Console e kart/kard</p>
+            <p className="text-xs text-ink-500">Frota local de PCs, consoles, VR, VR/Console e kart/kard</p>
           </div>
           <button
             type="button"
@@ -269,7 +269,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
               setShowForm((open) => !open)
               setCreateError(null)
             }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20"
+            className="inline-flex items-center gap-1.5 rounded-md border border-brand-500/30 bg-brand-500/10 px-3 py-1.5 text-xs font-medium text-brand-300 transition hover:bg-brand-500/20"
           >
             {showForm ? <X size={14} /> : <Plus size={14} />}
             {showForm ? 'Fechar' : 'Nova Estação'}
@@ -282,7 +282,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
               <p className="gx-section-title">Nova estação</p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-xs text-slate-400">Nome *</span>
+                  <span className="text-xs text-ink-400">Nome *</span>
                   <input
                     value={formName}
                     onChange={(event) => {
@@ -290,15 +290,15 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                       setCreateError(null)
                     }}
                     placeholder="Ex.: PC-01"
-                    className="w-full rounded-md border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-500/50"
+                    className="w-full rounded-md border border-ink-700 bg-ink-950/60 px-3 py-2 text-sm text-ink-100 outline-none transition placeholder:text-ink-500 focus:border-brand-500/50"
                   />
                 </label>
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-xs text-slate-400">Categoria</span>
+                  <span className="text-xs text-ink-400">Categoria</span>
                   <select
                     value={formCategory}
                     onChange={(event) => setFormCategory(event.target.value as StationCategory)}
-                    className="w-full rounded-md border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 outline-none transition focus:border-emerald-500/50"
+                    className="w-full rounded-md border border-ink-700 bg-ink-950/60 px-3 py-2 text-sm text-ink-100 outline-none transition focus:border-brand-500/50"
                   >
                     {(Object.keys(CATEGORY_META) as StationCategory[]).map((key) => (
                       <option key={key} value={key}>
@@ -308,12 +308,12 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                   </select>
                 </label>
               </div>
-              <label className="flex items-center gap-2 text-xs text-slate-400">
+              <label className="flex items-center gap-2 text-xs text-ink-400">
                 <input
                   type="checkbox"
                   checked={formActive}
                   onChange={(event) => setFormActive(event.target.checked)}
-                  className="h-4 w-4 accent-emerald-500"
+                  className="h-4 w-4 accent-brand-500"
                 />
                 Estação ativa
               </label>
@@ -329,14 +329,14 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                     setShowForm(false)
                     setCreateError(null)
                   }}
-                  className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-300 transition hover:border-slate-600"
+                  className="rounded-md border border-ink-700 px-3 py-1.5 text-xs text-ink-300 transition hover:border-ink-600"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={busy === 'create'}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-brand-500/30 bg-brand-500/10 px-3 py-1.5 text-xs font-medium text-brand-300 transition hover:bg-brand-500/20 disabled:opacity-50"
                 >
                   <Check size={14} /> {busy === 'create' ? 'Salvando...' : 'Criar estação'}
                 </button>
@@ -353,8 +353,8 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition',
                   filter === key
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                    : 'border-slate-800 bg-slate-900/40 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                    ? 'border-brand-500/30 bg-brand-500/10 text-brand-300'
+                    : 'border-ink-800 bg-ink-900/40 text-ink-400 hover:border-ink-700 hover:text-ink-200'
                 )}
               >
                 <Icon size={13} /> {label}
@@ -381,10 +381,10 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                 return (
                   <li
                     key={station.id}
-                    className="rounded-lg border border-slate-800 bg-slate-900/40 px-4 py-3 transition hover:border-slate-700"
+                    className="rounded-lg border border-ink-800 bg-ink-900/40 px-4 py-3 transition hover:border-ink-700"
                   >
                     <div className="flex flex-wrap items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-slate-800 text-emerald-300">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-ink-800 text-brand-300">
                         <Icon size={17} />
                       </div>
 
@@ -393,12 +393,12 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                           <input
                             value={editName}
                             onChange={(event) => setEditName(event.target.value)}
-                            className="min-w-[10rem] flex-1 rounded-md border border-slate-700 bg-slate-950/60 px-2 py-1.5 text-sm outline-none focus:border-emerald-500/50"
+                            className="min-w-[10rem] flex-1 rounded-md border border-ink-700 bg-ink-950/60 px-2 py-1.5 text-sm outline-none focus:border-brand-500/50"
                           />
                           <select
                             value={editCategory}
                             onChange={(event) => setEditCategory(event.target.value as StationCategory)}
-                            className="rounded-md border border-slate-700 bg-slate-950/60 px-2 py-1.5 text-sm outline-none focus:border-emerald-500/50"
+                            className="rounded-md border border-ink-700 bg-ink-950/60 px-2 py-1.5 text-sm outline-none focus:border-brand-500/50"
                           >
                             {(Object.keys(CATEGORY_META) as StationCategory[]).map((key) => (
                               <option key={key} value={key}>
@@ -410,7 +410,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                       ) : (
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium">{station.name}</p>
-                          <p className="truncate text-xs text-slate-500">{meta.label}</p>
+                          <p className="truncate text-xs text-ink-500">{meta.label}</p>
                         </div>
                       )}
 
@@ -418,8 +418,8 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                         className={cn(
                           'shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium',
                           station.active
-                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                            : 'border-slate-700 bg-slate-800/60 text-slate-400'
+                            ? 'border-brand-500/30 bg-brand-500/10 text-brand-300'
+                            : 'border-ink-700 bg-ink-800/60 text-ink-400'
                         )}
                       >
                         {station.active ? 'Ativa' : 'Inativa'}
@@ -429,7 +429,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                           'shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium',
                           occupied
                             ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
-                            : 'border-sky-500/30 bg-sky-500/10 text-sky-300'
+                            : 'border-tide-500/30 bg-tide-500/10 text-tide-300'
                         )}
                       >
                         {occupied ? `Ocupada · ${occupied}` : 'Livre'}
@@ -443,7 +443,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                               disabled={rowBusy}
                               onClick={() => void handleSaveEdit(station)}
                               title="Salvar alterações"
-                              className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-1.5 text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
+                              className="rounded-md border border-brand-500/30 bg-brand-500/10 p-1.5 text-brand-300 transition hover:bg-brand-500/20 disabled:opacity-50"
                             >
                               <Check size={15} />
                             </button>
@@ -455,7 +455,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                                 clearErrorFor(station.id)
                               }}
                               title="Cancelar edição"
-                              className="rounded-md border border-slate-700 p-1.5 text-slate-400 transition hover:border-slate-600 disabled:opacity-50"
+                              className="rounded-md border border-ink-700 p-1.5 text-ink-400 transition hover:border-ink-600 disabled:opacity-50"
                             >
                               <X size={15} />
                             </button>
@@ -467,7 +467,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                               disabled={rowBusy}
                               onClick={() => startEdit(station)}
                               title="Editar"
-                              className="rounded-md border border-slate-700 p-1.5 text-slate-400 transition hover:border-slate-600 hover:text-slate-200 disabled:opacity-50"
+                              className="rounded-md border border-ink-700 p-1.5 text-ink-400 transition hover:border-ink-600 hover:text-ink-200 disabled:opacity-50"
                             >
                               <Pencil size={15} />
                             </button>
@@ -485,8 +485,8 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                               className={cn(
                                 'rounded-md border p-1.5 transition disabled:opacity-50',
                                 station.active
-                                  ? 'border-slate-700 text-slate-400 hover:border-slate-600 hover:text-slate-200'
-                                  : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                                  ? 'border-ink-700 text-ink-400 hover:border-ink-600 hover:text-ink-200'
+                                  : 'border-brand-500/30 bg-brand-500/10 text-brand-300 hover:bg-brand-500/20'
                               )}
                             >
                               {station.active ? <PowerOff size={15} /> : <Power size={15} />}
@@ -500,7 +500,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                                   clearErrorFor(station.id)
                                 }}
                                 title="Cancelar remoção"
-                                className="rounded-md border border-slate-700 p-1.5 text-slate-400 transition hover:border-slate-600 disabled:opacity-50"
+                                className="rounded-md border border-ink-700 p-1.5 text-ink-400 transition hover:border-ink-600 disabled:opacity-50"
                               >
                                 <X size={15} />
                               </button>
@@ -513,7 +513,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                                   setConfirmDeleteId(station.id)
                                 }}
                                 title="Remover"
-                                className="rounded-md border border-slate-700 p-1.5 text-slate-400 transition hover:border-rose-500/40 hover:text-rose-300 disabled:opacity-50"
+                                className="rounded-md border border-ink-700 p-1.5 text-ink-400 transition hover:border-rose-500/40 hover:text-rose-300 disabled:opacity-50"
                               >
                                 <Trash2 size={15} />
                               </button>
@@ -541,7 +541,7 @@ export default function StationsTab({ stations, sessions, onDataChanged }: Stati
                             setConfirmDeleteId(null)
                             clearErrorFor(station.id)
                           }}
-                          className="rounded-md border border-slate-700 px-2.5 py-1 text-[11px] text-slate-300 transition hover:border-slate-600 disabled:opacity-50"
+                          className="rounded-md border border-ink-700 px-2.5 py-1 text-[11px] text-ink-300 transition hover:border-ink-600 disabled:opacity-50"
                         >
                           Cancelar
                         </button>

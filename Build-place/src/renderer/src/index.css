@@ -1,8 +1,63 @@
 @import "tailwindcss";
 
+/* Tokens da interface (cores tiradas da logo). Os templates de HUD seguem na paleta padrão. */
+@theme {
+  --color-ink-50: #f3f9fc;
+  --color-ink-100: #e3eff5;
+  --color-ink-200: #c8dae4;
+  --color-ink-300: #a9c0ce;
+  --color-ink-400: #8da7b7;
+  --color-ink-500: #7790a1;
+  --color-ink-600: #3b5366;
+  --color-ink-700: #263b4c;
+  --color-ink-800: #172938;
+  --color-ink-900: #0c1824;
+  --color-ink-950: #060d15;
+  --color-brand-50: #ecfcff;
+  --color-brand-100: #cff6fe;
+  --color-brand-200: #a3ecfb;
+  --color-brand-300: #6adef5;
+  --color-brand-400: #33cbe9;
+  --color-brand-500: #16b3d4;
+  --color-brand-600: #0b8fb0;
+  --color-brand-700: #0e6f8b;
+  --color-brand-800: #13566b;
+  --color-brand-900: #123f50;
+  --color-brand-950: #072733;
+  --color-tide-50: #eff6ff;
+  --color-tide-100: #dbe9ff;
+  --color-tide-200: #bcd6ff;
+  --color-tide-300: #93bcff;
+  --color-tide-400: #669dfa;
+  --color-tide-500: #437fea;
+  --color-tide-600: #2f63cd;
+  --color-tide-700: #284fa4;
+  --color-tide-800: #233f7c;
+  --color-tide-900: #1d315c;
+  --color-tide-950: #131f3b;
+  --color-royal-50: #f3f3ff;
+  --color-royal-100: #e6e6ff;
+  --color-royal-200: #cfd0ff;
+  --color-royal-300: #b1b2fd;
+  --color-royal-400: #9290f5;
+  --color-royal-500: #7a75e8;
+  --color-royal-600: #635bcf;
+  --color-royal-700: #4f48a8;
+  --color-royal-800: #3d3981;
+  --color-royal-900: #2d2b5e;
+  --color-royal-950: #1c1a3d;
+
+  --font-display: 'Chakra Petch', 'Archivo Variable', sans-serif;
+  --font-body: 'Archivo Variable', 'Segoe UI', system-ui, sans-serif;
+  --radius-control: 4px;
+  --radius-panel: 6px;
+  --ease-gx: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* ---------------------------------------------------------------------------
    Fontes oficiais dos campeonatos (fontes locais embutidas — subset latin PT-BR)
    --------------------------------------------------------------------------- */
+@font-face { font-family: 'Archivo Variable'; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url('./assets/fonts/archivo-variable.woff2') format('woff2'); }
 @font-face { font-family: 'Teko'; font-style: normal; font-weight: 700; font-display: swap; src: url('./assets/fonts/teko-700.woff2') format('woff2'); }
 @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url('./assets/fonts/barlow-condensed-600.woff2') format('woff2'); }
 @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url('./assets/fonts/barlow-condensed-700.woff2') format('woff2'); }
@@ -83,25 +138,79 @@
    Helpers visuais limpos, reutilizados pelas rotas
    --------------------------------------------------------------------------- */
 @layer components {
+  /* Raiz de toda tela de gestão (dashboard, modais, alerta). */
+  .gx-ui {
+    @apply bg-ink-950 font-body text-ink-100;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Devolve ao preview do HUD a tipografia da janela de transmissão. */
+  .gx-hud-isolate {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-variant-numeric: normal;
+  }
+
+  .gx-ui :focus-visible {
+    outline: 2px solid var(--color-brand-300);
+    outline-offset: 2px;
+  }
+
   .gx-panel {
-    @apply overflow-hidden rounded-xl border border-slate-800 bg-slate-900/60 shadow-lg shadow-black/20;
+    @apply rounded-panel border border-ink-800 bg-ink-900;
   }
 
   .gx-card {
-    @apply rounded-lg border border-slate-800 bg-slate-900/50 p-4;
+    @apply rounded-panel border border-ink-800 bg-ink-900 p-4;
   }
 
-  .gx-badge {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-[11px] font-medium text-slate-300;
+  /* Canto chanfrado do escudo. Só em elementos sem popover interno (clip-path corta o que sai). */
+  .gx-cut {
+    --cut: 10px;
+    clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+  }
+
+  .gx-title {
+    @apply font-display text-lg font-bold leading-tight text-ink-50;
   }
 
   .gx-section-title {
-    @apply text-[10px] font-semibold uppercase tracking-widest text-slate-500;
+    @apply text-xs font-medium text-ink-400;
+  }
+
+  .gx-clock {
+    @apply font-display font-bold tabular-nums leading-none;
+  }
+
+  .gx-badge {
+    @apply inline-flex items-center gap-1.5 rounded-control border border-ink-700 bg-ink-800 px-2 py-0.5 text-xs font-medium text-ink-300;
   }
 
   .gx-divider {
-    @apply border-t border-slate-800;
+    @apply border-t border-ink-800;
   }
+
+  .gx-btn {
+    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-control border border-ink-700 bg-ink-800 px-3.5 text-sm font-semibold text-ink-100;
+    transition: background-color 140ms, border-color 140ms, color 140ms, transform 140ms;
+  }
+  .gx-btn:hover:not(:disabled) { @apply border-ink-600 bg-ink-700; }
+  .gx-btn:active:not(:disabled) { transform: translateY(1px); }
+  .gx-btn:disabled { @apply cursor-not-allowed opacity-50; }
+
+  .gx-btn-primary { @apply border-brand-400 bg-brand-400 text-ink-950; }
+  .gx-btn-primary:hover:not(:disabled) { @apply border-brand-300 bg-brand-300; }
+
+  .gx-btn-danger { @apply border-rose-500/50 bg-rose-500/15 text-rose-200; }
+  .gx-btn-danger:hover:not(:disabled) { @apply border-rose-400 bg-rose-500/25; }
+
+  .gx-btn-ghost { @apply border-transparent bg-transparent text-ink-300; }
+
+  .gx-field {
+    @apply min-h-9 w-full rounded-control border border-ink-700 bg-ink-950 px-3 text-sm text-ink-100 placeholder:text-ink-500;
+    transition: border-color 140ms;
+  }
+  .gx-field:hover { @apply border-ink-600; }
+  .gx-field:focus { @apply border-brand-400; }
 
   .hud-font-display {
     font-family: var(--hud-font-display, "Barlow Condensed", sans-serif);
@@ -109,5 +218,15 @@
 
   .hud-font-ui {
     font-family: var(--hud-font-ui, "Barlow Condensed", system-ui, sans-serif);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gx-ui *,
+  .gx-ui *::before,
+  .gx-ui *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

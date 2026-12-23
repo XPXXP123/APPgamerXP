@@ -178,31 +178,31 @@ export function LiveView({
       <div className="grid grid-cols-2 gap-2">
         <Card className="p-3">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-400">
               Estações livres
             </span>
-            <Monitor className="h-4 w-4 text-emerald-400" aria-hidden />
+            <Monitor className="h-4 w-4 text-brand-400" aria-hidden />
           </div>
-          <p className="mt-1 font-display text-2xl font-bold text-emerald-300">
+          <p className="mt-1 font-display text-2xl font-bold text-brand-300">
             {freeCount}
-            <span className="text-sm font-medium text-slate-500">/{snapshot.stations.length}</span>
+            <span className="text-sm font-medium text-ink-500">/{snapshot.stations.length}</span>
           </p>
         </Card>
         <Card className="p-3">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-400">
               Ocupadas / reservadas
             </span>
             <Monitor className="h-4 w-4 text-gx-cyan" aria-hidden />
           </div>
           <p className="mt-1 font-display text-2xl font-bold text-gx-cyan">
             {occupiedCount}
-            <span className="text-sm font-medium text-violet-300"> +{reservedIds.size} res.</span>
+            <span className="text-sm font-medium text-royal-300"> +{reservedIds.size} res.</span>
           </p>
         </Card>
         <Card className="p-3">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-400">
               Sessões ativas
             </span>
             <Play className="h-4 w-4 text-gx-glow" aria-hidden />
@@ -211,10 +211,10 @@ export function LiveView({
         </Card>
         <Card className="p-3">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-400">
               Alertas
             </span>
-            <BellRing className={`h-4 w-4 ${totalAlerts > 0 ? 'text-amber-400' : 'text-slate-600'}`} aria-hidden />
+            <BellRing className={`h-4 w-4 ${totalAlerts > 0 ? 'text-amber-400' : 'text-ink-500'}`} aria-hidden />
           </div>
           <p className={`mt-1 font-display text-2xl font-bold ${totalAlerts > 0 ? 'text-amber-300' : 'text-white'}`}>
             {totalAlerts}
@@ -296,7 +296,7 @@ export function LiveView({
                       type="button"
                       disabled={busy}
                       onClick={() => void actions.noShow(alert.bookingId)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-gx-line px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-amber-400/50 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-gx-line px-2.5 py-1.5 text-xs font-semibold text-ink-200 hover:border-amber-400/50 disabled:opacity-50"
                     >
                       <XCircle className="h-3.5 w-3.5" aria-hidden />
                       No-Show
@@ -305,7 +305,7 @@ export function LiveView({
                       type="button"
                       disabled={busy}
                       onClick={() => void actions.cancel(alert.bookingId)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-gx-line px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:border-rose-400/50 hover:text-rose-300 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-gx-line px-2.5 py-1.5 text-xs font-semibold text-ink-400 hover:border-rose-400/50 hover:text-rose-300 disabled:opacity-50"
                     >
                       Cancelar
                     </button>
@@ -319,14 +319,14 @@ export function LiveView({
 
       <Card>
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-sm font-bold uppercase tracking-widest text-slate-200">
+          <h2 className="font-display text-sm font-bold uppercase tracking-widest text-ink-200">
             Sessões ativas
           </h2>
           <Badge tone="cyan">{activeSessions.length}</Badge>
         </div>
 
         {activeSessions.length === 0 ? (
-          <p className="mt-3 text-xs text-slate-500">Nenhuma sessão ativa no momento.</p>
+          <p className="mt-3 text-xs text-ink-500">Nenhuma sessão ativa no momento.</p>
         ) : (
           <div className="mt-3 space-y-2">
             {activeSessions.map((session) => {
@@ -353,10 +353,10 @@ export function LiveView({
                       <p className="truncate text-sm font-semibold text-white">
                         {session.customerName}
                       </p>
-                      <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-400">
+                      <p className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-400">
                         <Monitor className="h-3.5 w-3.5" aria-hidden />
                         {stationById.get(session.stationId)?.name ?? session.stationId}
-                        <span className="text-slate-600">·</span>
+                        <span className="text-ink-500">·</span>
                         <Clock className="h-3.5 w-3.5" aria-hidden />
                         {formatClock(session.startedAt)}
                       </p>
@@ -365,7 +365,7 @@ export function LiveView({
                       <p
                         className={`font-mono text-lg font-bold leading-none ${
                           unlimited
-                            ? 'text-violet-300'
+                            ? 'text-royal-300'
                             : overtime
                               ? 'text-rose-300'
                               : 'text-gx-cyan'
@@ -373,7 +373,7 @@ export function LiveView({
                       >
                         {unlimited ? formatCountdown(elapsed) : formatCountdown(remaining)}
                       </p>
-                      <p className="mt-1 text-[10px] uppercase tracking-wider text-slate-500">
+                      <p className="mt-1 text-[10px] uppercase tracking-wider text-ink-500">
                         {unlimited ? 'Decorrido' : overtime ? 'Excedido' : 'Restante'}
                       </p>
                     </div>
@@ -385,7 +385,7 @@ export function LiveView({
                     {session.status === 'paused_incident' ? <Badge tone="amber">Pausada</Badge> : null}
                     {session.status === 'expired_unacked' ? <Badge tone="red">Expirada</Badge> : null}
                     {session.notes ? (
-                      <span className="truncate text-[11px] text-slate-500">{session.notes}</span>
+                      <span className="truncate text-[11px] text-ink-500">{session.notes}</span>
                     ) : null}
                   </div>
 
@@ -408,10 +408,10 @@ export function LiveView({
 
       <Card>
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-sm font-bold uppercase tracking-widest text-slate-200">
+          <h2 className="font-display text-sm font-bold uppercase tracking-widest text-ink-200">
             Estações
           </h2>
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-ink-500">
             {freeCount} livres · {reservedIds.size} reservadas
           </span>
         </div>
@@ -429,9 +429,9 @@ export function LiveView({
             {stationStates.map(({ station, session, state }) => {
               const highlighted = highlightedStationId === station.id
               const stateClasses: Record<StationState, string> = {
-                free: 'border-emerald-500/30 bg-emerald-500/5',
+                free: 'border-brand-500/30 bg-brand-500/5',
                 occupied: 'border-gx-cyan/40 bg-gx-cyan/5',
-                reserved: 'border-violet-500/40 bg-violet-500/5',
+                reserved: 'border-royal-500/40 bg-royal-500/5',
                 inactive: 'border-gx-line bg-gx-card opacity-60'
               }
               return (
@@ -449,16 +449,16 @@ export function LiveView({
                     <p className="truncate text-xs font-bold text-white">{station.name}</p>
                     <Badge tone={stationTone(state)}>{stationLabel(state)}</Badge>
                   </div>
-                  <p className="mt-1 text-[10px] uppercase tracking-wider text-slate-500">
+                  <p className="mt-1 text-[10px] uppercase tracking-wider text-ink-500">
                     {CATEGORY_LABELS[station.category]}
                   </p>
                   {session ? (
-                    <p className="mt-1.5 flex items-center gap-1 truncate text-[11px] text-slate-300">
+                    <p className="mt-1.5 flex items-center gap-1 truncate text-[11px] text-ink-300">
                       <UserRound className="h-3 w-3 shrink-0" aria-hidden />
                       <span className="truncate">{session.customerName}</span>
                     </p>
                   ) : state === 'reserved' ? (
-                    <p className="mt-1.5 flex items-center gap-1 text-[11px] text-violet-300">
+                    <p className="mt-1.5 flex items-center gap-1 text-[11px] text-royal-300">
                       <Timer className="h-3 w-3" aria-hidden />
                       Reserva vigente
                     </p>
