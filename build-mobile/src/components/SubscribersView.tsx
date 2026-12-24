@@ -9,6 +9,7 @@ import {
   Search,
   Users
 } from 'lucide-react'
+import { useDraft, useModal } from '../hooks/useModal'
 import type { UsePlaceActionsResult } from '../hooks/usePlaceActions'
 import type { PlaceSnapshot, SubscriberWithTodayUsage } from '../types/place'
 import { CATEGORY_LABELS, formatClock, formatDurationMs, SUBSCRIBER_STATUS_LABELS } from './format'
@@ -47,8 +48,11 @@ export function SubscribersView({
   cached: boolean
 }) {
   const [query, setQuery] = useState('')
-  const [selected, setSelected] = useState<SubscriberWithTodayUsage | null>(null)
-  const [stationId, setStationId] = useState<string>('')
+  const { modal, open, close } = useModal()
+  const selected = modal?.kind === 'enable'
+    ? snapshot.subscribersToday.find((item) => item.subscriber.id === modal.id)
+    : null
+  const { values, update, clear } = useDraft(`enable:${selected?.subscriber.id}`, () => ({ stationId: '' }))
   const [limitedNotice, setLimitedNotice] = useState<string | null>(null)
 
   const freeStations = useMemo(() => {
@@ -86,10 +90,11 @@ export function SubscribersView({
     ? allowedFreeStationsFor(selected, freeStations)
     : []
 
+  const stationId = values.stationId || allowedFreeStations[0]?.id || ''
+
   const openEnable = (item: SubscriberWithTodayUsage): void => {
     actions.clearError()
-    setSelected(item)
-    setStationId(allowedFreeStationsFor(item, freeStations)[0]?.id ?? '')
+    open({ kind: 'enable', id: item.subscriber.id })
   }
 
   const submitEnable = async (): Promise<void> => {
@@ -104,7 +109,8 @@ export function SubscribersView({
           ? `${selected.subscriber.name} limitado por reserva futura: ${formatDurationMs(result.durationMs)} concedidos.`
           : null
       )
-      setSelected(null)
+      clear()
+      close()
     }
   }
 
@@ -264,7 +270,7 @@ export function SubscribersView({
         <ModalShell
           title="Habilitar tempo diário"
           subtitle={`${selected.subscriber.name} · ${selected.subscriber.planName}`}
-          onClose={() => setSelected(null)}
+          onClose={close}
         >
           <div className="space-y-3">
             <div>
@@ -279,7 +285,7 @@ export function SubscribersView({
                     <button
                       key={station.id}
                       type="button"
-                      onClick={() => setStationId(station.id)}
+                      onClick={() => update({ stationId: station.id })}
                       className={`flex min-h-11 items-center gap-2 rounded-control border px-2.5 py-2 text-left text-xs transition-colors ${
                         stationId === station.id
                           ? 'border-brand-400/60 bg-brand-400/10 text-brand-300'
@@ -307,7 +313,7 @@ export function SubscribersView({
               <ErrorBox message={actions.blockedReason ?? actions.error ?? ''} />
             ) : null}
             <div className="flex gap-2">
-              <SecondaryButton onClick={() => setSelected(null)} className="flex-1">
+              <SecondaryButton onClick={close} className="flex-1">
                 Cancelar
               </SecondaryButton>
               <PrimaryButton

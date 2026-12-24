@@ -14,7 +14,7 @@ export interface PlacesHomeProps {
   lastUsedId: string | null
   onSelect: (id: string) => void
   onRemove: (id: string) => void
-  onPair: (prefill?: { baseUrl: string; name: string }) => void
+  onPair: (prefill?: { baseUrl: string; name: string; placeId: string }) => void
 }
 
 const STATUS = {
@@ -201,7 +201,7 @@ export function PlacesHome({ places, lastUsedId, onSelect, onRemove, onPair }: P
                       {places.some((place) => place.placeId === found.placeId) ? ' · já pareado em outro endereço' : ''}
                     </span>
                   </span>
-                  <SecondaryButton onClick={() => onPair({ baseUrl: found.baseUrl, name: found.name })}>
+                  <SecondaryButton onClick={() => onPair({ baseUrl: found.baseUrl, name: found.name, placeId: found.placeId })}>
                     Parear
                   </SecondaryButton>
                 </li>

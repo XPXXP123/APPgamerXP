@@ -25,6 +25,7 @@ import { PlacesHome } from './components/PlacesHome'
 import { SubscribersView } from './components/SubscribersView'
 import { PrimaryButton, SecondaryButton } from './components/ui'
 import { usePlaceActions } from './hooks/usePlaceActions'
+import { ModalContext, VisitDrafts, type Modal } from './hooks/useModal'
 import { usePlaceConnection } from './hooks/usePlaceConnection'
 import { getActivePlaceId, loadPlaces, placeStorage } from './lib/storage'
 import type { SavedPlace } from './types/place'
@@ -35,8 +36,10 @@ type TabKey = 'live' | 'agenda' | 'subscribers' | 'history' | 'pc'
 
 // Entrada do histórico do navegador: o botão voltar (Android/navegador) usa isto.
 interface NavState {
-  placeId: string
+  placeId: string | null
   logs?: boolean
+  modalId?: number
+  tab?: TabKey
 }
 
 const TABS: Array<{ key: TabKey; label: string; icon: typeof Radio }> = [
@@ -55,8 +58,12 @@ export default function App() {
   const [logsOpen, setLogsOpen] = useState(false)
   const [introVisible, setIntroVisible] = useState(true)
   const [tab, setTab] = useState<TabKey>('live')
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const [pair, setPair] = useState<{ baseUrl: string; name: string; revokedName?: string } | null>(null)
+  const [drafts] = useState(() => new VisitDrafts())
+  const [modal, setModal] = useState<Modal | null>(null)
+  const pair = modal?.kind === 'pair' ? modal : null
+  const lastModal = useRef<{ id: number; modal: Modal } | null>(null)
+  const nextModalId = useRef(0)
+  const pendingPlace = useRef<string | null>(null)
   const [revokedPlace, setRevokedPlace] = useState<SavedPlace | null>(null)
   const openedAtRef = useRef(0)
   const finishIntro = useCallback(() => setIntroVisible(false), [])
@@ -85,12 +92,20 @@ export default function App() {
 
   useEffect(() => {
     const onPopState = (event: PopStateEvent): void => {
-      const nav = event.state as NavState | null
+      let nav = event.state as NavState | null
+      if (pendingPlace.current) {
+        nav = { placeId: pendingPlace.current }
+        pendingPlace.current = null
+        window.history.pushState(nav, '')
+        setTab('live')
+      }
+      const entry = lastModal.current
+      const restored = entry && entry.id === nav?.modalId ? entry.modal : null
+      setModal(restored)
+      if (restored && nav?.tab) setTab(nav.tab)
       setOpenPlaceId(nav?.placeId ?? null)
       setLogsOpen(Boolean(nav?.logs))
       if (nav?.logs) setTab('pc')
-      setDrawerOpen(false)
-      setPair(null)
       syncPlaces()
     }
     // Após recarregar, a entrada atual pode ter sobrado do painel: começa na lista.
@@ -99,13 +114,33 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState)
   }, [syncPlaces])
 
+  const openModal = (next: Modal): void => {
+    const id = ++nextModalId.current
+    lastModal.current = { id, modal: next }
+    const nav: NavState = { placeId: openPlaceId, tab, modalId: id }
+    if (modal) window.history.replaceState(nav, '')
+    else window.history.pushState(nav, '')
+    setModal(next)
+  }
+
+  const closeModal = (): void => {
+    // Uma resposta tardia não deve fechar outra tela.
+    if (!modal || lastModal.current?.modal !== modal) return
+    if (window.history.state?.modalId === lastModal.current.id) window.history.back()
+  }
+
   const openPlace = (id: string): void => {
     const nav: NavState = { placeId: id }
     // Troca de Place pelo painel substitui a entrada: voltar sempre leva à lista.
-    if (openPlaceId) window.history.replaceState(nav, '')
+    if (modal && openPlaceId) {
+      // Volta à lista e empilha só o novo PC, descartando a gaveta e o PC anterior.
+      pendingPlace.current = id
+      window.history.go(-2)
+    } else if (openPlaceId || modal) window.history.replaceState(nav, '')
     else window.history.pushState(nav, '')
     if (id !== openPlaceId) openedAtRef.current = Date.now()
     placeStorage.setActivePlaceId(id)
+    setModal(null)
     syncPlaces()
     setOpenPlaceId(id)
     setLogsOpen(false)
@@ -127,14 +162,17 @@ export default function App() {
   }
 
   const handleRemovePlace = (id: string): void => {
+    drafts.remove(id)
     placeStorage.removePlace(id)
     syncPlaces()
     if (revokedPlace?.id === id) setRevokedPlace(null)
-    if (openPlaceId === id) window.history.back()
+    if (openPlaceId === id) {
+      lastModal.current = null
+      window.history.go(modal ? -2 : -1)
+    }
   }
 
   const handlePaired = (place: SavedPlace): void => {
-    setPair(null)
     openPlace(place.id)
   }
 
@@ -206,7 +244,7 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setDrawerOpen(true)}
+            onClick={() => openModal({ kind: 'drawer' })}
             disabled={logsOpen}
             className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control px-1 text-left transition-colors hover:bg-ink-900"
             aria-label="Selecionar Place ativa"
@@ -255,7 +293,7 @@ export default function App() {
                 <div className="mt-3 flex gap-2">
                   <PrimaryButton
                     onClick={() =>
-                      setPair({ baseUrl: revoked.baseUrl, name: '', revokedName: revoked.name })
+                      openModal({ kind: 'pair', baseUrl: revoked.baseUrl, name: '', revokedName: revoked.name })
                     }
                     className="flex-1 bg-rose-400 text-ink-950 hover:bg-rose-300"
                   >
@@ -376,36 +414,33 @@ export default function App() {
         </div>
       </nav>
 
-      {drawerOpen ? (
+      {modal?.kind === 'drawer' ? (
         <PlacesDrawer
           places={places}
           activePlace={activePlace}
-          onClose={() => setDrawerOpen(false)}
+          onClose={closeModal}
           onSelect={openPlace}
           onRemove={handleRemovePlace}
-          onAdd={() => {
-            setDrawerOpen(false)
-            setPair({ baseUrl: '', name: '' })
-          }}
+          onAdd={() => openModal({ kind: 'pair', baseUrl: '', name: '' })}
         />
       ) : null}
     </div>
   ) : null
 
   return (
-    <>
+    <ModalContext.Provider value={{ modal, open: openModal, close: closeModal, drafts: drafts.forPlace(openPlaceId) }}>
       {panel ?? (
         <PlacesHome
           places={places}
           lastUsedId={lastUsedId}
           onSelect={openPlace}
           onRemove={handleRemovePlace}
-          onPair={(prefill) => setPair(prefill ?? { baseUrl: '', name: '' })}
+          onPair={(prefill) => openModal({ kind: 'pair', ...(prefill ?? { baseUrl: '', name: '' }) })}
         />
       )}
       {pair ? (
         <PairPlaceModal
-          onClose={() => setPair(null)}
+          onClose={closeModal}
           onPaired={handlePaired}
           initialBaseUrl={pair.baseUrl}
           initialPlaceName={pair.name}
@@ -413,6 +448,6 @@ export default function App() {
         />
       ) : null}
       {introVisible ? <BrandIntro onDone={finishIntro} /> : null}
-    </>
+    </ModalContext.Provider>
   )
 }

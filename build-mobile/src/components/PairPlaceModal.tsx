@@ -1,5 +1,6 @@
 // Pareamento de uma Place via QR JSON ou URL + código de 6 dígitos.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDraft, useModal } from '../hooks/useModal'
 import { CheckCircle2, Link2, Loader2, QrCode, RefreshCw, ShieldCheck, Wifi } from 'lucide-react'
 import {
   checkHealth,
@@ -56,13 +57,23 @@ export function PairPlaceModal({
   revokedPlaceName,
   initialPlaceName = ''
 }: PairPlaceModalProps) {
-  const [mode, setMode] = useState<InputMode>(initialBaseUrl ? 'manual' : 'qr')
-  const [qrText, setQrText] = useState('')
-  const [baseUrl, setBaseUrl] = useState(initialBaseUrl)
-  const [code, setCode] = useState('')
-  const [placeName, setPlaceName] = useState(initialPlaceName)
-  const [deviceName, setDeviceName] = useState(defaultDeviceName)
-  const [parsed, setParsed] = useState<ParsedPairing | null>(null)
+  const { modal } = useModal()
+  const target = modal?.kind === 'pair' ? modal.placeId ?? initialBaseUrl : initialBaseUrl
+  const { values, update, clear } = useDraft(`pair:${target}`, () => ({
+    mode: (initialBaseUrl ? 'manual' : 'qr') as InputMode,
+    qrText: '',
+    baseUrl: initialBaseUrl,
+    code: '',
+    placeName: initialPlaceName,
+    deviceName: defaultDeviceName(),
+    parsed: null as ParsedPairing | null
+  }))
+  const { mode, qrText, baseUrl, code, placeName, deviceName, parsed } = values
+  const active = useRef(false)
+  useEffect(() => {
+    active.current = true
+    return () => { active.current = false }
+  }, [])
   const [health, setHealth] = useState<PlaceHealthResponse | null>(null)
   const [testing, setTesting] = useState(false)
   const [pairing, setPairing] = useState(false)
@@ -78,11 +89,13 @@ export function PairPlaceModal({
     setHealth(null)
     try {
       const result = parsePairingPayload(qrText)
-      setParsed(result)
-      if (result.baseUrl) setBaseUrl(result.baseUrl)
-      setCode(result.code)
-      if (result.name) setPlaceName(result.name)
-      setMode('manual')
+      update({
+        parsed: result,
+        baseUrl: result.baseUrl || baseUrl,
+        code: result.code,
+        placeName: result.name || placeName,
+        mode: 'manual'
+      })
     } catch (cause) {
       setError(errorMessage(cause))
     }
@@ -95,8 +108,9 @@ export function PairPlaceModal({
     try {
       const url = normalizeBaseUrl(baseUrl)
       const result = await checkHealth(url)
+      if (!active.current) return
       setHealth(result)
-      if (result.placeName && placeName.trim() === '') setPlaceName(result.placeName)
+      if (result.placeName && placeName.trim() === '') update({ placeName: result.placeName })
     } catch (cause) {
       if (cause instanceof PlaceApiError && cause.code === 'invalid_payload') setError(cause.message)
       else setError(errorMessage(cause))
@@ -112,7 +126,7 @@ export function PairPlaceModal({
       let activeParsed = parsed
       if (mode === 'qr' && qrText.trim() !== '') {
         activeParsed = parsePairingPayload(qrText)
-        setParsed(activeParsed)
+        update({ parsed: activeParsed })
       }
       const url = normalizeBaseUrl(baseUrl)
       const finalCode = normalizePairingCode(code) || activeParsed?.code || ''
@@ -120,6 +134,7 @@ export function PairPlaceModal({
         throw new Error('Informe o código de pareamento exibido no PC.')
       }
       const result = await pairWithPlace(url, finalCode, deviceName)
+      if (!active.current) return
       const created = createSavedPlace({
         pairing: result,
         baseUrl: url,
@@ -131,6 +146,7 @@ export function PairPlaceModal({
       const saved: SavedPlace = existing ? { ...created, id: existing.id } : created
       placeStorage.upsertPlace(saved)
       placeStorage.setActivePlaceId(saved.id)
+      clear()
       onPaired(saved)
     } catch (cause) {
       setError(errorMessage(cause))
@@ -174,7 +190,7 @@ export function PairPlaceModal({
         <div className="grid grid-cols-2 gap-1 rounded-control border border-ink-700 bg-ink-950/60 p-1">
           <button
             type="button"
-            onClick={() => setMode('qr')}
+            onClick={() => update({ mode: 'qr' })}
             className={`flex min-h-11 items-center justify-center gap-2 rounded-control text-xs font-semibold transition-colors ${
               mode === 'qr' ? 'bg-brand-400/15 text-brand-300' : 'text-ink-400 hover:text-ink-200'
             }`}
@@ -184,7 +200,7 @@ export function PairPlaceModal({
           </button>
           <button
             type="button"
-            onClick={() => setMode('manual')}
+            onClick={() => update({ mode: 'manual' })}
             className={`flex min-h-11 items-center justify-center gap-2 rounded-control text-xs font-semibold transition-colors ${
               mode === 'manual'
                 ? 'bg-brand-400/15 text-brand-300'
@@ -205,7 +221,7 @@ export function PairPlaceModal({
               id="pair-qr"
               rows={4}
               value={qrText}
-              onChange={(event) => setQrText(event.target.value)}
+              onChange={(event) => update({ qrText: event.target.value })}
               placeholder='{"v":1,"type":"gamerxp-pair","code":"123456","host":"100.84.12.7",...}'
               className={`${INPUT_CLASS} break-all py-2 text-xs`}
             />
@@ -231,7 +247,7 @@ export function PairPlaceModal({
               autoCapitalize="none"
               value={baseUrl}
               onChange={(event) => {
-                setBaseUrl(event.target.value)
+                update({ baseUrl: event.target.value })
                 setHealth(null)
               }}
               placeholder="http://192.168.0.12:4646 ou https://place.exemplo.com"
@@ -249,7 +265,7 @@ export function PairPlaceModal({
               inputMode="numeric"
               autoComplete="one-time-code"
               value={code}
-              onChange={(event) => setCode(event.target.value)}
+              onChange={(event) => update({ code: event.target.value })}
               placeholder="000000"
               className={`${INPUT_CLASS} text-base tracking-[0.3em]`}
             />
@@ -270,7 +286,7 @@ export function PairPlaceModal({
                 id="pair-name"
                 type="text"
                 value={placeName}
-                onChange={(event) => setPlaceName(event.target.value)}
+                onChange={(event) => update({ placeName: event.target.value })}
                 placeholder="GamerXP Centro"
                 className={INPUT_CLASS}
               />
@@ -283,7 +299,7 @@ export function PairPlaceModal({
                 id="pair-device"
                 type="text"
                 value={deviceName}
-                onChange={(event) => setDeviceName(event.target.value)}
+                onChange={(event) => update({ deviceName: event.target.value })}
                 placeholder="GamerXP Mobile"
                 className={INPUT_CLASS}
               />

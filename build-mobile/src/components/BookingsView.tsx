@@ -8,6 +8,7 @@ import {
   Plus,
   XCircle
 } from 'lucide-react'
+import { useModal } from '../hooks/useModal'
 import type { UsePlaceActionsResult } from '../hooks/usePlaceActions'
 import type { Booking, BookingStatus, PlaceSnapshot } from '../types/place'
 import { CheckInModal, NewBookingModal } from './BookingModals'
@@ -74,8 +75,11 @@ export function BookingsView({
   actions: UsePlaceActionsResult
 }) {
   const [filter, setFilter] = useState<FilterKey>('all')
-  const [showNewModal, setShowNewModal] = useState(false)
-  const [checkInTarget, setCheckInTarget] = useState<Booking | null>(null)
+  const { modal, open, close } = useModal()
+  const showNewModal = modal?.kind === 'new'
+  const checkInTarget = modal?.kind === 'checkIn'
+    ? snapshot.bookings.find((item) => item.id === modal.id)
+    : null
 
   const stationNames = useMemo(
     () => new Map(snapshot.stations.map((station) => [station.id, station.name])),
@@ -103,7 +107,7 @@ export function BookingsView({
         </div>
         <PrimaryButton disabled={busy} onClick={() => {
           actions.clearError()
-          setShowNewModal(true)
+          open({ kind: 'new' })
         }} className="px-3 text-xs">
           <Plus className="h-4 w-4" aria-hidden />
           Nova Reserva
@@ -189,7 +193,7 @@ export function BookingsView({
                         disabled={busy}
                         onClick={() => {
                           actions.clearError()
-                          setCheckInTarget(booking)
+                          open({ kind: 'checkIn', id: booking.id })
                         }}
                         className="inline-flex min-h-11 items-center gap-1.5 rounded-control bg-brand-400 px-3 text-xs font-bold text-ink-950 transition-colors hover:bg-brand-300 disabled:opacity-50"
                       >
@@ -237,7 +241,7 @@ export function BookingsView({
           stations={snapshot.stations}
           nowMs={nowMs}
           actions={actions}
-          onClose={() => setShowNewModal(false)}
+          onClose={close}
           onSubmit={async (input) => (await actions.create(input)) !== null}
         />
       ) : null}
@@ -250,7 +254,7 @@ export function BookingsView({
           bookings={snapshot.bookings}
           nowMs={nowMs}
           actions={actions}
-          onClose={() => setCheckInTarget(null)}
+          onClose={close}
           onSubmit={(stationIds) => actions.checkIn({ bookingId: checkInTarget.id, stationIds })}
         />
       ) : null}

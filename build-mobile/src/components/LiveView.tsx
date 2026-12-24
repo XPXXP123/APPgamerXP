@@ -12,10 +12,10 @@ import {
   UserRound,
   XCircle
 } from 'lucide-react'
+import { useModal } from '../hooks/useModal'
 import type { UsePlaceActionsResult } from '../hooks/usePlaceActions'
 import type {
   AlertQueueItem,
-  Booking,
   ClientSession,
   PlaceSnapshot,
   Station
@@ -132,7 +132,10 @@ export function LiveView({
   actions: UsePlaceActionsResult
   cached: boolean
 }) {
-  const [checkInTarget, setCheckInTarget] = useState<Booking | null>(null)
+  const { modal, open, close } = useModal()
+  const checkInTarget = modal?.kind === 'checkIn'
+    ? snapshot.bookings.find((item) => item.id === modal.id)
+    : null
   const [highlightedStationId, setHighlightedStationId] = useState<string | null>(null)
   const stationRefs = useRef(new Map<string, HTMLDivElement>())
 
@@ -279,7 +282,7 @@ export function LiveView({
                         disabled={busy}
                         onClick={() => {
                           actions.clearError()
-                          setCheckInTarget(booking)
+                          open({ kind: 'checkIn', id: booking.id })
                         }}
                         className="inline-flex min-h-11 items-center gap-1.5 rounded-control bg-brand-400 px-3 text-xs font-bold text-ink-950 transition-colors hover:bg-brand-300 disabled:opacity-50"
                       >
@@ -479,7 +482,7 @@ export function LiveView({
           bookings={snapshot.bookings}
           nowMs={nowMs}
           actions={actions}
-          onClose={() => setCheckInTarget(null)}
+          onClose={close}
           onSubmit={(stationIds) => actions.checkIn({ bookingId: checkInTarget.id, stationIds })}
         />
       ) : null}
