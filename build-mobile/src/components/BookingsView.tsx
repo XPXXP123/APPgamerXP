@@ -90,7 +90,7 @@ export function BookingsView({
     () => sorted.filter((booking) => matchesFilter(booking.status, filter)),
     [sorted, filter]
   )
-  const busy = actions.busyKey !== null
+  const busy = actions.busyKey !== null || !!actions.blockedReason
 
   return (
     <div className="space-y-4">
@@ -101,7 +101,10 @@ export function BookingsView({
             {sorted.length} reserva{sorted.length === 1 ? '' : 's'}
           </p>
         </div>
-        <PrimaryButton onClick={() => setShowNewModal(true)} className="px-3 text-xs">
+        <PrimaryButton disabled={busy} onClick={() => {
+          actions.clearError()
+          setShowNewModal(true)
+        }} className="px-3 text-xs">
           <Plus className="h-4 w-4" aria-hidden />
           Nova Reserva
         </PrimaryButton>
@@ -184,7 +187,10 @@ export function BookingsView({
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => setCheckInTarget(booking)}
+                        onClick={() => {
+                          actions.clearError()
+                          setCheckInTarget(booking)
+                        }}
                         className="inline-flex min-h-11 items-center gap-1.5 rounded-control bg-brand-400 px-3 text-xs font-bold text-ink-950 transition-colors hover:bg-brand-300 disabled:opacity-50"
                       >
                         {actions.busyKey === `checkin:${booking.id}` ? (
@@ -220,7 +226,7 @@ export function BookingsView({
         </div>
       )}
 
-      {actions.error ? (
+      {actions.error && !showNewModal && !checkInTarget ? (
         <p className="rounded-control border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
           {actions.error}
         </p>
@@ -230,7 +236,7 @@ export function BookingsView({
         <NewBookingModal
           stations={snapshot.stations}
           nowMs={nowMs}
-          busy={actions.busyKey === 'create-booking'}
+          actions={actions}
           onClose={() => setShowNewModal(false)}
           onSubmit={async (input) => (await actions.create(input)) !== null}
         />
@@ -243,7 +249,7 @@ export function BookingsView({
           sessions={snapshot.sessions}
           bookings={snapshot.bookings}
           nowMs={nowMs}
-          busy={actions.busyKey !== null}
+          actions={actions}
           onClose={() => setCheckInTarget(null)}
           onSubmit={(stationIds) => actions.checkIn({ bookingId: checkInTarget.id, stationIds })}
         />

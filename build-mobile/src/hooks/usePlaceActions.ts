@@ -24,6 +24,7 @@ export interface UsePlaceActionsOptions {
 }
 
 export interface UsePlaceActionsResult {
+  blockedReason: string | null
   busyKey: string | null
   error: string | null
   clearError: () => void
@@ -45,6 +46,7 @@ export function usePlaceActions(
   options: UsePlaceActionsOptions = {}
 ): UsePlaceActionsResult {
   const [busyKey, setBusyKey] = useState<string | null>(null)
+  const blockedReason = place ? null : 'Sem acesso ao PC. Só é possível consultar os dados.'
   const [error, setError] = useState<string | null>(null)
   const optionsRef = useRef(options)
   optionsRef.current = options
@@ -55,7 +57,7 @@ export function usePlaceActions(
       action: (target: SavedPlace) => Promise<T>
     ): Promise<T | null> => {
       if (!place) {
-        setError('Nenhuma Place ativa.')
+        setError(blockedReason)
         return null
       }
       setBusyKey(key)
@@ -69,14 +71,16 @@ export function usePlaceActions(
           setError('Token revogado. Re-pareie o dispositivo.')
           optionsRef.current.onUnauthorized?.(place)
         } else {
-          setError(cause instanceof Error ? cause.message : 'Falha ao executar ação.')
+          setError(cause instanceof Error && cause.message
+            ? `Não foi possível salvar. ${cause.message}`
+            : 'Não foi possível salvar. Tente de novo.')
         }
         return null
       } finally {
         setBusyKey(null)
       }
     },
-    [place]
+    [place, blockedReason]
   )
 
   const create = useCallback(
@@ -109,6 +113,7 @@ export function usePlaceActions(
   )
 
   return {
+    blockedReason,
     busyKey,
     error,
     clearError: () => setError(null),

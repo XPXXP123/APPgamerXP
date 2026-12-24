@@ -71,7 +71,9 @@ export default function App() {
   }, [])
 
   const connection = usePlaceConnection(activePlace, handleUnauthorized)
-  const actions = usePlaceActions(connection.wrongPc ? null : activePlace, {
+  const writable = connection.status === 'online' && !connection.wrongPc && !connection.unauthorized &&
+    revokedPlace?.id !== activePlace?.id
+  const actions = usePlaceActions(writable ? activePlace : null, {
     onSuccess: () => void connection.refresh(),
     onUnauthorized: handleUnauthorized
   })
@@ -272,11 +274,11 @@ export default function App() {
           </section>
         ) : null}
 
-        {connection.showingCachedData && !connecting ? (
+        {snapshot && actions.blockedReason ? (
           <div className="flex items-center gap-2 rounded-control border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
             <WifiOff className="h-4 w-4 shrink-0" aria-hidden />
             <span>
-              Modo offline · Última atualização{' '}
+              {actions.blockedReason} Última atualização{' '}
               {connection.lastSyncedAt ? formatClock(connection.lastSyncedAt) : '--:--'}
             </span>
           </div>

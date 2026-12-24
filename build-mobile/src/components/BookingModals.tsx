@@ -1,5 +1,6 @@
 // Modais mobile de criação de reserva e check-in.
 import { useMemo, useState } from 'react'
+import type { UsePlaceActionsResult } from '../hooks/usePlaceActions'
 import { CalendarPlus, CheckCircle2, Loader2 } from 'lucide-react'
 import {
   BOOKING_LATE_ALERT_MS,
@@ -37,13 +38,13 @@ function roundUpQuarterHour(ms: number): number {
 export function NewBookingModal({
   stations,
   nowMs,
-  busy,
+  actions,
   onClose,
   onSubmit
 }: {
   stations: Station[]
   nowMs: number
-  busy: boolean
+  actions: Pick<UsePlaceActionsResult, 'busyKey' | 'blockedReason' | 'error'>
   onClose: () => void
   onSubmit: (input: CreateBookingInput) => Promise<boolean>
 }) {
@@ -59,6 +60,8 @@ export function NewBookingModal({
   const [quantity, setQuantity] = useState(1)
   const [notes, setNotes] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const busy = actions.busyKey !== null
+  const message = actions.blockedReason ?? error ?? actions.error
 
   const categories = useMemo(
     () => Array.from(new Set(stations.map((station) => station.category))),
@@ -273,13 +276,13 @@ export function NewBookingModal({
           />
         </div>
 
-        {error ? <ErrorBox message={error} /> : null}
+        {message ? <ErrorBox message={message} /> : null}
 
         <div className="flex gap-2">
           <SecondaryButton onClick={onClose} className="flex-1">
             Cancelar
           </SecondaryButton>
-          <PrimaryButton onClick={() => void submit()} disabled={busy} className="flex-[2]">
+          <PrimaryButton onClick={() => void submit()} disabled={busy || !!actions.blockedReason} className="flex-[2]">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <CalendarPlus className="h-4 w-4" aria-hidden />}
             Criar reserva
           </PrimaryButton>
@@ -295,7 +298,7 @@ export function CheckInModal({
   sessions,
   bookings,
   nowMs,
-  busy,
+  actions,
   onClose,
   onSubmit
 }: {
@@ -304,7 +307,7 @@ export function CheckInModal({
   sessions: ClientSession[]
   bookings: Booking[]
   nowMs: number
-  busy: boolean
+  actions: Pick<UsePlaceActionsResult, 'busyKey' | 'blockedReason' | 'error'>
   onClose: () => void
   onSubmit: (stationIds: string[]) => Promise<boolean>
 }) {
@@ -312,6 +315,8 @@ export function CheckInModal({
     booking.mode === 'specific_stations' ? booking.stationIds : []
   )
   const [error, setError] = useState<string | null>(null)
+  const busy = actions.busyKey !== null
+  const message = actions.blockedReason ?? error ?? actions.error
 
   const stationById = useMemo(
     () => new Map(stations.map((station) => [station.id, station])),
@@ -428,13 +433,13 @@ export function CheckInModal({
         <p className="text-xs text-ink-500">
           Status atual: {BOOKING_STATUS_LABELS[booking.status]}
         </p>
-        {error ? <ErrorBox message={error} /> : null}
+        {message ? <ErrorBox message={message} /> : null}
 
         <div className="flex gap-2">
           <SecondaryButton onClick={onClose} className="flex-1">
             Voltar
           </SecondaryButton>
-          <PrimaryButton onClick={() => void submit()} disabled={busy} className="flex-[2]">
+          <PrimaryButton onClick={() => void submit()} disabled={busy || !!actions.blockedReason} className="flex-[2]">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <CheckCircle2 className="h-4 w-4" aria-hidden />}
             Check-in
           </PrimaryButton>

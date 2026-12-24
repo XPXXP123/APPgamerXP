@@ -15,6 +15,7 @@ import { CATEGORY_LABELS, formatClock, formatDurationMs, SUBSCRIBER_STATUS_LABEL
 import {
   Badge,
   EmptyState,
+  ErrorBox,
   INPUT_CLASS,
   LABEL_CLASS,
   ModalShell,
@@ -86,6 +87,7 @@ export function SubscribersView({
     : []
 
   const openEnable = (item: SubscriberWithTodayUsage): void => {
+    actions.clearError()
     setSelected(item)
     setStationId(allowedFreeStationsFor(item, freeStations)[0]?.id ?? '')
   }
@@ -238,7 +240,7 @@ export function SubscribersView({
                   </p>
                   <button
                     type="button"
-                    disabled={!canEnable || actions.busyKey !== null}
+                    disabled={!canEnable || actions.busyKey !== null || !!actions.blockedReason}
                     onClick={() => openEnable(item)}
                     className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-control bg-brand-400 px-3 text-xs font-bold text-ink-950 transition-colors hover:bg-brand-300 disabled:cursor-not-allowed disabled:bg-ink-800 disabled:text-ink-500"
                   >
@@ -252,7 +254,7 @@ export function SubscribersView({
         </div>
       )}
 
-      {actions.error ? (
+      {actions.error && !selected ? (
         <p className="rounded-control border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
           {actions.error}
         </p>
@@ -301,13 +303,17 @@ export function SubscribersView({
               A duração pode ser reduzida automaticamente se houver uma reserva futura na estação.
             </p>
 
+            {actions.blockedReason || actions.error ? (
+              <ErrorBox message={actions.blockedReason ?? actions.error ?? ''} />
+            ) : null}
             <div className="flex gap-2">
               <SecondaryButton onClick={() => setSelected(null)} className="flex-1">
                 Cancelar
               </SecondaryButton>
               <PrimaryButton
                 onClick={() => void submitEnable()}
-                disabled={stationId === '' || actions.busyKey !== null}
+                disabled={!allowedFreeStations.some((station) => station.id === stationId) ||
+                  actions.busyKey !== null || !!actions.blockedReason}
                 className="flex-[2]"
               >
                 {actions.busyKey?.startsWith('enable:') ? (
