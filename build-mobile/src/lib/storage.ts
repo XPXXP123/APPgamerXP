@@ -95,10 +95,18 @@ export class PlaceStorage {
   removePlace(id: string): SavedPlace[] {
     const places = this.loadPlaces().filter((item) => item.id !== id)
     this.savePlaces(places)
+    this.storage.removeItem(snapshotStorageKey(id))
     if (this.getActivePlaceId() === id) {
       this.setActivePlaceId(places.length > 0 ? places[0].id : null)
     }
     return places
+  }
+
+  saveSnapshot(id: string, serialized: string): void {
+    // Uma resposta REST ou um evento SSE pode chegar após a remoção.
+    if (this.loadPlaces().some((place) => place.id === id)) {
+      this.storage.setItem(snapshotStorageKey(id), serialized)
+    }
   }
 
   hasSnapshot(id: string): boolean {

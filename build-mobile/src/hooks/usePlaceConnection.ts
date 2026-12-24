@@ -11,7 +11,7 @@ import {
   type PlaceEventConnection
 } from '../lib/placeClient'
 import { createConnectionLogger, type ConnectionLogState } from './connectionLog'
-import { getDefaultStorage, snapshotStorageKey, touchPlace, type KeyValueStorage } from '../lib/storage'
+import { getDefaultStorage, placeStorage, snapshotStorageKey, touchPlace, type KeyValueStorage } from '../lib/storage'
 import type {
   AlertQueueItem,
   Booking,
@@ -84,11 +84,10 @@ function readCachedSnapshot(
 function writeCachedSnapshot(
   placeId: string,
   snapshot: PlaceSnapshot,
-  savedAt: number = Date.now(),
-  storage: KeyValueStorage = getDefaultStorage()
+  savedAt: number
 ): void {
   try {
-    storage.setItem(snapshotStorageKey(placeId), JSON.stringify({ snapshot, savedAt } satisfies CachedSnapshot))
+    placeStorage.saveSnapshot(placeId, JSON.stringify({ snapshot, savedAt } satisfies CachedSnapshot))
   } catch {
     // Cota do localStorage ou storage indisponível: segue sem cache.
   }
