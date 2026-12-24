@@ -154,11 +154,16 @@ function mapConnectionStatus(status: PlaceConnectionStatus): MobileConnectionSta
   }
 }
 
+export function sessionClock(status: MobileConnectionStatus, serverTime: number, estimate: number): number {
+  return status === 'online' ? Math.max(serverTime, estimate) : serverTime
+}
+
 export function usePlaceConnection(
   place: SavedPlace | null,
   onUnauthorized?: (place: SavedPlace) => void
 ): UsePlaceConnectionResult {
   const [snapshot, setSnapshot] = useState<PlaceSnapshot | null>(null)
+  const [snapshotOwner, setSnapshotOwner] = useState<string | null>(null)
   const [status, setStatus] = useState<MobileConnectionStatus>('offline')
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null)
   const [unauthorized, setUnauthorized] = useState(false)
@@ -205,6 +210,7 @@ export function usePlaceConnection(
     }
 
     let disposed = false
+    setSnapshotOwner(place.id)
     const cached = readCachedSnapshot(place.id)
     setSnapshot(cached?.snapshot ?? null)
     setLastSyncedAt(cached?.savedAt ?? null)
@@ -235,11 +241,22 @@ export function usePlaceConnection(
     }
 
     const connect = (): void => {
+      let streamOpen = false
+      let fresh = false
+      const confirmTime = (): void => {
+        fresh = true
+        if (streamOpen) {
+          setStatus('online')
+          setError(null)
+          logState('online')
+        }
+      }
       // Primeira carga REST (garante dados mesmo se o SSE estiver indisponível).
       void getSnapshot(place, { signal: fetchController.signal })
         .then((next) => {
           if (disposed) return
           commitSnapshot(next)
+          confirmTime()
         })
         .catch((cause: unknown) => {
           if (disposed || fetchController.signal.aborted) return
@@ -258,17 +275,27 @@ export function usePlaceConnection(
         {
           onStatus: (nextStatus) => {
             if (disposed) return
+            streamOpen = nextStatus === 'open'
+            // Os cabeçalhos do stream não confirmam o horário do cache.
+            if (streamOpen) {
+              if (fresh) confirmTime()
+              return
+            }
+            fresh = false
             setStatus(mapConnectionStatus(nextStatus))
             // 'connecting' do stream já foi registrado no início do efeito.
             if (nextStatus !== 'connecting') logState(mapConnectionStatus(nextStatus))
-            if (nextStatus === 'open') setError(null)
           },
           onSnapshot: (next) => {
             if (disposed) return
             commitSnapshot(next)
+            confirmTime()
           },
           onEvent: (name, data) => {
-            if (disposed) return
+            if (disposed || name === 'snapshot') return
+            if (name === 'tick' && typeof (data as SessionsTickPayload)?.serverTime === 'number') {
+              confirmTime()
+            }
             setSnapshot((prev) => {
               if (!prev) return prev
               const merged = applyPlaceEvent(prev, name, data)
@@ -354,15 +381,16 @@ export function usePlaceConnection(
     }
   }, [place, commitSnapshot])
 
+  const current = snapshotOwner === placeId ? snapshot : null
   return {
-    snapshot,
-    status,
+    snapshot: current,
+    status: snapshotOwner === placeId ? status : 'connecting',
     lastSyncedAt,
-    showingCachedData: status !== 'online' && snapshot !== null,
+    showingCachedData: status !== 'online' && current !== null,
     unauthorized,
     wrongPc,
     error,
-    nowMs: tick + clockOffsetMs,
+    nowMs: current ? sessionClock(status, current.serverTime, tick + clockOffsetMs) : tick,
     refresh
   }
 }

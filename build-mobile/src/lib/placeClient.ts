@@ -729,7 +729,7 @@ export function connectPlaceEvents(
 
   const run = async (): Promise<void> => {
     while (!closed) {
-      handlers.onStatus?.(attempt === 0 ? 'connecting' : 'reconnecting')
+      if (attempt === 0) handlers.onStatus?.('connecting')
       const attemptController = controller
       try {
         const response = await fetchImpl(`${baseUrl}${PLACE_API_PREFIX}/events`, {
@@ -766,6 +766,7 @@ export function connectPlaceEvents(
       }
 
       if (closed) return
+      handlers.onStatus?.('reconnecting')
       attempt += 1
       const delay = Math.min(maxBackoff, initialBackoff * 2 ** (attempt - 1))
       await sleep(delay, attemptController.signal)

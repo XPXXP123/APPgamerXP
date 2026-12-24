@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Booking, PlaceSnapshot } from '../../types/place'
-import { applyPlaceEvent } from '../usePlaceConnection'
+import { applyPlaceEvent, sessionClock } from '../usePlaceConnection'
+
+it('congela o tempo no último tick até receber dados do PC', () => {
+  const synced = applyPlaceEvent(makeSnapshot(), 'tick', { sessions: [], serverTime: 2_000 })
+  for (const status of ['connecting', 'offline', 'reconnecting'] as const) {
+    expect(sessionClock(status, synced.serverTime, 90_000)).toBe(2_000)
+  }
+  expect(sessionClock('online', 95_000, 94_000)).toBe(95_000)
+  expect(sessionClock('online', 95_000, 96_000)).toBe(96_000)
+})
 
 function makeSnapshot(): PlaceSnapshot {
   return {

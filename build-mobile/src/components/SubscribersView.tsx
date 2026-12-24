@@ -35,6 +35,7 @@ function statusTone(status: SubscriberWithTodayUsage['subscriber']['status']): T
 }
 
 export function SubscribersView({
+  cached,
   snapshot,
   nowMs,
   actions
@@ -42,6 +43,7 @@ export function SubscribersView({
   snapshot: PlaceSnapshot
   nowMs: number
   actions: UsePlaceActionsResult
+  cached: boolean
 }) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<SubscriberWithTodayUsage | null>(null)
@@ -109,7 +111,8 @@ export function SubscribersView({
       <div className="px-1">
         <h2 className="gx-title text-xl">Assinantes</h2>
         <p className="text-xs text-ink-400">
-          {snapshot.subscribersToday.length} assinante{snapshot.subscribersToday.length === 1 ? '' : 's'} · saldo atualizado ao vivo
+          {snapshot.subscribersToday.length} assinante{snapshot.subscribersToday.length === 1 ? '' : 's'} ·{' '}
+          {cached ? 'saldo da última atualização' : 'saldo atualizado ao vivo'}
         </p>
       </div>
 

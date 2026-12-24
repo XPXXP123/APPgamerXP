@@ -122,6 +122,7 @@ function Metric({
 }
 
 export function LiveView({
+  cached,
   snapshot,
   nowMs,
   actions
@@ -129,6 +130,7 @@ export function LiveView({
   snapshot: PlaceSnapshot
   nowMs: number
   actions: UsePlaceActionsResult
+  cached: boolean
 }) {
   const [checkInTarget, setCheckInTarget] = useState<Booking | null>(null)
   const [highlightedStationId, setHighlightedStationId] = useState<string | null>(null)
@@ -311,7 +313,9 @@ export function LiveView({
       <section>
         <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
           <h2 className="gx-section-title">Sessões ativas</h2>
-          <span className="text-xs text-ink-400">{activeSessions.length} em andamento</span>
+          <span className="text-xs text-ink-400">
+            {cached ? 'Tempos da última atualização' : `${activeSessions.length} em andamento`}
+          </span>
         </div>
 
         <div className="gx-panel overflow-hidden">

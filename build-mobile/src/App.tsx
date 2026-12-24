@@ -296,12 +296,14 @@ export default function App() {
           )
         ) : snapshot && !(connection.wrongPc && (tab === 'pc' || tab === 'history')) ? (
           <div key={activePlace.id} className="gx-enter flex flex-col gap-3">
-            {tab === 'live' ? <LiveView snapshot={snapshot} nowMs={connection.nowMs} actions={actions} /> : null}
+            {tab === 'live' ? (
+              <LiveView snapshot={snapshot} nowMs={connection.nowMs} actions={actions} cached={connection.showingCachedData} />
+            ) : null}
             {tab === 'agenda' ? (
               <BookingsView snapshot={snapshot} nowMs={connection.nowMs} actions={actions} />
             ) : null}
             {tab === 'subscribers' ? (
-              <SubscribersView snapshot={snapshot} nowMs={connection.nowMs} actions={actions} />
+              <SubscribersView snapshot={snapshot} nowMs={connection.nowMs} actions={actions} cached={connection.showingCachedData} />
             ) : null}
             {tab === 'history' ? (
               <HistoryView
@@ -362,7 +364,7 @@ export default function App() {
                     </span>
                   ) : null}
                 </span>
-                {label}
+                {key === 'live' && connection.status !== 'online' ? 'Sessões' : label}
                 {active ? (
                   <span className="absolute inset-x-0 top-0 mx-auto h-0.5 w-10 rounded-full bg-brand-400" />
                 ) : null}
