@@ -12,7 +12,7 @@ import {
   parsePairingPayload,
   PlaceApiError
 } from '../placeClient'
-import { createMemoryStorage, PlaceStorage, PLACES_STORAGE_KEY } from '../storage'
+import { createMemoryStorage, PlaceStorage, PLACES_STORAGE_KEY, snapshotStorageKey } from '../storage'
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -263,6 +263,23 @@ describe('placeClient REST', () => {
     const error: unknown = await checkHealth('http://host:4646').catch((caught: unknown) => caught)
     expect(error).toBeInstanceOf(PlaceApiError)
     expect((error as PlaceApiError).code).toBe('network_error')
+  })
+
+  it('apaga só o cache do PC removido e ignora gravações atrasadas', () => {
+    const memory = createMemoryStorage()
+    const storage = new PlaceStorage(memory)
+    const pending = new PlaceStorage(memory)
+    storage.savePlaces([makePlace({ id: 'a' }), makePlace({ id: 'b', placeId: 'plc_2' })])
+    storage.saveSnapshot('a', 'cliente A')
+    storage.saveSnapshot('b', 'cliente B')
+    expect(storage.hasSnapshot('a')).toBe(true)
+    storage.removePlace('a')
+    expect(storage.hasSnapshot('a')).toBe(false)
+    pending.saveSnapshot('a', 'atrasado')
+    pending.touchPlace('a')
+    expect(memory.getItem(snapshotStorageKey('a'))).toBeNull()
+    expect(memory.getItem(snapshotStorageKey('b'))).toBe('cliente B')
+    expect(storage.loadPlaces().map((place) => place.id)).toEqual(['b'])
   })
 
   it('createSavedPlace monta o SavedPlace a partir do pareamento', () => {

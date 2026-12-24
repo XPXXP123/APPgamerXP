@@ -8,6 +8,7 @@ import {
   Plus,
   XCircle
 } from 'lucide-react'
+import { useModal } from '../hooks/useModal'
 import type { UsePlaceActionsResult } from '../hooks/usePlaceActions'
 import type { Booking, BookingStatus, PlaceSnapshot } from '../types/place'
 import { CheckInModal, NewBookingModal } from './BookingModals'
@@ -74,8 +75,11 @@ export function BookingsView({
   actions: UsePlaceActionsResult
 }) {
   const [filter, setFilter] = useState<FilterKey>('all')
-  const [showNewModal, setShowNewModal] = useState(false)
-  const [checkInTarget, setCheckInTarget] = useState<Booking | null>(null)
+  const { modal, open, close } = useModal()
+  const showNewModal = modal?.kind === 'new'
+  const checkInTarget = modal?.kind === 'checkIn'
+    ? snapshot.bookings.find((item) => item.id === modal.id)
+    : null
 
   const stationNames = useMemo(
     () => new Map(snapshot.stations.map((station) => [station.id, station.name])),
@@ -90,7 +94,7 @@ export function BookingsView({
     () => sorted.filter((booking) => matchesFilter(booking.status, filter)),
     [sorted, filter]
   )
-  const busy = actions.busyKey !== null
+  const busy = actions.busyKey !== null || !!actions.blockedReason
 
   return (
     <div className="space-y-4">
@@ -101,7 +105,10 @@ export function BookingsView({
             {sorted.length} reserva{sorted.length === 1 ? '' : 's'}
           </p>
         </div>
-        <PrimaryButton onClick={() => setShowNewModal(true)} className="px-3 text-xs">
+        <PrimaryButton disabled={busy} onClick={() => {
+          actions.clearError()
+          open({ kind: 'new' })
+        }} className="px-3 text-xs">
           <Plus className="h-4 w-4" aria-hidden />
           Nova Reserva
         </PrimaryButton>
@@ -184,7 +191,10 @@ export function BookingsView({
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => setCheckInTarget(booking)}
+                        onClick={() => {
+                          actions.clearError()
+                          open({ kind: 'checkIn', id: booking.id })
+                        }}
                         className="inline-flex min-h-11 items-center gap-1.5 rounded-control bg-brand-400 px-3 text-xs font-bold text-ink-950 transition-colors hover:bg-brand-300 disabled:opacity-50"
                       >
                         {actions.busyKey === `checkin:${booking.id}` ? (
@@ -220,7 +230,7 @@ export function BookingsView({
         </div>
       )}
 
-      {actions.error ? (
+      {actions.error && !showNewModal && !checkInTarget ? (
         <p className="rounded-control border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
           {actions.error}
         </p>
@@ -230,8 +240,8 @@ export function BookingsView({
         <NewBookingModal
           stations={snapshot.stations}
           nowMs={nowMs}
-          busy={actions.busyKey === 'create-booking'}
-          onClose={() => setShowNewModal(false)}
+          actions={actions}
+          onClose={close}
           onSubmit={async (input) => (await actions.create(input)) !== null}
         />
       ) : null}
@@ -243,8 +253,8 @@ export function BookingsView({
           sessions={snapshot.sessions}
           bookings={snapshot.bookings}
           nowMs={nowMs}
-          busy={actions.busyKey !== null}
-          onClose={() => setCheckInTarget(null)}
+          actions={actions}
+          onClose={close}
           onSubmit={(stationIds) => actions.checkIn({ bookingId: checkInTarget.id, stationIds })}
         />
       ) : null}

@@ -12,10 +12,10 @@ import {
   UserRound,
   XCircle
 } from 'lucide-react'
+import { useModal } from '../hooks/useModal'
 import type { UsePlaceActionsResult } from '../hooks/usePlaceActions'
 import type {
   AlertQueueItem,
-  Booking,
   ClientSession,
   PlaceSnapshot,
   Station
@@ -122,6 +122,7 @@ function Metric({
 }
 
 export function LiveView({
+  cached,
   snapshot,
   nowMs,
   actions
@@ -129,8 +130,12 @@ export function LiveView({
   snapshot: PlaceSnapshot
   nowMs: number
   actions: UsePlaceActionsResult
+  cached: boolean
 }) {
-  const [checkInTarget, setCheckInTarget] = useState<Booking | null>(null)
+  const { modal, open, close } = useModal()
+  const checkInTarget = modal?.kind === 'checkIn'
+    ? snapshot.bookings.find((item) => item.id === modal.id)
+    : null
   const [highlightedStationId, setHighlightedStationId] = useState<string | null>(null)
   const stationRefs = useRef(new Map<string, HTMLDivElement>())
 
@@ -255,7 +260,7 @@ export function LiveView({
 
             {bookingAlerts.map((alert) => {
               const booking = snapshot.bookings.find((item) => item.id === alert.bookingId)
-              const busy = actions.busyKey !== null
+              const busy = actions.busyKey !== null || !!actions.blockedReason
               return (
                 <div key={alert.bookingId} className="px-4 py-3">
                   <div className="flex items-start justify-between gap-2">
@@ -275,7 +280,10 @@ export function LiveView({
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => setCheckInTarget(booking)}
+                        onClick={() => {
+                          actions.clearError()
+                          open({ kind: 'checkIn', id: booking.id })
+                        }}
                         className="inline-flex min-h-11 items-center gap-1.5 rounded-control bg-brand-400 px-3 text-xs font-bold text-ink-950 transition-colors hover:bg-brand-300 disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-4 w-4" aria-hidden />
@@ -311,7 +319,9 @@ export function LiveView({
       <section>
         <div className="mb-2 flex items-baseline justify-between gap-2 px-1">
           <h2 className="gx-section-title">Sessões ativas</h2>
-          <span className="text-xs text-ink-400">{activeSessions.length} em andamento</span>
+          <span className="text-xs text-ink-400">
+            {cached ? 'Tempos da última atualização' : `${activeSessions.length} em andamento`}
+          </span>
         </div>
 
         <div className="gx-panel overflow-hidden">
@@ -471,13 +481,13 @@ export function LiveView({
           sessions={snapshot.sessions}
           bookings={snapshot.bookings}
           nowMs={nowMs}
-          busy={actions.busyKey !== null}
-          onClose={() => setCheckInTarget(null)}
+          actions={actions}
+          onClose={close}
           onSubmit={(stationIds) => actions.checkIn({ bookingId: checkInTarget.id, stationIds })}
         />
       ) : null}
 
-      {actions.error ? (
+      {actions.error && !checkInTarget ? (
         <p className="flex items-center gap-2 rounded-control border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
           {actions.busyKey ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
           {actions.error}

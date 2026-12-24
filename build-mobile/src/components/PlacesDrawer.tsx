@@ -58,10 +58,7 @@ export function PlacesDrawer({
                 <div className="flex items-center gap-2 px-4 py-3">
                   <button
                     type="button"
-                    onClick={() => {
-                      onSelect(place.id)
-                      onClose()
-                    }}
+                    onClick={() => onSelect(place.id)}
                     className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left"
                   >
                     <span

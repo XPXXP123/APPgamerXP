@@ -1,5 +1,7 @@
 // Modais mobile de criação de reserva e check-in.
 import { useMemo, useState } from 'react'
+import { useDraft } from '../hooks/useModal'
+import type { UsePlaceActionsResult } from '../hooks/usePlaceActions'
 import { CalendarPlus, CheckCircle2, Loader2 } from 'lucide-react'
 import {
   BOOKING_LATE_ALERT_MS,
@@ -37,28 +39,31 @@ function roundUpQuarterHour(ms: number): number {
 export function NewBookingModal({
   stations,
   nowMs,
-  busy,
+  actions,
   onClose,
   onSubmit
 }: {
   stations: Station[]
   nowMs: number
-  busy: boolean
+  actions: Pick<UsePlaceActionsResult, 'busyKey' | 'blockedReason' | 'error'>
   onClose: () => void
   onSubmit: (input: CreateBookingInput) => Promise<boolean>
 }) {
-  const [customerName, setCustomerName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [startsAtText, setStartsAtText] = useState(() => toDateTimeLocalValue(roundUpQuarterHour(nowMs)))
-  const [endsAtText, setEndsAtText] = useState(() =>
-    toDateTimeLocalValue(roundUpQuarterHour(nowMs) + MIN_BOOKING_SESSION_MS)
-  )
-  const [mode, setMode] = useState<BookingAllocationMode>('specific_stations')
-  const [stationIds, setStationIds] = useState<string[]>([])
-  const [category, setCategory] = useState<StationCategory>(stations[0]?.category ?? 'pc')
-  const [quantity, setQuantity] = useState(1)
-  const [notes, setNotes] = useState('')
+  const { values, update, clear } = useDraft('new', () => ({
+    customerName: '',
+    phone: '',
+    startsAtText: toDateTimeLocalValue(roundUpQuarterHour(nowMs)),
+    endsAtText: toDateTimeLocalValue(roundUpQuarterHour(nowMs) + MIN_BOOKING_SESSION_MS),
+    mode: 'specific_stations' as BookingAllocationMode,
+    stationIds: [] as string[],
+    category: stations[0]?.category ?? 'pc',
+    quantity: 1,
+    notes: ''
+  }))
+  const { customerName, phone, startsAtText, endsAtText, mode, stationIds, category, quantity, notes } = values
   const [error, setError] = useState<string | null>(null)
+  const busy = actions.busyKey !== null
+  const message = actions.blockedReason ?? error ?? actions.error
 
   const categories = useMemo(
     () => Array.from(new Set(stations.map((station) => station.category))),
@@ -67,7 +72,7 @@ export function NewBookingModal({
   const categoryCount = stations.filter((station) => station.category === category && station.active).length
 
   const toggleStation = (id: string): void => {
-    setStationIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))
+    update({ stationIds: stationIds.includes(id) ? stationIds.filter((item) => item !== id) : [...stationIds, id] })
   }
 
   const submit = async (): Promise<void> => {
@@ -107,7 +112,10 @@ export function NewBookingModal({
     }
     try {
       const ok = await onSubmit(input)
-      if (ok) onClose()
+      if (ok) {
+        clear()
+        onClose()
+      }
     } catch (cause) {
       setError(errorMessage(cause))
     }
@@ -124,7 +132,7 @@ export function NewBookingModal({
             id="booking-customer"
             type="text"
             value={customerName}
-            onChange={(event) => setCustomerName(event.target.value)}
+            onChange={(event) => update({ customerName: event.target.value })}
             placeholder="Nome do cliente"
             className={INPUT_CLASS}
           />
@@ -138,7 +146,7 @@ export function NewBookingModal({
             id="booking-phone"
             type="tel"
             value={phone}
-            onChange={(event) => setPhone(event.target.value)}
+            onChange={(event) => update({ phone: event.target.value })}
             placeholder="(11) 99999-9999"
             className={INPUT_CLASS}
           />
@@ -153,7 +161,7 @@ export function NewBookingModal({
               id="booking-start"
               type="datetime-local"
               value={startsAtText}
-              onChange={(event) => setStartsAtText(event.target.value)}
+              onChange={(event) => update({ startsAtText: event.target.value })}
               className={`${INPUT_CLASS} px-2 text-xs`}
             />
           </div>
@@ -165,7 +173,7 @@ export function NewBookingModal({
               id="booking-end"
               type="datetime-local"
               value={endsAtText}
-              onChange={(event) => setEndsAtText(event.target.value)}
+              onChange={(event) => update({ endsAtText: event.target.value })}
               className={`${INPUT_CLASS} px-2 text-xs`}
             />
           </div>
@@ -174,7 +182,7 @@ export function NewBookingModal({
         <div className="grid grid-cols-2 gap-1 rounded-control border border-ink-700 bg-ink-950/60 p-1">
           <button
             type="button"
-            onClick={() => setMode('specific_stations')}
+            onClick={() => update({ mode: 'specific_stations' })}
             className={`min-h-11 rounded-control px-1 text-xs font-semibold transition-colors ${
               mode === 'specific_stations' ? 'bg-brand-400/15 text-brand-300' : 'text-ink-400'
             }`}
@@ -183,7 +191,7 @@ export function NewBookingModal({
           </button>
           <button
             type="button"
-            onClick={() => setMode('category_pool')}
+            onClick={() => update({ mode: 'category_pool' })}
             className={`min-h-11 rounded-control px-1 text-xs font-semibold transition-colors ${
               mode === 'category_pool' ? 'bg-brand-400/15 text-brand-300' : 'text-ink-400'
             }`}
@@ -232,7 +240,7 @@ export function NewBookingModal({
               <select
                 id="booking-category"
                 value={category}
-                onChange={(event) => setCategory(event.target.value as StationCategory)}
+                onChange={(event) => update({ category: event.target.value as StationCategory })}
                 className={INPUT_CLASS}
               >
                 {categories.map((item) => (
@@ -252,7 +260,7 @@ export function NewBookingModal({
                 min={1}
                 max={Math.max(1, categoryCount)}
                 value={quantity}
-                onChange={(event) => setQuantity(Number(event.target.value))}
+                onChange={(event) => update({ quantity: Number(event.target.value) })}
                 className={INPUT_CLASS}
               />
             </div>
@@ -267,19 +275,19 @@ export function NewBookingModal({
             id="booking-notes"
             rows={2}
             value={notes}
-            onChange={(event) => setNotes(event.target.value)}
+            onChange={(event) => update({ notes: event.target.value })}
             placeholder="Observações para o atendimento"
             className={`${INPUT_CLASS} py-2`}
           />
         </div>
 
-        {error ? <ErrorBox message={error} /> : null}
+        {message ? <ErrorBox message={message} /> : null}
 
         <div className="flex gap-2">
           <SecondaryButton onClick={onClose} className="flex-1">
             Cancelar
           </SecondaryButton>
-          <PrimaryButton onClick={() => void submit()} disabled={busy} className="flex-[2]">
+          <PrimaryButton onClick={() => void submit()} disabled={busy || !!actions.blockedReason} className="flex-[2]">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <CalendarPlus className="h-4 w-4" aria-hidden />}
             Criar reserva
           </PrimaryButton>
@@ -295,7 +303,7 @@ export function CheckInModal({
   sessions,
   bookings,
   nowMs,
-  busy,
+  actions,
   onClose,
   onSubmit
 }: {
@@ -304,14 +312,16 @@ export function CheckInModal({
   sessions: ClientSession[]
   bookings: Booking[]
   nowMs: number
-  busy: boolean
+  actions: Pick<UsePlaceActionsResult, 'busyKey' | 'blockedReason' | 'error'>
   onClose: () => void
   onSubmit: (stationIds: string[]) => Promise<boolean>
 }) {
-  const [selected, setSelected] = useState<string[]>(
-    booking.mode === 'specific_stations' ? booking.stationIds : []
-  )
+  const { values: draft, update, clear } = useDraft(`checkIn:${booking.id}`, () => ({
+    selected: booking.mode === 'specific_stations' ? booking.stationIds : []
+  }))
   const [error, setError] = useState<string | null>(null)
+  const busy = actions.busyKey !== null
+  const message = actions.blockedReason ?? error ?? actions.error
 
   const stationById = useMemo(
     () => new Map(stations.map((station) => [station.id, station])),
@@ -339,9 +349,16 @@ export function CheckInModal({
   const candidateStations = stations.filter(
     (station) => station.active && (booking.mode === 'specific_stations' || station.category === booking.category)
   )
+  // Uma estação do rascunho pode ter sido ocupada enquanto o formulário estava fechado.
+  const selected = booking.mode === 'specific_stations'
+    ? draft.selected
+    : draft.selected.filter(
+        (id) =>
+          candidateStations.some((station) => station.id === id) && !occupiedIds.has(id) && !reservedIds.has(id)
+      )
 
   const toggle = (id: string): void => {
-    setSelected((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))
+    update({ selected: selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id] })
   }
 
   const submit = async (): Promise<void> => {
@@ -356,7 +373,10 @@ export function CheckInModal({
     }
     try {
       const ok = await onSubmit(selected)
-      if (ok) onClose()
+      if (ok) {
+        clear()
+        onClose()
+      }
     } catch (cause) {
       setError(errorMessage(cause))
     }
@@ -428,13 +448,13 @@ export function CheckInModal({
         <p className="text-xs text-ink-500">
           Status atual: {BOOKING_STATUS_LABELS[booking.status]}
         </p>
-        {error ? <ErrorBox message={error} /> : null}
+        {message ? <ErrorBox message={message} /> : null}
 
         <div className="flex gap-2">
           <SecondaryButton onClick={onClose} className="flex-1">
             Voltar
           </SecondaryButton>
-          <PrimaryButton onClick={() => void submit()} disabled={busy} className="flex-[2]">
+          <PrimaryButton onClick={() => void submit()} disabled={busy || !!actions.blockedReason} className="flex-[2]">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <CheckCircle2 className="h-4 w-4" aria-hidden />}
             Check-in
           </PrimaryButton>
