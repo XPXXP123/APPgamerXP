@@ -42,13 +42,10 @@ export interface GameExtraControlsProps {
 // Estilos compartilhados (alinhados ao tema escuro de CorujaoTab)
 // ---------------------------------------------------------------------------
 
-const BTN =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-40'
-const BTN_SOFT =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-[11px] font-medium text-slate-400 transition hover:border-slate-600 hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-40'
-const BTN_ACTIVE = 'border-emerald-500/60 bg-emerald-500/15 text-emerald-200 hover:text-emerald-100'
-const INPUT =
-  'w-full rounded-lg border border-slate-700 bg-slate-950/60 px-2.5 py-1.5 text-xs text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30 disabled:opacity-50'
+const BTN = 'gx-btn'
+const BTN_SOFT = 'gx-btn gx-btn-ghost min-h-8 px-2.5 text-xs'
+const BTN_ACTIVE = 'border-brand-400/60 bg-brand-500/15 text-brand-200 hover:border-brand-300 hover:text-brand-100'
+const INPUT = 'gx-field min-h-8 px-2.5 py-1 text-xs'
 
 // ---------------------------------------------------------------------------
 // Round correction (valorant / cs2 / r6) — caminhos estritamente relativos
@@ -194,14 +191,14 @@ function RoundCorrectionControls({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="gx-section-title">Corrigir Round Antigo</p>
         {hud.rounds.length > 0 && (
-          <span className="text-[11px] text-slate-500">
+          <span className="text-xs text-ink-500">
             {hud.rounds.length} {hud.rounds.length === 1 ? 'round registrado' : 'rounds registrados'}
           </span>
         )}
       </div>
 
       {hud.rounds.length === 0 ? (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-ink-500">
           Registre rounds acima; depois clique em qualquer round aqui ou na prévia para corrigir.
         </p>
       ) : (
@@ -216,9 +213,9 @@ function RoundCorrectionControls({
                 onClick={() => onSelectRound(isSelected ? null : round.roundNumber)}
                 title={`R${round.roundNumber}: ${team.name} (${round.winnerSide || round.winner}) — ${round.winType}`}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition',
+                  'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold transition',
                   isSelected
-                    ? 'ring-2 ring-emerald-400 ring-offset-1 ring-offset-slate-900'
+                    ? 'ring-2 ring-brand-400 ring-offset-1 ring-offset-ink-900'
                     : 'hover:brightness-125'
                 )}
                 style={{
@@ -241,12 +238,12 @@ function RoundCorrectionControls({
       )}
 
       {selectedRound && (
-        <div className="space-y-3 rounded-lg border border-emerald-500/30 bg-slate-950/70 p-3">
+        <div className="space-y-3 rounded-control border border-brand-500/30 bg-ink-950/70 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-emerald-300">
+            <p className="text-xs font-semibold text-brand-300">
               Corrigindo R{selectedRound.roundNumber}
             </p>
-            <span className="text-[11px] text-slate-500">
+            <span className="text-xs text-ink-500">
               Atual: {selectedRound.winner === 'A' ? hud.teamA.name : hud.teamB.name} ·{' '}
               {options.find((opt) => opt.winType === selectedRound.winType)?.label ??
                 selectedRound.winType}
@@ -265,10 +262,10 @@ function RoundCorrectionControls({
                     type="button"
                     onClick={() => setDraftWinner(side)}
                     className={cn(
-                      'inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition',
+                      'inline-flex items-center justify-center gap-2 rounded-control border px-3 py-1.5 text-xs font-medium transition',
                       active
-                        ? 'border-white/70 bg-slate-800 text-white'
-                        : 'border-slate-700 bg-slate-900/60 text-slate-400 hover:border-slate-500 hover:text-slate-200'
+                        ? 'border-white/70 bg-ink-800 text-white'
+                        : 'border-ink-700 bg-ink-900/60 text-ink-400 hover:border-ink-500 hover:text-ink-200'
                     )}
                     style={active ? { borderColor: team.color } : undefined}
                   >
@@ -296,10 +293,10 @@ function RoundCorrectionControls({
                     type="button"
                     onClick={() => setDraftWinType(opt.winType)}
                     className={cn(
-                      'flex flex-col items-center gap-1 rounded-lg border px-2 py-2 text-[11px] transition',
+                      'flex flex-col items-center gap-1 rounded-control border px-2 py-2 text-xs transition',
                       active
-                        ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-200'
-                        : 'border-slate-700 bg-slate-900/60 text-slate-300 hover:border-slate-500'
+                        ? 'border-brand-500/60 bg-brand-500/15 text-brand-200'
+                        : 'border-ink-700 bg-ink-900/60 text-ink-300 hover:border-ink-500'
                     )}
                   >
                     <img
@@ -318,7 +315,7 @@ function RoundCorrectionControls({
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <button
               type="button"
-              className="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
+              className="inline-flex items-center justify-center rounded-control bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-500"
               onClick={() => {
                 onDispatch({
                   type: 'UPDATE_ROUND',
@@ -479,11 +476,11 @@ function EditableNumberStepper({
             }
           }}
           className={cn(
-            'rounded-md border border-slate-700 bg-slate-950/80 px-1.5 py-1 text-center text-xs font-bold tabular-nums text-slate-100 outline-none transition focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30 disabled:opacity-50',
+            'rounded-control border border-ink-700 bg-ink-950/80 px-1.5 py-1 text-center font-display text-xs font-bold tabular-nums text-ink-100 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-500/30 disabled:opacity-50',
             inputWidthClass
           )}
         />
-        {suffix && <span className="text-[11px] font-semibold text-slate-400">{suffix}</span>}
+        {suffix && <span className="text-xs font-semibold text-ink-400">{suffix}</span>}
       </div>
       <button
         type="button"
@@ -543,10 +540,10 @@ function LolExtraControls({
           <span className="gx-section-title">Objetivos</span>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
           {/* Torres */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-300">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-2">
+            <span className="inline-flex items-center gap-1.5 text-xs text-ink-300">
               <img src={LOL_ASSETS.tower} alt="" draggable={false} className="h-4 w-4 object-contain" />
               Torres
             </span>
@@ -564,8 +561,8 @@ function LolExtraControls({
           </div>
 
           {/* Arauto */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-300">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-2">
+            <span className="inline-flex items-center gap-1.5 text-xs text-ink-300">
               <img src={LOL_ASSETS.herald} alt="" draggable={false} className="h-4 w-4 object-contain" />
               Arauto
             </span>
@@ -583,8 +580,8 @@ function LolExtraControls({
           </div>
 
           {/* Vastilarvas */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-300">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-2">
+            <span className="inline-flex items-center gap-1.5 text-xs text-ink-300">
               <img src={LOL_ASSETS.voidgrubs} alt="" draggable={false} className="h-4 w-4 object-contain" />
               Vastilarvas
             </span>
@@ -602,8 +599,8 @@ function LolExtraControls({
           </div>
 
           {/* Ouro (k) */}
-          <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
-            <span className="text-[11px] text-amber-300">Ouro</span>
+          <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-2">
+            <span className="text-xs text-amber-300">Ouro</span>
             <EditableNumberStepper
               value={gold}
               min={0}
@@ -622,7 +619,7 @@ function LolExtraControls({
         </div>
 
         {/* Fila de Dragões */}
-        <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/50 p-2.5">
+        <div className="space-y-2 rounded-control border border-ink-800 bg-ink-950/50 p-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="gx-section-title">Dragões ({dragons.length}/8)</span>
             <div className="flex items-center gap-1">
@@ -647,13 +644,13 @@ function LolExtraControls({
 
           <div className="flex min-h-6 flex-wrap items-center gap-1">
             {dragons.length === 0 ? (
-              <span className="text-[11px] text-slate-500">Nenhum dragão registrado.</span>
+              <span className="text-xs text-ink-500">Nenhum dragão registrado.</span>
             ) : (
               dragons.map((dragon, index) => (
                 <span
                   key={`${dragon}-${index}`}
                   title={LOL_DRAGON_LABELS[dragon]}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded border border-slate-700 bg-slate-900"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded border border-ink-700 bg-ink-900"
                 >
                   <img
                     src={dragonIcon(dragon)}
@@ -674,7 +671,7 @@ function LolExtraControls({
                 disabled={dragons.length >= 8}
                 title={`Adicionar dragão ${LOL_DRAGON_LABELS[dragon]}`}
                 onClick={() => onUpdateExtra({ [dragonsKey]: [...dragons, dragon] })}
-                className={cn(BTN_SOFT, 'gap-1 px-2 py-1 text-slate-200')}
+                className={cn(BTN_SOFT, 'gap-1 px-2 py-1 text-ink-200')}
               >
                 <img
                   src={dragonIcon(dragon)}
@@ -694,14 +691,14 @@ function LolExtraControls({
   return (
     <div className="space-y-3">
       <p className="gx-section-title">Objetivos &amp; Telemetria</p>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2">
         {renderTeamObjectives('A')}
         {renderTeamObjectives('B')}
       </div>
 
       {/* Controle global de Barão */}
       <div className="gx-card flex flex-wrap items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-2 text-xs font-semibold text-purple-200">
+        <span className="inline-flex items-center gap-2 text-xs font-semibold text-royal-200">
           <img src={LOL_ASSETS.baron} alt="" draggable={false} className="h-5 w-5 object-contain" />
           Buff de Barão
         </span>
@@ -718,7 +715,7 @@ function LolExtraControls({
             className={cn(
               BTN,
               lol.baronTeam === 'A' &&
-                'border-purple-400/70 bg-purple-500/20 text-purple-100 hover:text-white'
+                'border-royal-400/70 bg-royal-500/20 text-royal-100 hover:text-white'
             )}
             onClick={() => onUpdateExtra({ lolBaronTeam: 'A' })}
           >
@@ -730,7 +727,7 @@ function LolExtraControls({
             className={cn(
               BTN,
               lol.baronTeam === 'B' &&
-                'border-purple-400/70 bg-purple-500/20 text-purple-100 hover:text-white'
+                'border-royal-400/70 bg-royal-500/20 text-royal-100 hover:text-white'
             )}
             onClick={() => onUpdateExtra({ lolBaronTeam: 'B' })}
           >
@@ -776,7 +773,7 @@ function RocketLeagueExtraControls({
         <p className="gx-section-title">Banner GOL!</p>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <button
           type="button"
           className={BTN}
@@ -842,10 +839,10 @@ function EaFcExtraControls({
           Equipe {team} · {hudTeam.name}
         </p>
 
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-3">
           {/* Pênaltis */}
-          <div className="flex flex-col items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/50 px-2 py-2">
-            <span className="text-[11px] text-slate-300">Pênaltis</span>
+          <div className="flex flex-col items-center gap-1.5 rounded-control border border-ink-800 bg-ink-950/50 px-2 py-2">
+            <span className="text-xs text-ink-300">Pênaltis</span>
             <EditableNumberStepper
               value={penalties}
               min={0}
@@ -859,8 +856,8 @@ function EaFcExtraControls({
           </div>
 
           {/* Cartões Amarelos */}
-          <div className="flex flex-col items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/50 px-2 py-2">
-            <span className="inline-flex items-center gap-1 text-[11px] text-amber-200">
+          <div className="flex flex-col items-center gap-1.5 rounded-control border border-ink-800 bg-ink-950/50 px-2 py-2">
+            <span className="inline-flex items-center gap-1 text-xs text-amber-200">
               <img
                 src="./assets/games/eafc/card-yellow.svg"
                 alt=""
@@ -882,8 +879,8 @@ function EaFcExtraControls({
           </div>
 
           {/* Cartões Vermelhos */}
-          <div className="flex flex-col items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/50 px-2 py-2">
-            <span className="inline-flex items-center gap-1 text-[11px] text-rose-200">
+          <div className="flex flex-col items-center gap-1.5 rounded-control border border-ink-800 bg-ink-950/50 px-2 py-2">
+            <span className="inline-flex items-center gap-1 text-xs text-rose-200">
               <img
                 src="./assets/games/eafc/card-red.svg"
                 alt=""
@@ -927,7 +924,7 @@ function EaFcExtraControls({
         </div>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2">
         {renderTeamCards('A')}
         {renderTeamCards('B')}
       </div>
@@ -988,7 +985,7 @@ function FightingExtraControls({
           </button>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
           {(
             [
               { team: 'A', label: `P1 · ${hud.teamA.name}`, value: fighting.roundsA, key: 'fightingRoundsA' },
@@ -997,9 +994,9 @@ function FightingExtraControls({
           ).map((player) => (
             <div
               key={player.team}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-3 py-2"
             >
-              <span className="truncate text-xs font-medium text-slate-200">{player.label}</span>
+              <span className="truncate text-xs font-medium text-ink-200">{player.label}</span>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-1">
                   {[0, 1, 2, 3].map((count) => (
@@ -1136,7 +1133,7 @@ function Ow2ExtraControls({
         </div>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2">
         {(['A', 'B'] as const).map((team) => {
           const isA = team === 'A'
           const hudTeam = isA ? hud.teamA : hud.teamB
@@ -1151,7 +1148,7 @@ function Ow2ExtraControls({
                 Equipe {team} · {hudTeam.name}
               </p>
 
-              <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 sm:items-end">
                 <label className="space-y-1">
                   <span className="gx-section-title">Progresso</span>
                   <input
@@ -1165,7 +1162,7 @@ function Ow2ExtraControls({
 
                 <div className="space-y-1">
                   <span className="gx-section-title">Checkpoints</span>
-                  <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-1">
+                  <div className="flex items-center justify-between rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-1">
                     <EditableNumberStepper
                       value={checkpoints}
                       min={0}
@@ -1248,7 +1245,7 @@ function MarvelRivalsExtraControls({
         </div>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2">
         {(['A', 'B'] as const).map((team) => {
           const isA = team === 'A'
           const hudTeam = isA ? hud.teamA : hud.teamB
@@ -1267,7 +1264,7 @@ function MarvelRivalsExtraControls({
                 Equipe {team} · {hudTeam.name}
               </p>
 
-              <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 sm:items-end">
                 <label className="space-y-1">
                   <span className="gx-section-title">Progresso</span>
                   <input
@@ -1281,7 +1278,7 @@ function MarvelRivalsExtraControls({
 
                 <div className="space-y-1">
                   <span className="gx-section-title">Checkpoints</span>
-                  <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-1">
+                  <div className="flex items-center justify-between rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-1">
                     <EditableNumberStepper
                       value={checkpoints}
                       min={0}
@@ -1294,7 +1291,7 @@ function MarvelRivalsExtraControls({
                 </div>
               </div>
 
-              <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/50 p-2.5">
+              <div className="space-y-2 rounded-control border border-ink-800 bg-ink-950/50 p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 gx-section-title">
                     <img
@@ -1320,7 +1317,7 @@ function MarvelRivalsExtraControls({
                     {bans.map((hero, index) => (
                       <span
                         key={`${hero}-${index}`}
-                        className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-200"
+                        className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-200"
                       >
                         <img
                           src="./assets/games/marvel-rivals/ban.svg"
@@ -1345,7 +1342,7 @@ function MarvelRivalsExtraControls({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-[11px] text-slate-500">Nenhum herói banido.</p>
+                  <p className="text-xs text-ink-500">Nenhum herói banido.</p>
                 )}
 
                 <div className="flex gap-2">
@@ -1502,48 +1499,48 @@ function FortniteExtraControls({
           <p className="truncate text-xs font-semibold" style={{ color: hudTeam.color }}>
             Squad {team} · {hudTeam.name}
           </p>
-          <span className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900/70 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-slate-300">
+          <span className="inline-flex items-center gap-1 rounded-full border border-ink-700 bg-ink-900/70 px-2 py-0.5 text-xs font-semibold tabular-nums text-ink-300">
             Vivos: {aliveCount}/{players.length}
           </span>
         </div>
 
         {/* KPIs do esquadrão */}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1.5 text-center">
-            <p className="inline-flex items-center justify-center gap-1 text-[10px] uppercase tracking-wider text-slate-400">
+          <div className="rounded-control border border-ink-800 bg-ink-950/60 px-2.5 py-1.5 text-center">
+            <p className="inline-flex items-center justify-center gap-1 text-xs uppercase tracking-wider text-ink-400">
               <img src="./assets/games/fortnite/elim.svg" alt="" draggable={false} className="h-3 w-3 object-contain" />
               Elims
             </p>
-            <p className="text-sm font-bold tabular-nums text-slate-100">{totalKills}</p>
+            <p className="text-sm font-bold tabular-nums text-ink-100">{totalKills}</p>
           </div>
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1.5 text-center">
-            <p className="inline-flex items-center justify-center gap-1 text-[10px] uppercase tracking-wider text-slate-400">
+          <div className="rounded-control border border-ink-800 bg-ink-950/60 px-2.5 py-1.5 text-center">
+            <p className="inline-flex items-center justify-center gap-1 text-xs uppercase tracking-wider text-ink-400">
               <img src="./assets/games/fortnite/assist.svg" alt="" draggable={false} className="h-3 w-3 object-contain" />
               Assistências
             </p>
-            <p className="text-sm font-bold tabular-nums text-slate-100">{totalAssists}</p>
+            <p className="text-sm font-bold tabular-nums text-ink-100">{totalAssists}</p>
           </div>
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1.5 text-center">
-            <p className="text-[10px] uppercase tracking-wider text-sky-300">K+A</p>
-            <p className="text-sm font-bold tabular-nums text-sky-200">{totalKills + totalAssists}</p>
+          <div className="rounded-control border border-ink-800 bg-ink-950/60 px-2.5 py-1.5 text-center">
+            <p className="text-xs uppercase tracking-wider text-tide-300">K+A</p>
+            <p className="text-sm font-bold tabular-nums text-tide-200">{totalKills + totalAssists}</p>
           </div>
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-1.5 text-center">
-            <p className="text-[10px] uppercase tracking-wider text-emerald-300">Vivos</p>
-            <p className="text-sm font-bold tabular-nums text-emerald-200">
+          <div className="rounded-control border border-ink-800 bg-ink-950/60 px-2.5 py-1.5 text-center">
+            <p className="text-xs uppercase tracking-wider text-brand-300">Vivos</p>
+            <p className="text-sm font-bold tabular-nums text-brand-200">
               {aliveCount}/{players.length}
             </p>
           </div>
         </div>
 
         {/* Colocação & Pontos */}
-        <div className="grid gap-2 sm:grid-cols-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-2">
             <div className="leading-tight">
-              <span className="inline-flex items-center gap-1 text-[11px] text-amber-200">
+              <span className="inline-flex items-center gap-1 text-xs text-amber-200">
                 <img src="./assets/games/fortnite/crown.svg" alt="" draggable={false} className="h-3.5 w-3.5 object-contain" />
                 Colocação (#)
               </span>
-              <span className="block text-[10px] text-slate-500">0 = —</span>
+              <span className="block text-xs text-ink-500">0 = —</span>
             </div>
             <EditableNumberStepper
               value={placement}
@@ -1555,8 +1552,8 @@ function FortniteExtraControls({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
-            <span className="text-[11px] text-slate-300">Pontos</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-2">
+            <span className="text-xs text-ink-300">Pontos</span>
             <EditableNumberStepper
               value={points}
               min={0}
@@ -1581,14 +1578,14 @@ function FortniteExtraControls({
               <div
                 key={index}
                 className={cn(
-                  'space-y-2 rounded-lg border p-2.5 transition',
+                  'space-y-2 rounded-control border p-2.5 transition',
                   player.alive
-                    ? 'border-slate-800 bg-slate-950/60'
+                    ? 'border-ink-800 bg-ink-950/60'
                     : 'border-rose-900/50 bg-rose-950/20'
                 )}
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-bold tabular-nums text-slate-500">
+                  <span className="text-xs font-bold tabular-nums text-ink-500">
                     #{index + 1}
                   </span>
                   <input
@@ -1602,9 +1599,9 @@ function FortniteExtraControls({
                     type="button"
                     onClick={() => updatePlayer(team, index, { alive: !player.alive })}
                     className={cn(
-                      'inline-flex min-w-[60px] items-center justify-center rounded-md border px-2 py-1 text-[11px] font-bold tracking-wide transition',
+                      'inline-flex min-w-[60px] items-center justify-center rounded-md border px-2 py-1 text-xs font-bold tracking-wide transition',
                       player.alive
-                        ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                        ? 'border-brand-500/50 bg-brand-500/15 text-brand-300 hover:bg-brand-500/25'
                         : 'border-rose-500/50 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
                     )}
                   >
@@ -1612,10 +1609,10 @@ function FortniteExtraControls({
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-slate-400">Kills</span>
+                      <span className="text-ink-400">Kills</span>
                       <EditableNumberStepper
                         value={player.kills}
                         min={0}
@@ -1626,7 +1623,7 @@ function FortniteExtraControls({
                       />
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-slate-400">Assistências</span>
+                      <span className="text-ink-400">Assistências</span>
                       <EditableNumberStepper
                         value={player.assists}
                         min={0}
@@ -1637,7 +1634,7 @@ function FortniteExtraControls({
                       />
                     </div>
                   </div>
-                  <span className="rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 font-bold tabular-nums text-sky-200">
+                  <span className="rounded border border-tide-500/30 bg-tide-500/10 px-2 py-0.5 font-bold tabular-nums text-tide-200">
                     K+A: {player.kills + player.assists}
                   </span>
                 </div>
@@ -1652,7 +1649,7 @@ function FortniteExtraControls({
   return (
     <div className="space-y-3">
       <div className="gx-card space-y-3">
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
           <div className="space-y-1.5">
             <p className="gx-section-title">Modo de Esquadrões</p>
             <div className="flex flex-wrap gap-2">
@@ -1690,9 +1687,9 @@ function FortniteExtraControls({
           </div>
         </div>
 
-        <div className="grid gap-2 border-t border-slate-800 pt-3 sm:grid-cols-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
-            <span className="text-[11px] text-slate-300">Partida #</span>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 border-t border-ink-800 pt-3 sm:grid-cols-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-2">
+            <span className="text-xs text-ink-300">Partida #</span>
             <EditableNumberStepper
               value={fn.matchNumber}
               min={1}
@@ -1703,8 +1700,8 @@ function FortniteExtraControls({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
-            <span className="inline-flex items-center gap-1 text-[11px] text-violet-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-2">
+            <span className="inline-flex items-center gap-1 text-xs text-royal-200">
               <img src="./assets/games/fortnite/storm.svg" alt="" draggable={false} className="h-3.5 w-3.5 object-contain" />
               Fase da Tempestade
             </span>
@@ -1718,8 +1715,8 @@ function FortniteExtraControls({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-2">
-            <span className="text-[11px] text-emerald-200">Vivos na partida</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-2">
+            <span className="text-xs text-brand-200">Vivos na partida</span>
             <EditableNumberStepper
               value={fn.aliveRemaining}
               min={0}
@@ -1757,7 +1754,7 @@ function BrawlhallaExtraControls({
   return (
     <div className="space-y-3">
       <div className="gx-card space-y-3">
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
           <div className="space-y-1.5">
             <p className="gx-section-title">Modo</p>
             <div className="flex flex-wrap gap-2">
@@ -1797,9 +1794,9 @@ function BrawlhallaExtraControls({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-800 pt-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] text-slate-300">Stocks Máximos</span>
+            <span className="text-xs text-ink-300">Stocks Máximos</span>
             <EditableNumberStepper
               value={bh.maxStocks}
               min={1}
@@ -1819,7 +1816,7 @@ function BrawlhallaExtraControls({
         </div>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2">
         {(['A', 'B'] as const).map((team) => {
           const isA = team === 'A'
           const hudTeam = isA ? hud.teamA : hud.teamB
@@ -1834,7 +1831,7 @@ function BrawlhallaExtraControls({
                 Equipe {team} · {hudTeam.name}
               </p>
 
-              <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 sm:items-end">
                 <div className="space-y-1">
                   <span className="inline-flex items-center gap-1 gx-section-title">
                     <img
@@ -1845,7 +1842,7 @@ function BrawlhallaExtraControls({
                     />
                     Stocks
                   </span>
-                  <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-1">
+                  <div className="flex items-center justify-between rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-1">
                     <EditableNumberStepper
                       value={stocks}
                       min={0}
@@ -1951,7 +1948,7 @@ function GenericExtraControls({
         </div>
       </div>
 
-      <div className="space-y-2 border-t border-slate-800 pt-3">
+      <div className="space-y-2 border-t border-ink-800 pt-3">
         <p className="gx-section-title">Ícone do placar</p>
         <div className="flex flex-wrap gap-2">
           {GENERIC_ICON_IDS.map((iconId) => (
@@ -1959,7 +1956,7 @@ function GenericExtraControls({
               key={iconId}
               type="button"
               onClick={() => onUpdateExtra({ genericIcon: iconId })}
-              className={cn(BTN_SOFT, 'gap-1.5 text-slate-200', generic.icon === iconId && BTN_ACTIVE)}
+              className={cn(BTN_SOFT, 'gap-1.5 text-ink-200', generic.icon === iconId && BTN_ACTIVE)}
             >
               <img
                 src={GENERIC_ICON_PATHS[iconId]}
@@ -1973,7 +1970,7 @@ function GenericExtraControls({
         </div>
       </div>
 
-      <div className="grid gap-3 border-t border-slate-800 pt-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-ink-800 pt-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
         <label className="space-y-1">
           <span className="gx-section-title">Unidade</span>
           <input
@@ -1996,7 +1993,7 @@ function GenericExtraControls({
 
         <div className="space-y-1">
           <span className="gx-section-title">Valor do contador</span>
-          <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/50 px-2.5 py-1">
+          <div className="flex items-center justify-between rounded-control border border-ink-800 bg-ink-950/50 px-2.5 py-1">
             <EditableNumberStepper
               value={generic.counterValue}
               min={0}
@@ -2010,10 +2007,10 @@ function GenericExtraControls({
           </div>
         </div>
 
-        <label className="flex h-[34px] cursor-pointer items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-3 text-xs text-slate-200">
+        <label className="flex h-[34px] cursor-pointer items-center gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-3 text-xs text-ink-200">
           <input
             type="checkbox"
-            className="accent-emerald-500"
+            className="accent-brand-500"
             checked={generic.showClock}
             onChange={(event) => onUpdateExtra({ genericShowClock: event.target.checked })}
           />
@@ -2021,9 +2018,9 @@ function GenericExtraControls({
         </label>
       </div>
 
-      <div className="space-y-2 border-t border-slate-800 pt-3">
+      <div className="space-y-2 border-t border-ink-800 pt-3">
         <p className="gx-section-title">Fonte do HUD</p>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {HUD_FONT_PRESETS.map((preset) => {
             const active = typography.fontPreset === preset.id
             return (
@@ -2032,10 +2029,10 @@ function GenericExtraControls({
                 type="button"
                 onClick={() => onUpdateExtra({ hudFontPreset: preset.id, hudCustomFont: '' })}
                 className={cn(
-                  'flex flex-col items-start gap-0.5 rounded-lg border px-2.5 py-2 text-left transition',
+                  'flex flex-col items-start gap-0.5 rounded-control border px-2.5 py-2 text-left transition',
                   active
                     ? BTN_ACTIVE
-                    : 'border-slate-800 bg-slate-950/50 text-slate-300 hover:border-slate-600 hover:text-slate-100'
+                    : 'border-ink-800 bg-ink-950/50 text-ink-300 hover:border-ink-600 hover:text-ink-100'
                 )}
               >
                 <span
@@ -2044,7 +2041,7 @@ function GenericExtraControls({
                 >
                   {preset.label}
                 </span>
-                <span className="w-full truncate text-[10px] text-slate-500">
+                <span className="w-full truncate text-xs text-ink-500">
                   {preset.reference}
                 </span>
               </button>

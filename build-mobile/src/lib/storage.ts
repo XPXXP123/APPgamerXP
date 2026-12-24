@@ -9,6 +9,9 @@ import type { SavedPlace } from '../types/place'
 export const PLACES_STORAGE_KEY = 'gamerxp:places'
 export const ACTIVE_PLACE_STORAGE_KEY = 'gamerxp:activePlaceId'
 
+// Último snapshot de cada Place.
+export const snapshotStorageKey = (placeId: string): string => `gamerxp:snapshot:${placeId}`
+
 // Subconjunto da API de Storage usada aqui (localStorage ou memória).
 export interface KeyValueStorage {
   getItem(key: string): string | null
@@ -96,6 +99,10 @@ export class PlaceStorage {
       this.setActivePlaceId(places.length > 0 ? places[0].id : null)
     }
     return places
+  }
+
+  hasSnapshot(id: string): boolean {
+    return this.storage.getItem(snapshotStorageKey(id)) !== null
   }
 
   getActivePlaceId(): string | null {

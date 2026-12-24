@@ -4,19 +4,13 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   Check,
   CircleAlert,
-  Clock,
   Copy,
-  KeyRound,
   Loader2,
   Play,
   QrCode,
   RefreshCw,
-  Server,
-  Smartphone,
   Square,
   Trash2,
-  Wifi,
-  WifiOff,
   X
 } from 'lucide-react'
 import type {
@@ -81,9 +75,6 @@ async function copyToClipboard(text: string): Promise<boolean> {
     return false
   }
 }
-
-const inputClass =
-  'w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-emerald-500/50'
 
 export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
   const api = typeof window === 'undefined' ? undefined : window.gamerxp
@@ -275,232 +266,153 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/85 p-4"
       onClick={onClose}
       role="presentation"
     >
       <div
-        className="gx-panel flex max-h-[92vh] w-full max-w-3xl flex-col border-emerald-500/20"
+        className="gx-ui gx-panel flex max-h-[92vh] w-full max-w-2xl flex-col border-ink-700 bg-ink-900 @container"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Servidor Multi-Place"
+        aria-labelledby="place-server-title"
       >
-        <div className="flex items-start gap-3 border-b border-slate-800 px-5 py-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-300">
-            <Server size={19} />
-          </div>
+        <div className="flex items-start gap-3 border-b border-ink-800 py-4 pl-4 pr-3 @md:pl-6 @md:pr-4">
           <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-semibold text-emerald-200">Servidor Multi-Place</h2>
-            <p className="text-xs text-slate-500">
+            <h2 id="place-server-title" className="gx-title">
+              Servidor Multi-Place
+            </h2>
+            <p className="mt-0.5 text-sm text-ink-400">
               Micro-servidor HTTP/SSE da LAN e pareamento de dispositivos móveis.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fechar"
-            className="shrink-0 rounded-md p-1.5 text-slate-500 transition hover:bg-slate-800 hover:text-slate-200"
-          >
-            <X size={16} />
+          <button type="button" onClick={onClose} aria-label="Fechar" className="gx-btn gx-btn-ghost w-9 px-0">
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+        <div className="min-h-0 flex-1 divide-y divide-ink-800 overflow-y-auto px-4 @md:px-6">
           {error && (
-            <p className="flex items-center gap-1.5 rounded-md border border-rose-500/20 bg-rose-500/5 px-3 py-2 text-xs text-rose-300">
-              <CircleAlert size={13} className="shrink-0" /> {error}
+            <p role="alert" className="flex items-center gap-2 py-3 text-sm text-rose-200">
+              <CircleAlert size={16} aria-hidden="true" className="shrink-0 text-rose-300" /> {error}
             </p>
           )}
 
           {loading && (
-            <p className="flex items-center gap-2 text-xs text-slate-500">
-              <Loader2 size={13} className="animate-spin" /> Carregando configuração do servidor...
+            <p className="flex items-center gap-2 py-3 text-sm text-ink-300">
+              <Loader2 size={16} aria-hidden="true" className="animate-spin" /> Carregando configuração do servidor...
             </p>
           )}
 
           {/* Status + toggle --------------------------------------------------- */}
-          <section className="gx-card border-slate-800">
-            <div className="flex flex-wrap items-center gap-3">
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold',
-                  running
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                    : 'border-slate-700 bg-slate-800/70 text-slate-400'
-                )}
-              >
-                {running ? <Wifi size={12} /> : <WifiOff size={12} />}
-                {running ? 'Rodando' : 'Parado'}
-              </span>
-              <span className="font-mono text-xs text-slate-400">{localUrl}</span>
-              <span className="text-[11px] text-slate-500">
-                {status?.clientsCount ?? 0} cliente(s) SSE
-              </span>
+          <section aria-label="Status do servidor" className="py-5">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="min-w-0 flex-1">
+                <p
+                  className={cn(
+                    'flex items-center gap-2.5 font-display text-2xl font-bold leading-tight',
+                    running ? 'text-brand-300' : 'text-ink-300'
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn('h-2.5 w-2.5 shrink-0 rounded-full', running ? 'bg-brand-400' : 'bg-ink-500')}
+                  />
+                  {running ? 'Rodando' : 'Parado'}
+                </p>
+                <p className="mt-1 text-sm text-ink-300">
+                  {localUrl}
+                  <span className="ml-3 text-ink-400">{status?.clientsCount ?? 0} cliente(s) SSE</span>
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => void handleToggleServer()}
                 disabled={serverBusy || loading || !status}
-                className={cn(
-                  'ml-auto inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50',
-                  running
-                    ? 'bg-rose-500 text-white hover:bg-rose-400'
-                    : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
-                )}
+                className={cn('gx-btn min-h-10', running ? 'gx-btn-danger' : 'gx-btn-primary')}
               >
                 {serverBusy ? (
-                  <Loader2 size={14} className="animate-spin" />
+                  <Loader2 size={16} aria-hidden="true" className="animate-spin" />
                 ) : running ? (
-                  <Square size={14} />
+                  <Square size={16} aria-hidden="true" />
                 ) : (
-                  <Play size={14} />
+                  <Play size={16} aria-hidden="true" />
                 )}
                 {running ? 'Parar Servidor' : 'Iniciar Servidor'}
               </button>
             </div>
-            {status?.error && (
-              <p className="mt-3 rounded-md border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-[11px] text-amber-200/90">
-                {status.error}
-              </p>
-            )}
-          </section>
-
-          {/* Configuração ------------------------------------------------------ */}
-          <section className="gx-card border-slate-800">
-            <p className="gx-section-title mb-3">Configuração do Place</p>
-            <div className="grid gap-3 sm:grid-cols-[1fr_140px]">
-              <label className="block min-w-0">
-                <span className="mb-1 block text-[10px] text-slate-500">Nome do Place</span>
-                <input
-                  type="text"
-                  value={placeName}
-                  onChange={(event) => setPlaceName(event.target.value)}
-                  placeholder="GamerXP Centro"
-                  className={inputClass}
-                />
-              </label>
-              <label className="block min-w-0">
-                <span className="mb-1 block text-[10px] text-slate-500">Porta</span>
-                <input
-                  type="number"
-                  min={1024}
-                  max={65535}
-                  value={port}
-                  onChange={(event) => setPort(event.target.value)}
-                  className={cn(inputClass, 'tabular-nums')}
-                />
-              </label>
-            </div>
-            <label className="mt-3 block">
-              <span className="mb-1 block text-[10px] text-slate-500">
-                URL pública (Tailscale / Cloudflare Tunnel)
-              </span>
-              <input
-                type="text"
-                value={publicUrl}
-                onChange={(event) => setPublicUrl(event.target.value)}
-                placeholder="https://gamerxp.tailnet-xxxx.ts.net"
-                className={inputClass}
-              />
-            </label>
-            {config && (config.tailscaleHost !== null || config.lanHosts.length > 0) && (
-              <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                {config.tailscaleHost && (
-                  <span className="gx-badge">Tailscale · {config.tailscaleHost}</span>
-                )}
-                {config.lanHosts.map((host) => (
-                  <span key={host} className="gx-badge">
-                    LAN · {host}
-                  </span>
-                ))}
-              </div>
-            )}
-            <div className="mt-3 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => void handleSaveConfig()}
-                disabled={saveBusy || loading}
-                className="inline-flex items-center gap-2 rounded-md border border-slate-700 bg-slate-800/60 px-4 py-2 text-xs font-medium text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {saveBusy ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
-                {savedFlash ? 'Configuração salva' : 'Salvar Configuração'}
-              </button>
-              <span className="text-[10px] text-slate-600">
-                Alterar a porta com o servidor ativo reinicia o bind.
-              </span>
-            </div>
+            {status?.error && <p className="mt-3 text-sm text-amber-200">{status.error}</p>}
           </section>
 
           {/* Pareamento -------------------------------------------------------- */}
-          <section className="gx-card border-slate-800">
-            <div className="flex items-center gap-2">
-              <KeyRound size={14} className="text-emerald-400" />
-              <p className="text-xs font-semibold text-slate-200">Parear Novo Dispositivo</p>
+          <section className="py-5">
+            <div className="flex flex-wrap items-start gap-4">
+              <div className="min-w-0 flex-1 basis-full @md:basis-72">
+                <h3 className="text-base font-semibold text-ink-50">Parear Novo Dispositivo</h3>
+                <p className="mt-1 text-sm leading-relaxed text-ink-400">
+                  Gere um código de uso único (5 min) e digite-o no app do gestor, ou copie o payload JSON para
+                  pareamento manual/QR.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleGeneratePairing()}
+                disabled={pairingBusy || loading}
+                className={cn('gx-btn min-h-10', running && !pairing && 'gx-btn-primary')}
+              >
+                {pairingBusy ? (
+                  <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+                ) : (
+                  <QrCode size={16} aria-hidden="true" />
+                )}
+                {pairing ? 'Gerar Novo Código' : 'Gerar Código de Pareamento'}
+              </button>
             </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-              Gere um código de uso único (5 min) e digite-o no app do gestor, ou copie o payload
-              JSON para pareamento manual/QR.
-            </p>
-            <button
-              type="button"
-              onClick={() => void handleGeneratePairing()}
-              disabled={pairingBusy || loading}
-              className="mt-3 inline-flex items-center gap-2 rounded-md bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-500/30 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {pairingBusy ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : (
-                <QrCode size={14} />
-              )}
-              {pairing ? 'Gerar Novo Código' : 'Gerar Código de Pareamento'}
-            </button>
 
             {pairing && (
-              <div className="mt-4 rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="mt-5">
+                <div className="flex flex-wrap items-end justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="gx-section-title">Código de pareamento</p>
-                    <p className="mt-1 font-mono text-3xl font-bold tracking-[0.25em] text-emerald-300">
+                    <p className="text-sm text-ink-400">Código de pareamento</p>
+                    <p
+                      className={cn(
+                        'gx-clock mt-2 text-5xl tracking-widest',
+                        pairingExpired ? 'text-ink-500 line-through' : 'text-brand-300'
+                      )}
+                    >
                       {formatCode(pairing.code)}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="gx-section-title">Expira em</p>
-                    <p
-                      className={cn(
-                        'mt-1 flex items-center justify-end gap-1 font-mono text-sm tabular-nums',
-                        pairingExpired ? 'text-rose-300' : 'text-slate-200'
-                      )}
-                    >
-                      <Clock size={13} />
+                    <p className="text-sm text-ink-400">Expira em</p>
+                    <p className={cn('gx-clock mt-2 text-2xl', pairingExpired ? 'text-rose-300' : 'text-ink-100')}>
                       {pairingExpired ? 'Expirado' : formatCountdown(pairingExpiresInMs)}
                     </p>
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
+                <div className="mt-4 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={() => void handleCopyPayload()}
                     disabled={pairingExpired}
-                    className={cn(
-                      'inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-[11px] font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
-                      copyState === 'copied'
-                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                        : 'border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-600'
-                    )}
+                    className="gx-btn"
                   >
-                    {copyState === 'copied' ? <Check size={12} /> : <Copy size={12} />}
+                    {copyState === 'copied' ? (
+                      <Check size={16} aria-hidden="true" className="text-brand-300" />
+                    ) : (
+                      <Copy size={16} aria-hidden="true" />
+                    )}
                     {copyState === 'copied' ? 'Payload copiado' : 'Copiar payload (JSON)'}
                   </button>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-sm text-ink-300">
                     Host: {pairing.payload.host}:{pairing.payload.port}
                   </span>
                 </div>
-                <pre className="mt-3 max-h-24 overflow-auto rounded-md border border-slate-800 bg-slate-950/60 p-2 text-[10px] leading-relaxed text-slate-400">
+                <pre className="mt-3 max-h-20 overflow-auto whitespace-pre-wrap break-all rounded-control bg-ink-950 p-3 font-body text-xs leading-relaxed text-ink-300">
                   {pairing.qrText}
                 </pre>
                 {copyState === 'failed' && (
-                  <p className="mt-2 text-[11px] text-rose-300">
+                  <p role="alert" className="mt-2 text-sm text-rose-200">
                     Não foi possível copiar automaticamente. Selecione o JSON acima manualmente.
                   </p>
                 )}
@@ -509,55 +421,51 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
           </section>
 
           {/* Dispositivos ------------------------------------------------------ */}
-          <section className="gx-card border-slate-800">
-            <div className="flex flex-wrap items-center gap-2">
-              <Smartphone size={14} className="text-emerald-400" />
-              <p className="text-xs font-semibold text-slate-200">Dispositivos Pareados</p>
-              <span className="gx-badge">{devices.length}</span>
+          <section className="py-5">
+            <div className="flex items-center gap-2">
+              <h3 className="text-base font-semibold text-ink-50">Dispositivos Pareados</h3>
+              <span className="text-base tabular-nums text-ink-400">{devices.length}</span>
               <button
                 type="button"
                 onClick={() => void refreshDevices()}
                 disabled={devicesBusy}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] text-slate-400 transition hover:bg-slate-800 hover:text-slate-200 disabled:opacity-50"
+                className="gx-btn gx-btn-ghost ml-auto @md:-mr-3.5"
               >
-                <RefreshCw size={12} className={devicesBusy ? 'animate-spin' : undefined} />
+                <RefreshCw size={16} aria-hidden="true" className={devicesBusy ? 'animate-spin' : undefined} />
                 Atualizar
               </button>
             </div>
 
             {devices.length === 0 ? (
-              <p className="mt-3 rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-4 text-center text-[11px] text-slate-500">
-                Nenhum dispositivo pareado ainda.
+              <p className="mt-2 text-sm text-ink-300">
+                Nenhum dispositivo pareado ainda. Gere um código acima para conectar o primeiro.
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-slate-800 rounded-lg border border-slate-800 bg-slate-900/40">
+              <ul className="mt-1 divide-y divide-ink-800">
                 {devices.map((device) => (
-                  <li key={device.tokenId} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-800 text-slate-400">
-                      <Smartphone size={15} />
-                    </span>
+                  <li key={device.tokenId} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium text-slate-200">
+                      <p title={device.deviceName} className="truncate text-sm font-medium text-ink-100">
                         {device.deviceName}
                       </p>
-                      <p className="truncate text-[10px] text-slate-500">
+                      <p className="text-xs text-ink-400">
                         Pareado em {formatDateTime(device.createdAt)} · Último acesso:{' '}
                         {formatDateTime(device.lastSeenAt)}
                       </p>
                     </div>
-                    <span className="gx-badge border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
+                    <span className="gx-badge shrink-0">
                       {device.scopes.length > 0 ? device.scopes.join(', ') : 'read'}
                     </span>
                     <button
                       type="button"
                       onClick={() => void handleRevoke(device.tokenId)}
                       disabled={revokingId !== null}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-medium text-rose-300 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="gx-btn gx-btn-ghost shrink-0 text-rose-300 @md:-mr-3.5"
                     >
                       {revokingId === device.tokenId ? (
-                        <Loader2 size={12} className="animate-spin" />
+                        <Loader2 size={16} aria-hidden="true" className="animate-spin" />
                       ) : (
-                        <Trash2 size={12} />
+                        <Trash2 size={16} aria-hidden="true" />
                       )}
                       Revogar
                     </button>
@@ -566,15 +474,75 @@ export default function PlaceServerModal({ onClose }: PlaceServerModalProps) {
               </ul>
             )}
           </section>
+
+          {/* Configuração (avançado) -------------------------------------------- */}
+          <section className="py-5">
+            <h3 className="text-base font-semibold text-ink-50">Configuração do Place</h3>
+            <div className="mt-3 grid gap-3 @md:grid-cols-[1fr_140px]">
+              <label className="block min-w-0">
+                <span className="mb-1 block text-sm text-ink-300">Nome do Place</span>
+                <input
+                  type="text"
+                  value={placeName}
+                  onChange={(event) => setPlaceName(event.target.value)}
+                  placeholder="GamerXP Centro"
+                  className="gx-field"
+                />
+              </label>
+              <label className="block min-w-0">
+                <span className="mb-1 block text-sm text-ink-300">Porta</span>
+                <input
+                  type="number"
+                  min={1024}
+                  max={65535}
+                  value={port}
+                  onChange={(event) => setPort(event.target.value)}
+                  className="gx-field tabular-nums"
+                />
+              </label>
+            </div>
+            <label className="mt-3 block">
+              <span className="mb-1 block text-sm text-ink-300">URL pública (Tailscale / Cloudflare Tunnel)</span>
+              <input
+                type="text"
+                value={publicUrl}
+                onChange={(event) => setPublicUrl(event.target.value)}
+                placeholder="https://gamerxp.tailnet-xxxx.ts.net"
+                className="gx-field"
+              />
+            </label>
+            {config && (config.tailscaleHost !== null || config.lanHosts.length > 0) && (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                {config.tailscaleHost && <span className="gx-badge">Tailscale · {config.tailscaleHost}</span>}
+                {config.lanHosts.map((host) => (
+                  <span key={host} className="gx-badge">
+                    LAN · {host}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => void handleSaveConfig()}
+                disabled={saveBusy || loading}
+                className="gx-btn"
+              >
+                {saveBusy ? (
+                  <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+                ) : (
+                  <Check size={16} aria-hidden="true" />
+                )}
+                {savedFlash ? 'Configuração salva' : 'Salvar Configuração'}
+              </button>
+              <span className="text-xs text-ink-400">Alterar a porta com o servidor ativo reinicia o bind.</span>
+            </div>
+          </section>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-slate-800 px-5 py-3">
-          <span className="hidden text-[11px] text-slate-500 sm:block">ESC para fechar</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="ml-auto rounded-md border border-slate-700 bg-slate-800/60 px-4 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-600"
-          >
+        <div className="flex items-center justify-between gap-2 border-t border-ink-800 px-4 py-3 @md:px-6">
+          <span className="text-xs text-ink-400">ESC para fechar</span>
+          <button type="button" onClick={onClose} className="gx-btn ml-auto">
             Fechar
           </button>
         </div>

@@ -1,6 +1,6 @@
 // Pareamento de uma Place via QR JSON ou URL + código de 6 dígitos.
 import { useMemo, useState } from 'react'
-import { CheckCircle2, Link2, Loader2, QrCode,RefreshCw, ShieldCheck, Wifi } from 'lucide-react'
+import { CheckCircle2, Link2, Loader2, QrCode, RefreshCw, ShieldCheck, Wifi } from 'lucide-react'
 import {
   checkHealth,
   createSavedPlace,
@@ -32,6 +32,8 @@ export interface PairPlaceModalProps {
   welcome?: boolean
   initialBaseUrl?: string
   revokedPlaceName?: string
+  // Nome já conhecido (ex.: PC encontrado pela busca na rede).
+  initialPlaceName?: string
 }
 
 type InputMode = 'qr' | 'manual'
@@ -51,13 +53,14 @@ export function PairPlaceModal({
   onPaired,
   welcome = false,
   initialBaseUrl = '',
-  revokedPlaceName
+  revokedPlaceName,
+  initialPlaceName = ''
 }: PairPlaceModalProps) {
   const [mode, setMode] = useState<InputMode>(initialBaseUrl ? 'manual' : 'qr')
   const [qrText, setQrText] = useState('')
   const [baseUrl, setBaseUrl] = useState(initialBaseUrl)
   const [code, setCode] = useState('')
-  const [placeName, setPlaceName] = useState('')
+  const [placeName, setPlaceName] = useState(initialPlaceName)
   const [deviceName, setDeviceName] = useState(defaultDeviceName)
   const [parsed, setParsed] = useState<ParsedPairing | null>(null)
   const [health, setHealth] = useState<PlaceHealthResponse | null>(null)
@@ -151,29 +154,29 @@ export function PairPlaceModal({
     >
       <div className="space-y-4">
         {welcome ? (
-          <div className="flex items-center gap-3 rounded-2xl border border-gx-cyan/30 bg-gx-cyan/5 p-3">
+          <div className="gx-cut flex items-center gap-3 border border-brand-400/25 bg-brand-400/[0.05] p-3">
             <img
               src="./assets/brand/gamerxp-logo.png"
               alt="Logo GamerXP"
-              className="h-12 w-12 rounded-xl border border-gx-cyan/30 bg-gx-panel p-1 shadow-neon"
+              className="h-12 w-12 shrink-0 object-contain"
             />
-            <div>
-              <p className="font-display text-base font-bold uppercase tracking-wider text-white">
-                GamerXP <span className="text-gx-cyan">Mobile</span>
+            <div className="min-w-0">
+              <p className="font-display text-base font-bold uppercase tracking-wide text-ink-50">
+                GamerXP <span className="text-brand-400">Mobile</span>
               </p>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs leading-relaxed text-ink-400">
                 Estações · Sessões · Agenda · Assinantes · Histórico
               </p>
             </div>
           </div>
         ) : null}
 
-        <div className="grid grid-cols-2 gap-2 rounded-xl border border-gx-line bg-gx-card p-1">
+        <div className="grid grid-cols-2 gap-1 rounded-control border border-ink-700 bg-ink-950/60 p-1">
           <button
             type="button"
             onClick={() => setMode('qr')}
-            className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition ${
-              mode === 'qr' ? 'bg-gx-cyan/15 text-gx-cyan' : 'text-slate-400 hover:text-slate-200'
+            className={`flex min-h-11 items-center justify-center gap-2 rounded-control text-xs font-semibold transition-colors ${
+              mode === 'qr' ? 'bg-brand-400/15 text-brand-300' : 'text-ink-400 hover:text-ink-200'
             }`}
           >
             <QrCode className="h-4 w-4" aria-hidden />
@@ -182,10 +185,10 @@ export function PairPlaceModal({
           <button
             type="button"
             onClick={() => setMode('manual')}
-            className={`flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition ${
+            className={`flex min-h-11 items-center justify-center gap-2 rounded-control text-xs font-semibold transition-colors ${
               mode === 'manual'
-                ? 'bg-gx-cyan/15 text-gx-cyan'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-brand-400/15 text-brand-300'
+                : 'text-ink-400 hover:text-ink-200'
             }`}
           >
             <Link2 className="h-4 w-4" aria-hidden />
@@ -204,13 +207,13 @@ export function PairPlaceModal({
               value={qrText}
               onChange={(event) => setQrText(event.target.value)}
               placeholder='{"v":1,"type":"gamerxp-pair","code":"123456","host":"100.84.12.7",...}'
-              className={`${INPUT_CLASS} font-mono text-xs`}
+              className={`${INPUT_CLASS} break-all py-2 text-xs`}
             />
             <SecondaryButton onClick={parseQr} className="w-full" disabled={qrText.trim() === ''}>
               <QrCode className="h-4 w-4" aria-hidden />
               Interpretar QR
             </SecondaryButton>
-            <p className="text-[11px] leading-relaxed text-slate-500">
+            <p className="text-xs leading-relaxed text-ink-500">
               O QR está no painel da Place no PC. Ele nunca contém o token de acesso.
             </p>
           </div>
@@ -248,10 +251,10 @@ export function PairPlaceModal({
               value={code}
               onChange={(event) => setCode(event.target.value)}
               placeholder="000000"
-              className={`${INPUT_CLASS} font-mono text-base tracking-[0.3em]`}
+              className={`${INPUT_CLASS} text-base tracking-[0.3em]`}
             />
             {parsed?.placeId ? (
-              <p className="mt-1 flex items-center gap-1 text-[11px] text-gx-cyan">
+              <p className="mt-1 flex items-center gap-1 text-xs text-brand-300">
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
                 QR reconhecido: {parsed.name ?? parsed.placeId}
               </p>
@@ -291,11 +294,13 @@ export function PairPlaceModal({
         {error ? <ErrorBox message={error} /> : null}
 
         {health ? (
-          <div className="flex items-start gap-2 rounded-xl border border-emerald-400/40 bg-emerald-400/10 p-3 text-xs text-emerald-200">
+          <div className="flex items-start gap-2 rounded-control border border-brand-400/40 bg-brand-400/[0.07] p-3 text-xs text-brand-200">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            <div>
-              <p className="font-semibold">{health.placeName} · v{health.version}</p>
-              <p className="mt-0.5 text-emerald-300/80">
+            <div className="min-w-0">
+              <p className="truncate font-semibold">
+                {health.placeName} · v{health.version}
+              </p>
+              <p className="mt-0.5 text-brand-300/80">
                 Conectado · uptime {formatDurationMs(health.uptimeMs)} · ID {health.placeId}
               </p>
             </div>

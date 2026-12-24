@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   CalendarClock,
   Check,
@@ -49,18 +49,21 @@ const CATEGORY_LIST: ReadonlyArray<{ key: StationCategory; label: string }> = [
   { key: 'kart_kard', label: 'Kart / Kard' }
 ]
 
-const STATUS_META: Record<SubscriberStatus, { label: string; className: string }> = {
+const STATUS_META: Record<SubscriberStatus, { label: string; text: string; dot: string }> = {
   active: {
     label: 'Ativo',
-    className: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+    text: 'text-brand-200',
+    dot: 'bg-brand-400'
   },
   paused: {
     label: 'Pausado',
-    className: 'border-amber-500/35 bg-amber-500/10 text-amber-300'
+    text: 'text-amber-200',
+    dot: 'bg-amber-400'
   },
   expired: {
     label: 'Vencido',
-    className: 'border-rose-500/35 bg-rose-500/10 text-rose-300'
+    text: 'text-rose-200',
+    dot: 'bg-rose-400'
   }
 }
 
@@ -207,6 +210,40 @@ function formToInput(form: FormState, id?: string): SubscriberFormInput {
   }
 }
 
+function StatCell({
+  icon: Icon,
+  label,
+  value,
+  tone
+}: {
+  icon: LucideIcon
+  label: string
+  value: number
+  tone: string
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-3 px-4 py-3">
+      <Icon size={16} className={cn('shrink-0', tone)} aria-hidden />
+      <div className="min-w-0">
+        <p className={cn('gx-clock text-xl', tone)}>{value}</p>
+        <p className="text-xs leading-tight text-ink-400">{label.replace('/', ' / ')}</p>
+      </div>
+    </div>
+  )
+}
+
+function FormGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center gap-3">
+        <h3 className="font-display text-sm font-semibold text-ink-200">{title}</h3>
+        <span className="h-px flex-1 bg-ink-800" />
+      </div>
+      {children}
+    </section>
+  )
+}
+
 function SubscriberFormModal({
   editing,
   busy,
@@ -275,7 +312,7 @@ function SubscriberFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/80 p-4"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onClose()
@@ -285,18 +322,16 @@ function SubscriberFormModal({
         role="dialog"
         aria-modal="true"
         aria-label={editing ? 'Editar assinante' : 'Novo assinante'}
-        className="gx-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+        className="gx-panel gx-cut max-h-[90vh] w-full max-w-2xl overflow-y-auto"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300">
-              <Crown size={18} />
-            </span>
-            <div>
-              <h2 className="text-sm font-semibold text-slate-100">
+        <div className="flex items-center justify-between gap-3 border-b border-ink-800 px-4 py-3 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Crown size={18} className="shrink-0 text-royal-300" />
+            <div className="min-w-0">
+              <h2 className="truncate font-display text-sm font-semibold text-ink-50">
                 {editing ? 'Editar assinante' : 'Novo assinante'}
               </h2>
-              <p className="text-[11px] text-slate-500">Plano, cota diária e categorias permitidas</p>
+              <p className="truncate text-xs text-ink-500">Plano, cota diária e categorias permitidas</p>
             </div>
           </div>
           <button
@@ -304,63 +339,65 @@ function SubscriberFormModal({
             disabled={busy}
             onClick={onClose}
             aria-label="Fechar"
-            className="rounded-md p-1.5 text-slate-500 transition hover:bg-slate-800 hover:text-slate-200 disabled:opacity-50"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-ink-400 transition hover:bg-ink-800 hover:text-ink-100 disabled:opacity-50"
           >
             <X size={16} />
           </button>
         </div>
 
-        <form onSubmit={submit} className="space-y-4 px-5 py-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block space-y-1">
-              <span className="gx-section-title">Nome *</span>
+        <form onSubmit={submit} className="space-y-5 px-4 py-4 sm:px-5">
+          <FormGroup title="Assinante">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="gx-section-title">Nome *</span>
+                <input
+                  value={form.name}
+                  onChange={(event) => update('name', event.target.value)}
+                  placeholder="Ex.: Ana Paula"
+                  className="gx-field mt-1.5"
+                />
+              </label>
+              <label className="block">
+                <span className="gx-section-title">Telefone</span>
+                <input
+                  value={form.phone}
+                  onChange={(event) => update('phone', event.target.value)}
+                  placeholder="(11) 99999-9999"
+                  className="gx-field mt-1.5"
+                />
+              </label>
+            </div>
+
+            <label className="block">
+              <span className="gx-section-title">Plano *</span>
               <input
-                value={form.name}
-                onChange={(event) => update('name', event.target.value)}
-                placeholder="Ex.: Ana Paula"
-                className="w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-violet-500/60"
+                value={form.planName}
+                onChange={(event) => update('planName', event.target.value)}
+                placeholder="Ex.: Plano Ouro"
+                className="gx-field mt-1.5"
               />
             </label>
-            <label className="block space-y-1">
-              <span className="gx-section-title">Telefone</span>
-              <input
-                value={form.phone}
-                onChange={(event) => update('phone', event.target.value)}
-                placeholder="(11) 99999-9999"
-                className="w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-violet-500/60"
-              />
-            </label>
-          </div>
+          </FormGroup>
 
-          <label className="block space-y-1">
-            <span className="gx-section-title">Plano *</span>
-            <input
-              value={form.planName}
-              onChange={(event) => update('planName', event.target.value)}
-              placeholder="Ex.: Plano Ouro"
-              className="w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-violet-500/60"
-            />
-          </label>
-
-          <div className="rounded-lg border border-slate-800 bg-slate-950/40 p-3.5 space-y-3">
+          <FormGroup title="Cota diária">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="gx-section-title">Cota diária</span>
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+              <span className="text-xs text-ink-400">Tempo máximo por dia, renovado à meia-noite.</span>
+              <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs text-ink-300">
                 <input
                   type="checkbox"
                   checked={form.unlimitedQuota}
                   onChange={(event) => update('unlimitedQuota', event.target.checked)}
-                  className="h-4 w-4 rounded border-slate-600 bg-slate-900 accent-violet-500"
+                  className="h-4 w-4 rounded border-ink-600 bg-ink-900 accent-brand-500"
                 />
                 <span className="inline-flex items-center gap-1">
-                  <InfinityIcon size={13} className="text-violet-300" />
+                  <InfinityIcon size={13} className="text-royal-300" />
                   Sem cota fixa / Ilimitado
                 </span>
               </label>
             </div>
 
             {form.unlimitedQuota ? (
-              <p className="text-[11px] text-violet-200/80">
+              <p className="rounded-control bg-royal-500/[0.06] px-3 py-2 text-xs text-royal-200/80">
                 Livre até a virada do dia (00:00), sem contagem regressiva. Reservas futuras continuam
                 bloqueando a alocação.
               </p>
@@ -372,14 +409,14 @@ function SubscriberFormModal({
                       key={preset.label}
                       type="button"
                       onClick={() => applyPreset(preset.minutes)}
-                      className="rounded-md border border-slate-700 bg-slate-800/60 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-violet-500/50 hover:text-violet-200"
+                      className="inline-flex min-h-9 items-center rounded-control border border-ink-700 bg-ink-900 px-3 text-xs font-medium text-ink-300 transition hover:border-brand-400/50 hover:text-brand-200"
                     >
                       {preset.label}
                     </button>
                   ))}
                 </div>
-                <div className="flex items-end gap-2">
-                  <label className="block w-28 space-y-1">
+                <div className="flex flex-wrap items-end gap-3">
+                  <label className="block w-28">
                     <span className="gx-section-title">Horas</span>
                     <input
                       type="number"
@@ -387,10 +424,10 @@ function SubscriberFormModal({
                       max={24}
                       value={form.quotaHours}
                       onChange={(event) => update('quotaHours', event.target.value)}
-                      className="w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 py-1.5 text-sm tabular-nums text-slate-100 outline-none focus:border-violet-500/60"
+                      className="gx-field mt-1.5 tabular-nums"
                     />
                   </label>
-                  <label className="block w-28 space-y-1">
+                  <label className="block w-28">
                     <span className="gx-section-title">Minutos</span>
                     <input
                       type="number"
@@ -398,21 +435,21 @@ function SubscriberFormModal({
                       max={59}
                       value={form.quotaMinutes}
                       onChange={(event) => update('quotaMinutes', event.target.value)}
-                      className="w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 py-1.5 text-sm tabular-nums text-slate-100 outline-none focus:border-violet-500/60"
+                      className="gx-field mt-1.5 tabular-nums"
                     />
                   </label>
-                  <span className="pb-2 text-[11px] text-slate-500">
+                  <span className="pb-2 text-xs text-ink-500 tabular-nums">
                     = {formatDuration(formToInput(form).dailyQuotaMs ?? 0)} por dia
                   </span>
                 </div>
               </div>
             )}
-          </div>
+          </FormGroup>
 
-          <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950/40 p-3.5">
+          <FormGroup title="Acesso">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="gx-section-title">Categorias permitidas</span>
-              <span className="text-[10px] text-slate-500">Vazio = todas as estações</span>
+              <span className="text-xs text-ink-500">Vazio = todas as estações</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {CATEGORY_LIST.map(({ key, label }) => {
@@ -421,64 +458,58 @@ function SubscriberFormModal({
                   <button
                     key={key}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => toggleCategory(key)}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition',
+                      'inline-flex min-h-9 items-center gap-1.5 rounded-control border px-3 text-xs font-medium transition',
                       selected
-                        ? 'border-violet-500/50 bg-violet-500/15 text-violet-200'
-                        : 'border-slate-700 bg-slate-800/50 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                        ? 'border-brand-400/60 bg-brand-500/15 text-brand-100'
+                        : 'border-ink-700 bg-ink-900 text-ink-400 hover:border-ink-500 hover:text-ink-200'
                     )}
                   >
-                    {selected && <Check size={12} />}
+                    {selected && <Check size={12} className="text-brand-300" />}
                     {label}
                   </button>
                 )
               })}
             </div>
-          </div>
+          </FormGroup>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block space-y-1">
-              <span className="gx-section-title">Validade (opcional)</span>
-              <input
-                type="datetime-local"
-                value={form.validUntil}
-                onChange={(event) => update('validUntil', event.target.value)}
-                className="w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 outline-none focus:border-violet-500/60"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="gx-section-title">Notas</span>
-              <input
-                value={form.notes}
-                onChange={(event) => update('notes', event.target.value)}
-                placeholder="Observações do plano"
-                className="w-full rounded-md border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-violet-500/60"
-              />
-            </label>
-          </div>
+          <FormGroup title="Validade e notas">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="gx-section-title">Validade (opcional)</span>
+                <input
+                  type="datetime-local"
+                  value={form.validUntil}
+                  onChange={(event) => update('validUntil', event.target.value)}
+                  className="gx-field mt-1.5 tabular-nums"
+                />
+              </label>
+              <label className="block">
+                <span className="gx-section-title">Notas</span>
+                <input
+                  value={form.notes}
+                  onChange={(event) => update('notes', event.target.value)}
+                  placeholder="Observações do plano"
+                  className="gx-field mt-1.5"
+                />
+              </label>
+            </div>
+          </FormGroup>
 
           {(localError || error) && (
-            <p className="flex items-center gap-1.5 rounded-md border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+            <p className="flex items-center gap-1.5 rounded-control border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
               <CircleAlert size={13} className="shrink-0" />
               {localError ?? error}
             </p>
           )}
 
-          <div className="flex items-center justify-end gap-2 border-t border-slate-800 pt-3">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={onClose}
-              className="rounded-md border border-slate-700 bg-slate-800/60 px-3.5 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-600 disabled:opacity-50"
-            >
+          <div className="flex items-center justify-end gap-2 border-t border-ink-800 pt-4">
+            <button type="button" disabled={busy} onClick={onClose} className="gx-btn gx-btn-ghost">
               Cancelar
             </button>
-            <button
-              type="submit"
-              disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-md bg-violet-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
-            >
+            <button type="submit" disabled={busy} className="gx-btn gx-btn-primary">
               {busy ? 'Salvando...' : editing ? 'Salvar alterações' : 'Cadastrar assinante'}
             </button>
           </div>
@@ -727,68 +758,55 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="gx-badge border-violet-500/30 bg-violet-500/10 text-violet-200">
-            <Crown size={12} /> Ativos <strong className="tabular-nums">{kpis.active}</strong>
-          </span>
-          <span className="gx-badge border-emerald-500/25 bg-emerald-500/5 text-emerald-300">
-            Habilitados agora <strong className="tabular-nums">{kpis.enabledNow}</strong>
-          </span>
-          <span className="gx-badge border-rose-500/25 bg-rose-500/5 text-rose-300">
-            Esgotados <strong className="tabular-nums">{kpis.exhausted}</strong>
-          </span>
-          <span className="gx-badge">
-            Pausados/Vencidos <strong className="tabular-nums">{kpis.inactive}</strong>
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-md bg-violet-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-violet-400"
-        >
-          <Plus size={14} /> Novo Assinante
-        </button>
+      <div className="gx-panel gx-cut grid grid-cols-2 divide-ink-800 sm:grid-cols-4 sm:divide-x">
+        <StatCell icon={Crown} label="Ativos" value={kpis.active} tone="text-royal-300" />
+        <StatCell icon={Play} label="Habilitados agora" value={kpis.enabledNow} tone="text-brand-300" />
+        <StatCell icon={CircleAlert} label="Esgotados" value={kpis.exhausted} tone={kpis.exhausted > 0 ? 'text-rose-300' : 'text-ink-300'} />
+        <StatCell icon={Pause} label="Pausados/Vencidos" value={kpis.inactive} tone="text-ink-300" />
       </div>
 
-      <div className="gx-panel flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="gx-panel flex flex-wrap items-center gap-3 px-4 py-3">
+        <div className="inline-flex flex-wrap gap-0.5 rounded-control border border-ink-800 bg-ink-950 p-0.5">
           {FILTERS.map((option) => (
             <button
               key={option.id}
               type="button"
+              aria-pressed={filter === option.id}
               onClick={() => setFilter(option.id)}
               className={cn(
-                'rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition',
+                'inline-flex min-h-9 items-center rounded-[3px] px-2.5 text-xs font-medium transition',
                 filter === option.id
-                  ? 'border-violet-500/50 bg-violet-500/15 text-violet-200'
-                  : 'border-slate-700/70 bg-slate-800/40 text-slate-400 hover:text-slate-200'
+                  ? 'bg-ink-800 text-ink-100'
+                  : 'text-ink-400 hover:bg-ink-900 hover:text-ink-200'
               )}
             >
               {option.label}
             </button>
           ))}
         </div>
-        <label className="relative flex min-w-[220px] flex-1 items-center sm:max-w-xs">
-          <Search size={14} className="pointer-events-none absolute left-3 text-slate-500" />
+        <label className="relative flex min-w-[200px] flex-1 items-center sm:max-w-xs">
+          <Search size={13} className="pointer-events-none absolute left-2.5 text-ink-500" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Buscar por nome, telefone ou plano..."
-            className="w-full rounded-md border border-slate-700 bg-slate-950/70 py-1.5 pl-9 pr-3 text-xs text-slate-100 outline-none placeholder:text-slate-600 focus:border-violet-500/60"
+            className="gx-field h-9 pl-8 text-xs"
           />
         </label>
+        <button type="button" onClick={openCreate} className="gx-btn gx-btn-primary ml-auto">
+          <Plus size={14} /> Novo Assinante
+        </button>
       </div>
 
       {notice && (
-        <div className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+        <div className="flex items-start gap-2 rounded-panel border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
           <CalendarClock size={15} className="mt-0.5 shrink-0 text-amber-300" />
           <span className="flex-1">{notice}</span>
           <button
             type="button"
             onClick={() => setNotice(null)}
             aria-label="Fechar aviso"
-            className="shrink-0 text-amber-300/80 hover:text-amber-100"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-amber-300/80 hover:bg-amber-500/10 hover:text-amber-100"
           >
             <X size={14} />
           </button>
@@ -796,14 +814,14 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
       )}
 
       {error && (
-        <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200">
+        <div className="flex items-start gap-2 rounded-panel border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200">
           <CircleAlert size={15} className="mt-0.5 shrink-0" />
           <span className="flex-1">{error}</span>
           <button
             type="button"
             onClick={() => setError(null)}
             aria-label="Fechar erro"
-            className="shrink-0 text-rose-300/80 hover:text-rose-100"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-rose-300/80 hover:bg-rose-500/10 hover:text-rose-100"
           >
             <X size={14} />
           </button>
@@ -811,322 +829,323 @@ export default function SubscribersTab({ onDataChanged }: SubscribersTabProps) {
       )}
 
       {loading ? (
-        <div className="gx-panel px-6 py-10 text-center text-sm text-slate-400">
-          Carregando assinantes...
-        </div>
+        <div className="gx-panel px-6 py-10 text-center text-sm text-ink-400">Carregando assinantes...</div>
       ) : filtered.length === 0 ? (
-        <div className="gx-panel px-6 py-10 text-center">
-          <Crown size={26} className="mx-auto text-slate-600" />
-          <p className="mt-2 text-sm text-slate-300">
+        <div className="gx-panel flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
+          <Crown size={28} className="text-ink-500" />
+          <p className="text-sm font-medium text-ink-300">
             {items.length === 0 ? 'Nenhum assinante cadastrado.' : 'Nenhum assinante encontrado.'}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="max-w-sm text-xs leading-relaxed text-ink-500">
             {items.length === 0
               ? 'Cadastre o primeiro plano para habilitar o tempo diário em 1 clique.'
               : 'Ajuste os filtros ou a busca.'}
           </p>
         </div>
       ) : (
-        <div className="grid gap-3 xl:grid-cols-2">
-          {filtered.map((item) => {
-            const sub = item.subscriber
-            const status = effectiveStatus(item, now)
-            const statusMeta = STATUS_META[status]
-            const unlimitedQuota = sub.dailyQuotaMs === null
-            const remainingMs = item.remainingMs
-            const hasBalance = unlimitedQuota || (remainingMs !== null && remainingMs >= MIN_DAILY_BALANCE_MS)
-            const canEnable = status === 'active' && !item.isEnabledNow && hasBalance
-            const eligibleStations = stationsFor(item)
-            const pickerOpen = enableForId === sub.id
-            const effectiveStationId = eligibleStations.some((station) => station.id === enableStationId)
-              ? enableStationId
-              : ''
-            const pct =
-              sub.dailyQuotaMs === null || sub.dailyQuotaMs <= 0
-                ? 0
-                : Math.min(100, (item.liveUsedMs / sub.dailyQuotaMs) * 100)
-            const busyKey = `enable:${sub.id}`
+        <div className="gx-panel overflow-hidden">
+          <div className="hidden grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)_minmax(0,1.1fr)] gap-x-6 border-b border-ink-800 bg-ink-950/40 px-4 py-2 text-xs font-medium text-ink-500 lg:grid">
+            <span>Assinante</span>
+            <span>Plano · validade</span>
+            <span>Uso de hoje</span>
+          </div>
+          <ul className="divide-y divide-ink-800">
+            {filtered.map((item) => {
+              const sub = item.subscriber
+              const status = effectiveStatus(item, now)
+              const statusMeta = STATUS_META[status]
+              const unlimitedQuota = sub.dailyQuotaMs === null
+              const remainingMs = item.remainingMs
+              const hasBalance = unlimitedQuota || (remainingMs !== null && remainingMs >= MIN_DAILY_BALANCE_MS)
+              const canEnable = status === 'active' && !item.isEnabledNow && hasBalance
+              const eligibleStations = stationsFor(item)
+              const pickerOpen = enableForId === sub.id
+              const effectiveStationId = eligibleStations.some((station) => station.id === enableStationId)
+                ? enableStationId
+                : ''
+              const pct =
+                sub.dailyQuotaMs === null || sub.dailyQuotaMs <= 0
+                  ? 0
+                  : Math.min(100, (item.liveUsedMs / sub.dailyQuotaMs) * 100)
+              const busyKey = `enable:${sub.id}`
 
-            return (
-              <article key={sub.id} className="gx-card space-y-3 transition hover:border-violet-500/30">
-                <div className="flex flex-wrap items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300 ring-1 ring-violet-500/20">
-                    <Crown size={18} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-semibold text-slate-100">{sub.name}</p>
-                      <span
-                        className={cn(
-                          'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium',
-                          statusMeta.className
-                        )}
-                      >
-                        {statusMeta.label}
-                      </span>
-                      {item.isEnabledNow && (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
-                          <Play size={9} /> Habilitado agora
+              return (
+                <li key={sub.id} className={cn('px-4 py-3', item.isEnabledNow && 'bg-brand-500/[0.04]')}>
+                  <div className="grid gap-x-6 gap-y-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate text-sm font-semibold text-ink-100">{sub.name}</p>
+                        <span className={cn('inline-flex shrink-0 items-center gap-1.5 text-xs', statusMeta.text)}>
+                          <span className={cn('h-1.5 w-1.5 rounded-full', statusMeta.dot)} />
+                          {statusMeta.label}
                         </span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
-                      <span className="font-medium text-violet-300/90">{sub.planName}</span>
-                      {sub.phone && (
-                        <span className="inline-flex items-center gap-1 text-slate-500">
-                          <Phone size={11} /> {sub.phone}
-                        </span>
-                      )}
-                      {sub.validUntil !== null && (
-                        <span className="inline-flex items-center gap-1 text-slate-500">
-                          <CalendarClock size={11} /> até {formatDateTime(sub.validUntil)}
-                        </span>
-                      )}
-                    </p>
-                    {sub.allowedCategories.length > 0 && (
-                      <p className="mt-1 text-[10px] text-slate-500">
-                        Categorias: {sub.allowedCategories.map((c) => CATEGORY_META[c].label).join(', ')}
-                      </p>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    disabled={actionBusy !== null}
-                    onClick={() => openEdit(item)}
-                    title="Editar assinante"
-                    className="shrink-0 rounded-md border border-slate-700 bg-slate-800/50 p-1.5 text-slate-400 transition hover:border-violet-500/40 hover:text-violet-200 disabled:opacity-50"
-                  >
-                    <Edit3 size={14} />
-                  </button>
-                </div>
-
-                <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="gx-section-title">Saldo de hoje</p>
-                      <p className="mt-0.5 text-sm font-semibold tabular-nums text-slate-100">
-                        {unlimitedQuota ? (
-                          <span className="inline-flex items-center gap-1 text-violet-300">
-                            <InfinityIcon size={14} /> Ilimitado
+                        {item.isEnabledNow && (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-brand-500/40 bg-brand-500/15 px-2 py-0.5 text-xs font-semibold text-brand-200">
+                            <Play size={11} /> Jogando agora
                           </span>
-                        ) : (
-                          <>
-                            <span className="text-emerald-300">{formatDuration(remainingMs ?? 0)}</span>
-                            <span className="text-xs font-normal text-slate-500">
-                              {' '}
-                              / {formatDuration(sub.dailyQuotaMs ?? 0)}
-                            </span>
-                          </>
+                        )}
+                      </div>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-500">
+                        {sub.phone && (
+                          <span className="inline-flex items-center gap-1">
+                            <Phone size={11} /> {sub.phone}
+                          </span>
+                        )}
+                        {sub.allowedCategories.length > 0 && (
+                          <span className="truncate">
+                            Categorias: {sub.allowedCategories.map((c) => CATEGORY_META[c].label).join(', ')}
+                          </span>
                         )}
                       </p>
+                      {sub.notes && (
+                        <p className="mt-1 line-clamp-2 flex items-start gap-1.5 text-xs italic text-ink-500">
+                          <StickyNote size={12} className="mt-0.5 shrink-0" />“{sub.notes}”
+                        </p>
+                      )}
                     </div>
-                    <div className="text-right">
-                      <p className="gx-section-title">Usado hoje</p>
-                      <p className="mt-0.5 font-mono text-xs tabular-nums text-slate-300">
-                        {formatDuration(item.liveUsedMs)}
+
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-royal-200">{sub.planName}</p>
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-500">
+                        <CalendarClock size={11} className="shrink-0" />
+                        {sub.validUntil !== null ? `até ${formatDateTime(sub.validUntil)}` : 'Sem validade'}
                       </p>
+                    </div>
+
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
+                        <span className="font-semibold text-ink-100 tabular-nums">
+                          {unlimitedQuota ? (
+                            <span className="inline-flex items-center gap-1 text-royal-200">
+                              <InfinityIcon size={13} /> Ilimitado
+                            </span>
+                          ) : (
+                            <>
+                              <span className="text-brand-300">{formatDuration(remainingMs ?? 0)}</span>
+                              <span className="font-normal text-ink-500">
+                                {' '}
+                                restantes de {formatDuration(sub.dailyQuotaMs ?? 0)}
+                              </span>
+                            </>
+                          )}
+                        </span>
+                        <span className="text-ink-500 tabular-nums">usado {formatDuration(item.liveUsedMs)}</span>
+                      </div>
+
+                      {!unlimitedQuota && (
+                        <div
+                          className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-ink-800"
+                          role="progressbar"
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={Math.round(pct)}
+                          aria-label="Uso da cota diária"
+                        >
+                          <div
+                            className={cn(
+                              'h-full rounded-full transition-all',
+                              remainingMs !== null && remainingMs < MIN_DAILY_BALANCE_MS
+                                ? 'bg-rose-500'
+                                : pct > 75
+                                  ? 'bg-amber-400'
+                                  : 'bg-brand-400'
+                            )}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      )}
+
+                      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-ink-500 tabular-nums">
+                        {item.isEnabledNow ? (
+                          <>
+                            <Monitor size={11} className="shrink-0 text-brand-300" />
+                            <span className="text-brand-300">{item.activeStationName ?? 'Estação desconhecida'}</span>
+                            <span>· desde {formatTime(item.today.enabledAt ?? now)}</span>
+                          </>
+                        ) : (
+                          <span>
+                            {unlimitedQuota
+                              ? 'Sem cota fixa até 00:00'
+                              : `${Math.round(pct)}% da cota usada hoje`}
+                          </span>
+                        )}
+                      </p>
+
+                      {!item.isEnabledNow && !canEnable && status === 'active' && (
+                        <p className="mt-1 text-xs text-amber-300/90">
+                          Saldo insuficiente para iniciar uma nova sessão hoje.
+                        </p>
+                      )}
                     </div>
                   </div>
 
-                  {!unlimitedQuota && (
-                    <div
-                      className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800"
-                      role="progressbar"
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={Math.round(pct)}
-                      aria-label="Uso da cota diária"
-                    >
-                      <div
-                        className={cn(
-                          'h-full rounded-full transition-all',
-                          remainingMs !== null && remainingMs < MIN_DAILY_BALANCE_MS
-                            ? 'bg-rose-500'
-                            : pct > 75
-                              ? 'bg-amber-400'
-                              : 'bg-violet-500'
-                        )}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  )}
-
-                  {item.isEnabledNow && (
-                    <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-emerald-300/90">
-                      <Monitor size={12} className="shrink-0" />
-                      Em uso: <strong>{item.activeStationName ?? 'Estação desconhecida'}</strong>
-                      <span className="text-slate-500">· desde {formatTime(item.today.enabledAt ?? now)}</span>
-                    </p>
-                  )}
-                  {!item.isEnabledNow && !canEnable && status === 'active' && (
-                    <p className="mt-2 text-[11px] text-amber-300/90">
-                      Saldo insuficiente para iniciar uma nova sessão hoje.
-                    </p>
-                  )}
-                </div>
-
-                {sub.notes && (
-                  <p className="line-clamp-2 flex items-start gap-1.5 text-[11px] italic text-slate-500">
-                    <StickyNote size={12} className="mt-0.5 shrink-0" /> “{sub.notes}”
-                  </p>
-                )}
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {canEnable && !pickerOpen && (
-                    <button
-                      type="button"
-                      disabled={actionBusy !== null}
-                      onClick={() => {
-                        setEnableForId(sub.id)
-                        setEnableStationId('')
-                        setConfirmEndId(null)
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-violet-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <Play size={13} /> Habilitar
-                    </button>
-                  )}
-
-                  {item.isEnabledNow &&
-                    (confirmEndId !== sub.id ? (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-ink-800/70 pt-2.5">
+                    {canEnable && !pickerOpen && (
                       <button
                         type="button"
                         disabled={actionBusy !== null}
                         onClick={() => {
-                          setConfirmEndId(sub.id)
-                          setEnableForId(null)
+                          setEnableForId(sub.id)
+                          setEnableStationId('')
+                          setConfirmEndId(null)
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-50"
+                        className="gx-btn gx-btn-primary px-3 text-xs"
                       >
-                        <Square size={12} /> Encerrar dia
+                        <Play size={13} /> Habilitar
                       </button>
-                    ) : (
-                      <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-rose-500/35 bg-rose-500/10 px-2 py-1">
-                        <span className="text-[11px] text-rose-200">Encerrar e salvar uso?</span>
+                    )}
+
+                    {item.isEnabledNow &&
+                      (confirmEndId !== sub.id ? (
                         <button
                           type="button"
                           disabled={actionBusy !== null}
-                          onClick={() => void handleEndDay(item)}
-                          className="rounded bg-rose-500 px-2 py-1 text-[11px] font-semibold text-slate-950 hover:bg-rose-400 disabled:opacity-50"
+                          onClick={() => {
+                            setConfirmEndId(sub.id)
+                            setEnableForId(null)
+                          }}
+                          className="gx-btn gx-btn-danger px-3 text-xs"
                         >
-                          {actionBusy === `end:${sub.id}` ? '...' : 'Confirmar'}
+                          <Square size={12} /> Encerrar dia
                         </button>
-                        <button
-                          type="button"
-                          disabled={actionBusy !== null}
-                          onClick={() => setConfirmEndId(null)}
-                          className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] text-slate-300"
-                        >
-                          Cancelar
-                        </button>
-                      </div>
-                    ))}
-
-                  <div className="ml-auto flex flex-wrap items-center gap-1.5">
-                    {status !== 'active' && (
-                      <button
-                        type="button"
-                        disabled={actionBusy !== null}
-                        onClick={() => void handleStatus(sub.id, 'active')}
-                        className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-1.5 text-[11px] font-medium text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
-                      >
-                        <Check size={12} /> Ativar
-                      </button>
-                    )}
-                    {status === 'active' && (
-                      <button
-                        type="button"
-                        disabled={actionBusy !== null}
-                        onClick={() => void handleStatus(sub.id, 'paused')}
-                        className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-1.5 text-[11px] font-medium text-amber-300 transition hover:bg-amber-500/20 disabled:opacity-50"
-                      >
-                        <Pause size={12} /> Pausar
-                      </button>
-                    )}
-                    {status !== 'expired' && (
-                      <button
-                        type="button"
-                        disabled={actionBusy !== null}
-                        onClick={() => void handleStatus(sub.id, 'expired')}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800/60 px-2 py-1.5 text-[11px] font-medium text-slate-400 transition hover:border-rose-500/30 hover:text-rose-300 disabled:opacity-50"
-                      >
-                        <UserX size={12} /> Marcar vencido
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {pickerOpen && canEnable && (
-                  <div className="rounded-lg border border-violet-500/30 bg-violet-500/5 p-3">
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-violet-200">
-                      <Clock size={13} /> Selecionar estação livre para habilitar
-                    </p>
-                    {eligibleStations.length === 0 ? (
-                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-[11px] text-amber-300/90">
-                          Nenhuma estação livre compatível com as categorias deste plano.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => setEnableForId(null)}
-                          className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] text-slate-300"
-                        >
-                          Cancelar
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <select
-                          value={effectiveStationId}
-                          onChange={(event) => setEnableStationId(event.target.value)}
-                          aria-label="Estação livre"
-                          className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-violet-500/60"
-                        >
-                          <option value="">Selecione uma estação...</option>
-                          {CATEGORY_LIST.map((group) => {
-                            const groupStations = eligibleStations.filter(
-                              (station) => station.category === group.key
-                            )
-                            if (groupStations.length === 0) return null
-                            return (
-                              <optgroup key={group.key} label={group.label}>
-                                {groupStations.map((station) => (
-                                  <option key={station.id} value={station.id}>
-                                    {station.name}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            )
-                          })}
-                        </select>
-                        <div className="flex shrink-0 gap-1.5">
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-1.5 rounded-control border border-rose-500/35 bg-rose-500/10 px-2 py-1">
+                          <span className="text-xs text-rose-200">Encerrar e salvar uso?</span>
                           <button
                             type="button"
-                            disabled={!effectiveStationId || actionBusy !== null}
-                            onClick={() => void handleEnable(item, effectiveStationId)}
-                            className="rounded-md bg-violet-500 px-3 py-1.5 text-[11px] font-semibold text-slate-950 transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
+                            disabled={actionBusy !== null}
+                            onClick={() => void handleEndDay(item)}
+                            className="gx-btn border-rose-500 bg-rose-500 px-2.5 text-xs font-semibold text-ink-950 hover:bg-rose-400"
                           >
-                            {actionBusy === busyKey ? '...' : 'Confirmar'}
+                            {actionBusy === `end:${sub.id}` ? '...' : 'Confirmar'}
                           </button>
                           <button
                             type="button"
                             disabled={actionBusy !== null}
-                            onClick={() => {
-                              setEnableForId(null)
-                              setEnableStationId('')
-                            }}
-                            className="rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-medium text-slate-300"
+                            onClick={() => setConfirmEndId(null)}
+                            className="gx-btn border-ink-700 bg-ink-800 px-2.5 text-xs text-ink-300"
                           >
                             Cancelar
                           </button>
                         </div>
-                      </div>
-                    )}
+                      ))}
+
+                    <div className="ml-auto flex flex-wrap items-center gap-1.5">
+                      {status !== 'active' && (
+                        <button
+                          type="button"
+                          disabled={actionBusy !== null}
+                          onClick={() => void handleStatus(sub.id, 'active')}
+                          className="gx-btn border-brand-500/35 bg-brand-500/10 px-2.5 text-xs text-brand-200 hover:border-brand-400/60 hover:bg-brand-500/20"
+                        >
+                          <Check size={12} /> Ativar
+                        </button>
+                      )}
+                      {status === 'active' && (
+                        <button
+                          type="button"
+                          disabled={actionBusy !== null}
+                          onClick={() => void handleStatus(sub.id, 'paused')}
+                          className="gx-btn border-amber-500/35 bg-amber-500/10 px-2.5 text-xs text-amber-200 hover:border-amber-400/60 hover:bg-amber-500/20"
+                        >
+                          <Pause size={12} /> Pausar
+                        </button>
+                      )}
+                      {status !== 'expired' && (
+                        <button
+                          type="button"
+                          disabled={actionBusy !== null}
+                          onClick={() => void handleStatus(sub.id, 'expired')}
+                          className="gx-btn gx-btn-ghost px-2.5 text-xs text-ink-400 hover:bg-rose-500/10 hover:text-rose-300"
+                        >
+                          <UserX size={12} /> Marcar vencido
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={actionBusy !== null}
+                        onClick={() => openEdit(item)}
+                        title="Editar assinante"
+                        aria-label={`Editar ${sub.name}`}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-ink-700 bg-ink-800/50 text-ink-400 transition hover:border-brand-500/40 hover:text-brand-200 disabled:opacity-50"
+                      >
+                        <Edit3 size={15} />
+                      </button>
+                    </div>
                   </div>
-                )}
-              </article>
-            )
-          })}
+
+                  {pickerOpen && canEnable && (
+                    <div className="mt-2 rounded-control bg-royal-500/[0.06] px-3 py-2.5">
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-royal-200">
+                        <Clock size={13} /> Selecionar estação livre para habilitar
+                      </p>
+                      {eligibleStations.length === 0 ? (
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs text-amber-300/90">
+                            Nenhuma estação livre compatível com as categorias deste plano.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setEnableForId(null)}
+                            className="gx-btn px-2.5 text-xs"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+                          <select
+                            value={effectiveStationId}
+                            onChange={(event) => setEnableStationId(event.target.value)}
+                            aria-label="Estação livre"
+                            className="gx-field min-w-0 flex-1 text-xs"
+                          >
+                            <option value="">Selecione uma estação...</option>
+                            {CATEGORY_LIST.map((group) => {
+                              const groupStations = eligibleStations.filter(
+                                (station) => station.category === group.key
+                              )
+                              if (groupStations.length === 0) return null
+                              return (
+                                <optgroup key={group.key} label={group.label}>
+                                  {groupStations.map((station) => (
+                                    <option key={station.id} value={station.id}>
+                                      {station.name}
+                                    </option>
+                                  ))}
+                                </optgroup>
+                              )
+                            })}
+                          </select>
+                          <div className="flex shrink-0 gap-1.5">
+                            <button
+                              type="button"
+                              disabled={!effectiveStationId || actionBusy !== null}
+                              onClick={() => void handleEnable(item, effectiveStationId)}
+                              className="gx-btn gx-btn-primary px-3 text-xs"
+                            >
+                              {actionBusy === busyKey ? '...' : 'Confirmar'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={actionBusy !== null}
+                              onClick={() => {
+                                setEnableForId(null)
+                                setEnableStationId('')
+                              }}
+                              className="gx-btn px-3 text-xs"
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
         </div>
       )}
 

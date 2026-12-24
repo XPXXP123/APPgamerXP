@@ -16,7 +16,6 @@ import {
   RefreshCw,
   Save,
   Trash2,
-  Type,
   Undo2,
   Upload,
   X
@@ -227,7 +226,7 @@ function NumericField({
         }
       }}
       className={cn(
-        'w-14 rounded-md border border-slate-700 bg-slate-950/80 px-1.5 py-1 text-center text-sm font-bold tabular-nums text-slate-100 outline-none transition focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30 disabled:opacity-50',
+        'w-14 min-h-10 rounded-control border border-ink-700 bg-ink-950/80 px-1.5 py-1 text-center font-display text-sm font-bold tabular-nums text-ink-100 outline-none transition focus:border-brand-400 focus:ring-1 focus:ring-brand-500/30 disabled:opacity-50 @md:min-h-8',
         className
       )}
     />
@@ -237,12 +236,9 @@ function NumericField({
 const SERIES_FORMATS: ReadonlyArray<SeriesFormat> = ['BO1', 'BO3', 'BO5', 'FT2', 'FT3']
 const COLOR_SWATCHES = ['#10b981', '#38bdf8', '#a855f7', '#f59e0b', '#ef4444', '#f8fafc']
 
-const BTN =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-40'
-const BTN_SOFT =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-[11px] font-medium text-slate-400 transition hover:border-slate-600 hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-40'
-const INPUT =
-  'w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30 disabled:opacity-50'
+const BTN = 'gx-btn'
+const BTN_SOFT = 'gx-btn gx-btn-ghost min-h-10 px-2.5 text-xs @md:min-h-8'
+const INPUT = 'gx-field'
 const SECTION_TITLE = 'gx-section-title mb-3'
 
 // ---------------------------------------------------------------------------
@@ -272,14 +268,14 @@ function Section({
 }) {
   return (
     <section className="gx-panel">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-4">
-        <div>
-          <h2 className="text-sm font-semibold">{title}</h2>
-          <p className="text-xs text-slate-500">{caption}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-800 px-4 py-3">
+        <div className="min-w-0">
+          <h2 className="gx-title text-base">{title}</h2>
+          <p className="text-xs text-ink-400">{caption}</p>
         </div>
         {badge}
       </div>
-      <div className="p-5">{children}</div>
+      <div className="p-4">{children}</div>
     </section>
   )
 }
@@ -738,7 +734,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           <span className="gx-badge">{team === 'A' ? 'ESQUERDA' : 'DIREITA'}</span>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 @md:grid-cols-2">
           <label className="space-y-1">
             <span className="gx-section-title">Nome</span>
             <input
@@ -761,7 +757,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </label>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 @md:grid-cols-2">
           <label className="space-y-1">
             <span className="gx-section-title">Cor</span>
             <div className="flex items-center gap-2">
@@ -770,7 +766,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                 value={t?.color ?? '#ffffff'}
                 disabled={disabled}
                 onChange={(event) => updateTeam(team, { color: event.target.value })}
-                className="h-9 w-12 shrink-0 cursor-pointer rounded border border-slate-700 bg-slate-950 p-0.5 disabled:opacity-50"
+                className="h-9 w-12 shrink-0 cursor-pointer rounded border border-ink-700 bg-ink-950 p-0.5 disabled:opacity-50"
               />
               <div className="flex flex-wrap gap-1.5">
                 {COLOR_SWATCHES.map((color) => (
@@ -782,7 +778,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                     onClick={() => updateTeam(team, { color })}
                     className={cn(
                       'h-5 w-5 rounded-full border-2 transition disabled:opacity-40',
-                      t?.color?.toLowerCase() === color ? 'border-white' : 'border-slate-700 hover:border-slate-400'
+                      t?.color?.toLowerCase() === color ? 'border-white' : 'border-ink-700 hover:border-ink-400'
                     )}
                     style={{ backgroundColor: color }}
                   />
@@ -803,10 +799,10 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </label>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2">
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2 @md:grid-cols-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-3 py-2">
             <span className="gx-section-title !mb-0">Placar</span>
-            <div className="flex items-center gap-1.5">
+            <div className="ml-auto flex items-center gap-1.5">
               <button
                 type="button"
                 className={BTN_SOFT}
@@ -835,9 +831,9 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-800 bg-ink-950/50 px-3 py-2">
             <span className="gx-section-title !mb-0">Placar da série</span>
-            <div className="flex items-center gap-1.5">
+            <div className="ml-auto flex items-center gap-1.5">
               <button
                 type="button"
                 className={BTN_SOFT}
@@ -867,7 +863,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </div>
         </div>
 
-        <div className="space-y-2 border-t border-slate-800 pt-3">
+        <div className="space-y-2 border-t border-ink-800 pt-3">
           <p className={SECTION_TITLE}>Logo local</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={BTN_SOFT} disabled={disabled} onClick={() => pickLogo(team)}>
@@ -888,7 +884,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
               {logos.map((logo) => (
                 <div
                   key={logo.id}
-                  className="group relative flex h-10 w-10 items-center justify-center rounded-md border border-slate-700 bg-slate-950/60 p-1"
+                  className="group relative flex h-10 w-10 items-center justify-center rounded-md border border-ink-700 bg-ink-950/60 p-1"
                   title={logo.name}
                 >
                   <button
@@ -923,9 +919,9 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
   }
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-5 @container">
       {error && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-4 py-2 text-xs text-amber-200/80">
+        <div className="flex flex-wrap items-center gap-2 rounded-control border border-amber-500/20 bg-amber-500/5 px-4 py-2 text-xs text-amber-200/80">
           <span className="flex-1">{error}</span>
           <button
             type="button"
@@ -938,259 +934,156 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
         </div>
       )}
 
-      {/* A.2 — Barra de controle multi-monitor */}
-      <Section
-        title="Controle multi-monitor"
-        caption="Escolha a saída auxiliar e abuse do HUD ao vivo"
-        badge={
-          <span
-            className={cn(
-              'gx-badge',
-              isOpen
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-slate-700 bg-slate-800/70 text-slate-400'
-            )}
-          >
+      {/* Prévia ao vivo em destaque, templates e placar de transmissão */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @5xl:grid-cols-[minmax(0,1fr)_320px] @5xl:items-start">
+        <Section
+          title="Prévia ao vivo"
+          caption="Exatamente o que vai para o monitor auxiliar"
+          badge={
             <span
               className={cn(
-                'h-2 w-2 rounded-full',
-                isOpen ? 'animate-pulse bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]' : 'bg-slate-500'
+                'gx-badge',
+                isOpen
+                  ? 'border-brand-400/40 bg-brand-500/10 text-brand-300'
+                  : 'border-ink-700 bg-ink-800/70 text-ink-400'
               )}
-            />
-            {isOpen ? 'NO AR' : 'OFFLINE'}
-          </span>
-        }
-      >
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-          <label className="space-y-1">
-            <span className="gx-section-title">Monitor de saída</span>
-            <select
-              className={INPUT}
-              value={selectedDisplayId ?? ''}
-              onChange={(event) => setSelectedDisplayId(Number(event.target.value))}
             >
-              {displays.length === 0 && <option value="">Nenhum monitor detectado</option>}
-              {displays.map((display) => (
-                <option key={display.id} value={display.id}>
-                  {display.label} · {display.bounds.width}×{display.bounds.height}
-                  {display.isPrimary ? ' (principal)' : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={BTN}
-              onClick={() => {
-                if (!window.gamerxp) return
-                window.gamerxp.identifyDisplays().catch((err) => fail(err, 'Falha ao identificar monitores.'))
-              }}
-            >
-              <Radio size={13} /> Identificar Monitores
-            </button>
-            <button type="button" className={BTN} onClick={openHud} disabled={isOpen}>
-              <Eye size={13} /> Abrir HUD
-            </button>
-            <button type="button" className={BTN} onClick={closeHud} disabled={!isOpen}>
-              <EyeOff size={13} /> Fechar HUD
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" className={BTN_SOFT} onClick={onRefreshDisplays}>
-            <RefreshCw size={12} /> Atualizar monitores
-          </button>
-          <button type="button" className={BTN_SOFT} onClick={undo}>
-            <Undo2 size={12} /> Desfazer
-          </button>
-          <button type="button" className={BTN_SOFT} onClick={redo}>
-            <Redo2 size={12} /> Refazer
-          </button>
-
-          {resetArmed ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/5 px-2 py-1">
-              <label className="flex items-center gap-1.5 text-[11px] text-rose-200">
-                <input
-                  type="checkbox"
-                  checked={resetSeries}
-                  onChange={(event) => setResetSeries(event.target.checked)}
-                  className="accent-rose-500"
-                />
-                Zerar série também
-              </label>
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-rose-500"
-                onClick={() => {
-                  dispatch({ type: 'RESET_MATCH', resetSeries })
-                  setResetArmed(false)
-                }}
-              >
-                <Check size={12} /> Confirmar reset
-              </button>
-              <button type="button" className={BTN_SOFT} onClick={() => setResetArmed(false)}>
-                <X size={12} /> Cancelar
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className={BTN_SOFT}
-              onClick={() => {
-                setEndCorujaoArmed(false)
-                setResetSeries(false)
-                setResetArmed(true)
-              }}
-            >
-              Resetar Partida
-            </button>
-          )}
-
-          {endCorujaoArmed ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-rose-500/50 bg-rose-500/10 px-2.5 py-1.5">
-              <span className="text-[11px] font-medium text-rose-100">
-                Fechar HUD, pausar relógio e zerar partida e série?
-              </span>
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-rose-500"
-                onClick={confirmEndCorujao}
-              >
-                <Check size={12} /> Confirmar
-              </button>
-              <button type="button" className={BTN_SOFT} onClick={() => setEndCorujaoArmed(false)}>
-                <X size={12} /> Cancelar
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/50 bg-rose-600/20 px-3 py-1.5 text-xs font-semibold text-rose-200 transition hover:border-rose-400 hover:bg-rose-600/35 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-              onClick={() => {
-                setResetArmed(false)
-                setEndCorujaoArmed(true)
-              }}
-            >
-              <Power size={13} /> Encerrar Corujão
-            </button>
-          )}
-        </div>
-
-        {testMode && (
-          <p className="mt-3 text-[11px] text-slate-500">
-            Modo teste 1280×720 — o preview usa um monitor único/principal; conecte uma segunda tela para o HUD cheio.
-          </p>
-        )}
-
-        <div className="mt-4 rounded-lg border border-slate-800 bg-slate-950/50 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Globe size={14} className="shrink-0 text-slate-400" />
-              <span className="text-xs font-semibold text-slate-200">
-                OBS Studio — Browser Source (loopback 127.0.0.1:4545)
-              </span>
               <span
                 className={cn(
-                  'gx-badge',
-                  obsStatus?.running
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                    : 'border-slate-700 bg-slate-800/70 text-slate-400'
+                  'h-2 w-2 rounded-full',
+                  isOpen ? 'animate-pulse bg-brand-400' : 'bg-ink-500'
                 )}
-              >
-                <span
-                  className={cn(
-                    'h-1.5 w-1.5 rounded-full',
-                    obsStatus?.running ? 'animate-pulse bg-emerald-400' : 'bg-slate-500'
-                  )}
-                />
-                {obsStatus?.running
-                  ? `ATIVO · ${obsStatus.clientsCount} conectado(s)`
-                  : 'PARADO'}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              className={BTN}
-              disabled={obsBusy}
-              onClick={toggleObsServer}
-            >
-              {obsStatus?.running
-                ? 'Parar OBS'
-                : `Ativar OBS (127.0.0.1:${obsStatus?.port ?? 4545})`}
-            </button>
-          </div>
-
-          {obsStatus?.running && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-800 bg-slate-900/60 px-3 py-2">
-              <code className="truncate font-mono text-xs text-emerald-300">{obsStatus.url}</code>
-              <button type="button" className={BTN_SOFT} onClick={() => void copyObsUrl()}>
-                {copiedObsUrl ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
-                {copiedObsUrl ? 'Copiado!' : 'Copiar URL'}
-              </button>
-            </div>
-          )}
-
-          {obsStatus?.error && (
-            <p className="mt-2 rounded-md border border-amber-500/20 bg-amber-500/5 px-2.5 py-1.5 text-[11px] text-amber-200/80">
-              {obsStatus.error}
-            </p>
-          )}
-        </div>
-      </Section>
-
-      {/* A.3 + A.4 — Preview ao vivo e templates */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <Section title="Prévia ao vivo" caption="Exatamente o que vai para o monitor auxiliar">
-          <div className="mx-auto max-w-3xl">
-            {hud ? (
-              <HudStage
-                state={hud}
-                compact
-                onRoundClick={(rn) =>
-                  setSelectedRoundNumber((prev) => (prev === rn ? null : rn))
-                }
-                selectedRoundNumber={selectedRoundNumber}
               />
+              {isOpen ? 'NO AR' : 'OFFLINE'}
+            </span>
+          }
+        >
+          <div className="mx-auto max-w-[min(64rem,calc((100dvh-18rem)*16/9))]">
+            {hud ? (
+              <div className="gx-hud-isolate">
+                <HudStage
+                  state={hud}
+                  compact
+                  onRoundClick={(rn) =>
+                    setSelectedRoundNumber((prev) => (prev === rn ? null : rn))
+                  }
+                  selectedRoundNumber={selectedRoundNumber}
+                />
+              </div>
             ) : (
-              <div className="flex aspect-video w-full items-center justify-center rounded bg-slate-950 text-xs uppercase tracking-widest text-slate-600">
+              <div className="flex aspect-video w-full items-center justify-center rounded-control bg-ink-950 text-xs text-ink-500">
                 Carregando prévia do HUD…
               </div>
             )}
           </div>
-        </Section>
 
-        <Section title="Templates" caption="12 jogos prontos para transmissão">
-          <div className="grid grid-cols-2 gap-2">
-            {TEMPLATES.map((template) => {
-              const active = activeTemplate === template.id
-              return (
-                <button
-                  key={template.id}
-                  type="button"
-                  onClick={() => dispatch({ type: 'SET_TEMPLATE', templateId: template.id })}
-                  title={template.name}
-                  className={cn(
-                    'flex flex-col items-center gap-2 rounded-lg border p-3 text-center transition',
-                    active
-                      ? 'border-emerald-500/50 bg-emerald-500/10'
-                      : 'border-slate-800 bg-slate-950/50 hover:border-emerald-500/30'
-                  )}
-                >
-                  <div className="flex h-10 w-full items-center justify-center">
-                    <img src={template.icon} alt="" className="h-8 w-16 object-contain" />
-                  </div>
-                  <span className={cn('truncate text-[11px]', active ? 'text-emerald-300' : 'text-slate-300')}>
-                    {template.name}
-                  </span>
-                </button>
-              )
-            })}
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-ink-800 pt-3">
+            <button type="button" className="gx-btn" disabled={!hud} onClick={toggleClock}>
+              {hud?.clockRunning ? <Pause size={14} /> : <Play size={14} />}
+              {hud?.clockRunning ? 'Pausar' : 'Iniciar'}
+            </button>
+            <div className="inline-flex items-center gap-1">
+              <NumericField
+                value={clockMinutes}
+                min={0}
+                max={999}
+                padTwo
+                disabled={!hud}
+                ariaLabel="Minutos do cronômetro"
+                className="w-14"
+                onChange={(mm) => updateMatch({ clockSeconds: mm * 60 + clockSecs })}
+              />
+              <span className="font-display text-lg font-bold text-ink-400">:</span>
+              <NumericField
+                value={clockSecs}
+                min={0}
+                max={59}
+                padTwo
+                disabled={!hud}
+                ariaLabel="Segundos do cronômetro"
+                className="w-14"
+                onChange={(ss) => updateMatch({ clockSeconds: clockMinutes * 60 + ss })}
+              />
+            </div>
+            <button
+              type="button"
+              className={BTN_SOFT}
+              disabled={!hud}
+              onClick={() => updateMatch({ clockSeconds: Math.max(0, (hud?.clockSeconds ?? 0) - 60) })}
+            >
+              −1m
+            </button>
+            <button
+              type="button"
+              className={BTN_SOFT}
+              disabled={!hud}
+              onClick={() => updateMatch({ clockSeconds: (hud?.clockSeconds ?? 0) + 60 })}
+            >
+              +1m
+            </button>
+            <button
+              type="button"
+              className={BTN_SOFT}
+              disabled={!hud}
+              onClick={() => updateMatch({ clockSeconds: 0, clockRunning: false })}
+            >
+              Zerar
+            </button>
+            <button
+              type="button"
+              className={cn(BTN_SOFT, hud?.isOvertime && 'border-rose-500/40 bg-rose-500/10 text-rose-300')}
+              disabled={!hud}
+              onClick={() => updateMatch({ isOvertime: !hud?.isOvertime })}
+            >
+              Overtime {hud?.isOvertime ? 'ON' : 'OFF'}
+            </button>
+            <div className="ml-auto flex flex-wrap gap-2">
+              <button type="button" className="gx-btn" onClick={openHud} disabled={isOpen}>
+                <Eye size={13} /> Abrir HUD
+              </button>
+              <button type="button" className="gx-btn" onClick={closeHud} disabled={!isOpen}>
+                <EyeOff size={13} /> Fechar HUD
+              </button>
+            </div>
           </div>
         </Section>
+
+        <div className="space-y-4">
+          <Section title="Templates" caption="12 jogos prontos para transmissão">
+            <div className="grid grid-cols-2 gap-1.5">
+              {TEMPLATES.map((template) => {
+                const active = activeTemplate === template.id
+                return (
+                  <button
+                    key={template.id}
+                    type="button"
+                    onClick={() => dispatch({ type: 'SET_TEMPLATE', templateId: template.id })}
+                    title={template.name}
+                    aria-pressed={active}
+                    className={cn(
+                      'flex min-w-0 flex-col items-center gap-1.5 rounded-control border px-2 py-2 text-center transition-colors',
+                      active
+                        ? 'border-brand-400/50 bg-brand-500/10'
+                        : 'border-ink-800 bg-ink-950/50 hover:border-ink-600'
+                    )}
+                  >
+                    <span className="flex h-8 w-full items-center justify-center">
+                      <img src={template.icon} alt="" className="h-7 w-14 object-contain" />
+                    </span>
+                    <span
+                      className={cn(
+                        'w-full truncate text-xs',
+                        active ? 'text-brand-200' : 'text-ink-300'
+                      )}
+                    >
+                      {template.name}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </Section>
+        </div>
       </div>
 
       {/* Tipografia & Escala do HUD */}
@@ -1198,17 +1091,16 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
         title="Tipografia & Escala do HUD"
         caption="Fonte do campeonato, fonte local opcional e escala de texto ao vivo"
         badge={
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-[11px] text-slate-300">
-            <Type size={12} className="shrink-0 text-emerald-400" />
-            <span className="font-semibold text-slate-100">{resolvedTypography.championship}</span>
-            <span className="text-slate-500">·</span>
-            <span className="max-w-[280px] truncate text-slate-400" title={resolvedTypography.officialReference}>
+          <p className="min-w-0 text-xs text-ink-400">
+            <span className="font-semibold text-ink-200">{resolvedTypography.championship}</span>
+            <span className="text-ink-500"> · </span>
+            <span className="max-w-[280px] truncate align-bottom" title={resolvedTypography.officialReference}>
               {resolvedTypography.officialReference}
             </span>
-          </span>
+          </p>
         }
       >
-        <div className="grid gap-3 md:grid-cols-3 md:items-end">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 @lg:grid-cols-3 @lg:items-end">
           <label className="space-y-1">
             <span className="gx-section-title">Preset de fonte</span>
             <select
@@ -1297,7 +1189,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                   className="w-16 py-1.5"
                   onChange={(next) => updateExtra({ hudTextScale: clampHudTextScale(next) })}
                 />
-                <span className="text-xs font-semibold text-slate-400">%</span>
+                <span className="text-xs font-semibold text-ink-400">%</span>
               </div>
               <div className="flex items-center gap-1">
                 {HUD_TEXT_SCALE_QUICK_PRESETS.map((pct) => (
@@ -1309,7 +1201,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                     className={cn(
                       BTN_SOFT,
                       typographyExtra.textScale === pct &&
-                        'border-emerald-500/60 bg-emerald-500/15 text-emerald-200 hover:text-emerald-100'
+                        'border-brand-500/60 bg-brand-500/15 text-brand-200 hover:text-brand-100'
                     )}
                   >
                     {pct}%
@@ -1323,7 +1215,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
 
       {/* A.5 — Partida e cronômetro */}
       <Section title="Partida & Cronômetro" caption="Dados do confronto e relógio da transmissão">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 @md:grid-cols-2">
           <label className="space-y-1">
             <span className="gx-section-title">Nome do torneio</span>
             <input
@@ -1369,10 +1261,10 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                   disabled={!hud}
                   onClick={() => updateMatch({ currentMap: chip.name })}
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition disabled:opacity-40',
+                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition disabled:opacity-40',
                     hud?.currentMap === chip.name
-                      ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300'
-                      : 'border-slate-700 bg-slate-800/50 text-slate-400 hover:border-slate-500 hover:text-slate-200'
+                      ? 'border-brand-500/50 bg-brand-500/10 text-brand-300'
+                      : 'border-ink-700 bg-ink-800/50 text-ink-400 hover:border-ink-500 hover:text-ink-200'
                   )}
                 >
                   {chip.image && (
@@ -1390,83 +1282,6 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           )}
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/50 p-3">
-          <button type="button" className={BTN} disabled={!hud} onClick={toggleClock}>
-            {hud?.clockRunning ? <Pause size={13} /> : <Play size={13} />}
-            {hud?.clockRunning ? 'Pausar' : 'Iniciar'}
-          </button>
-          <button
-            type="button"
-            className={BTN_SOFT}
-            disabled={!hud}
-            onClick={() => updateMatch({ clockSeconds: 0, clockRunning: false })}
-          >
-            Zerar
-          </button>
-          <button
-            type="button"
-            className={BTN_SOFT}
-            disabled={!hud}
-            onClick={() => updateMatch({ clockSeconds: Math.max(0, (hud?.clockSeconds ?? 0) - 60) })}
-          >
-            −1m
-          </button>
-          <button
-            type="button"
-            className={BTN_SOFT}
-            disabled={!hud}
-            onClick={() => updateMatch({ clockSeconds: (hud?.clockSeconds ?? 0) + 60 })}
-          >
-            +1m
-          </button>
-          <button
-            type="button"
-            className={cn(BTN_SOFT, hud?.isOvertime && 'border-rose-500/40 bg-rose-500/10 text-rose-300')}
-            disabled={!hud}
-            onClick={() => updateMatch({ isOvertime: !hud?.isOvertime })}
-          >
-            Overtime {hud?.isOvertime ? 'ON' : 'OFF'}
-          </button>
-          <div className="ml-auto inline-flex items-center gap-1 font-mono text-lg font-bold tabular-nums text-slate-100">
-            <NumericField
-              value={clockMinutes}
-              min={0}
-              max={999}
-              padTwo
-              disabled={!hud}
-              ariaLabel="Minutos do cronômetro"
-              className="w-16 font-mono text-lg"
-              onChange={(mm) => updateMatch({ clockSeconds: mm * 60 + clockSecs })}
-            />
-            <span className="text-slate-400">:</span>
-            <NumericField
-              value={clockSecs}
-              min={0}
-              max={59}
-              padTwo
-              disabled={!hud}
-              ariaLabel="Segundos do cronômetro"
-              className="w-14 font-mono text-lg"
-              onChange={(ss) => updateMatch({ clockSeconds: clockMinutes * 60 + ss })}
-            />
-          </div>
-        </div>
-      </Section>
-
-      {/* A.6 — Equipes A e B */}
-      <Section
-        title="Equipes"
-        caption="Identidade, lados, placar e logos locais"
-        badge={
-          <button type="button" className={BTN_SOFT} disabled={!hud} onClick={swapSides}>
-            <ArrowLeftRight size={12} /> Inverter Lados
-          </button>
-        }
-      >
-        <div className="grid gap-4 lg:grid-cols-2">
-          {renderTeamCard('A')}
-          {renderTeamCard('B')}
-        </div>
       </Section>
 
       {/* A.7 — Controle rápido ao vivo */}
@@ -1482,13 +1297,13 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
         }
       >
         {activeRoundActions ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @3xl:grid-cols-2">
             {(['A', 'B'] as const).map((team) => (
               <div key={team} className="gx-card">
-                <p className={cn(SECTION_TITLE, team === 'A' ? 'text-sky-300' : 'text-rose-300')}>
+                <p className={cn(SECTION_TITLE, team === 'A' ? 'text-tide-300' : 'text-rose-300')}>
                   {team === 'A' ? 'Equipe A' : 'Equipe B'}
                 </p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 @md:grid-cols-4">
                   {activeRoundActions.map((action) => (
                     <button
                       key={action.winType}
@@ -1496,7 +1311,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                       disabled={!hud}
                       title={`${action.label} — ${action.winType}`}
                       onClick={() => addRound(team, action.winType)}
-                      className="flex flex-col items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950/50 px-2 py-3 text-[11px] text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300 disabled:opacity-40"
+                      className="flex flex-col items-center gap-1.5 rounded-control border border-ink-700 bg-ink-950/50 px-2 py-3 text-xs text-ink-300 transition hover:border-brand-500/40 hover:text-brand-300 disabled:opacity-40"
                     >
                       <img src={action.icon} alt="" className="h-6 w-6 object-contain" />
                       <span className="text-center leading-tight">{action.label}</span>
@@ -1511,7 +1326,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
             const fn = readFortniteExtra(hud.extra)
             const squads: ReadonlyArray<'A' | 'B'> = fn.squadMode === 'versus' ? ['A', 'B'] : ['A']
             return (
-              <div className={cn('grid gap-4', squads.length === 2 && 'lg:grid-cols-2')}>
+              <div className={cn('grid gap-4', squads.length === 2 && '@3xl:grid-cols-2')}>
                 {squads.map((team) => {
                   const key = team === 'A' ? 'fnPointsA' : 'fnPointsB'
                   const pts = team === 'A' ? fn.pointsA : fn.pointsB
@@ -1551,7 +1366,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
             )
           })()
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @3xl:grid-cols-2">
             {(['A', 'B'] as const).map((team) => (
               <div key={team} className="gx-card flex items-center justify-between gap-3">
                 <p className="text-sm font-semibold">{team === 'A' ? 'Equipe A' : 'Equipe B'}</p>
@@ -1578,7 +1393,7 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
         )}
 
         {hud && (
-          <div className="mt-4 border-t border-slate-800 pt-4">
+          <div className="mt-4 border-t border-ink-800 pt-4">
             <GameExtraControls
               hud={hud}
               selectedRoundNumber={selectedRoundNumber}
@@ -1590,11 +1405,27 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
         )}
       </Section>
 
+      {/* A.6 — Equipes A e B */}
+      <Section
+        title="Equipes"
+        caption="Identidade, lados, placar e logos locais"
+        badge={
+          <button type="button" className={BTN_SOFT} disabled={!hud} onClick={swapSides}>
+            <ArrowLeftRight size={12} /> Inverter Lados
+          </button>
+        }
+      >
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @3xl:grid-cols-2">
+          {renderTeamCard('A')}
+          {renderTeamCard('B')}
+        </div>
+      </Section>
+
       {/* A.8 — Presets salvos */}
       <Section title="Presets salvos" caption="Guarde e restaure configurações de partida">
         <div className="flex flex-wrap gap-2">
           <input
-            className={cn(INPUT, 'sm:max-w-xs')}
+            className={cn(INPUT, '@md:max-w-xs')}
             placeholder="Nome do preset"
             value={presetName}
             onChange={(event) => setPresetName(event.target.value)}
@@ -1606,13 +1437,13 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
 
         <div className="mt-5 space-y-2">
           <p className={SECTION_TITLE}>Presets prontos (offline)</p>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-2 @md:grid-cols-2">
             {BUILT_IN_PRESETS.map((preset) => {
               const templateMeta = TEMPLATES.find((item) => item.id === preset.templateId)
               return (
                 <div
                   key={preset.id}
-                  className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2"
+                  className="flex items-center gap-3 rounded-control border border-ink-800 bg-ink-950/50 px-3 py-2"
                 >
                   {templateMeta && (
                     <img
@@ -1623,8 +1454,8 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
                     />
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-slate-100">{preset.name}</p>
-                    <p className="truncate text-[11px] text-slate-500" title={preset.description}>
+                    <p className="truncate text-xs font-semibold text-ink-100">{preset.name}</p>
+                    <p className="truncate text-xs text-ink-500" title={preset.description}>
                       {preset.description}
                     </p>
                   </div>
@@ -1648,20 +1479,20 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
           </div>
         </div>
 
-        <div className="mt-5 border-t border-slate-800 pt-4">
+        <div className="mt-5 border-t border-ink-800 pt-4">
           <p className={SECTION_TITLE}>Presets customizados</p>
           {presets.length === 0 ? (
-            <p className="text-xs text-slate-500">Nenhum preset salvo ainda.</p>
+            <p className="text-xs text-ink-500">Nenhum preset salvo ainda.</p>
           ) : (
             <div className="space-y-2">
               {presets.map((preset) => (
                 <div
                   key={preset.id}
-                  className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2"
+                  className="flex flex-wrap items-center gap-3 rounded-control border border-ink-800 bg-ink-950/50 px-3 py-2"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{preset.name}</p>
-                    <p className="text-[11px] text-slate-500">{preset.templateId}</p>
+                    <p className="text-xs text-ink-500">{preset.templateId}</p>
                   </div>
                   <button
                     type="button"
@@ -1690,25 +1521,211 @@ export default function CorujaoTab({ displays, onRefreshDisplays }: CorujaoTabPr
         </div>
       </Section>
 
+      {/* A.2 — Barra de controle multi-monitor */}
+      <Section
+        title="Controle multi-monitor"
+        caption="Escolha a saída auxiliar e abuse do HUD ao vivo"
+      >
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @4xl:grid-cols-[minmax(0,1fr)_auto] @4xl:items-end">
+          <label className="space-y-1">
+            <span className="gx-section-title">Monitor de saída</span>
+            <select
+              className={INPUT}
+              value={selectedDisplayId ?? ''}
+              onChange={(event) => setSelectedDisplayId(Number(event.target.value))}
+            >
+              {displays.length === 0 && <option value="">Nenhum monitor detectado</option>}
+              {displays.map((display) => (
+                <option key={display.id} value={display.id}>
+                  {display.label} · {display.bounds.width}×{display.bounds.height}
+                  {display.isPrimary ? ' (principal)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={BTN}
+              onClick={() => {
+                if (!window.gamerxp) return
+                window.gamerxp.identifyDisplays().catch((err) => fail(err, 'Falha ao identificar monitores.'))
+              }}
+            >
+              <Radio size={13} /> Identificar Monitores
+            </button>
+            <button type="button" className={BTN} onClick={openHud} disabled={isOpen}>
+              <Eye size={13} /> Abrir HUD
+            </button>
+            <button type="button" className={BTN} onClick={closeHud} disabled={!isOpen}>
+              <EyeOff size={13} /> Fechar HUD
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" className={BTN_SOFT} onClick={onRefreshDisplays}>
+            <RefreshCw size={12} /> Atualizar monitores
+          </button>
+          <button type="button" className={BTN_SOFT} onClick={undo}>
+            <Undo2 size={12} /> Desfazer
+          </button>
+          <button type="button" className={BTN_SOFT} onClick={redo}>
+            <Redo2 size={12} /> Refazer
+          </button>
+
+          {resetArmed ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-control border border-rose-500/30 bg-rose-500/5 px-2 py-1">
+              <label className="flex items-center gap-1.5 text-xs text-rose-200">
+                <input
+                  type="checkbox"
+                  checked={resetSeries}
+                  onChange={(event) => setResetSeries(event.target.checked)}
+                  className="accent-rose-500"
+                />
+                Zerar série também
+              </label>
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-rose-500"
+                onClick={() => {
+                  dispatch({ type: 'RESET_MATCH', resetSeries })
+                  setResetArmed(false)
+                }}
+              >
+                <Check size={12} /> Confirmar reset
+              </button>
+              <button type="button" className={BTN_SOFT} onClick={() => setResetArmed(false)}>
+                <X size={12} /> Cancelar
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className={BTN_SOFT}
+              onClick={() => {
+                setEndCorujaoArmed(false)
+                setResetSeries(false)
+                setResetArmed(true)
+              }}
+            >
+              Resetar Partida
+            </button>
+          )}
+
+          {endCorujaoArmed ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-control border border-rose-500/50 bg-rose-500/10 px-2.5 py-1.5">
+              <span className="text-xs font-medium text-rose-100">
+                Fechar HUD, pausar relógio e zerar partida e série?
+              </span>
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-rose-500"
+                onClick={confirmEndCorujao}
+              >
+                <Check size={12} /> Confirmar
+              </button>
+              <button type="button" className={BTN_SOFT} onClick={() => setEndCorujaoArmed(false)}>
+                <X size={12} /> Cancelar
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="inline-flex items-center justify-center gap-1.5 rounded-control border border-rose-500/50 bg-rose-600/20 px-3 py-1.5 text-xs font-semibold text-rose-200 transition hover:border-rose-400 hover:bg-rose-600/35 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={() => {
+                setResetArmed(false)
+                setEndCorujaoArmed(true)
+              }}
+            >
+              <Power size={13} /> Encerrar Corujão
+            </button>
+          )}
+        </div>
+
+        {testMode && (
+          <p className="mt-3 text-xs text-ink-500">
+            Modo teste 1280×720 — o preview usa um monitor único/principal; conecte uma segunda tela para o HUD cheio.
+          </p>
+        )}
+
+        <div className="mt-4 border-t border-ink-800 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Globe size={14} className="shrink-0 text-ink-400" />
+              <span className="text-xs font-semibold text-ink-200">
+                OBS Studio — Browser Source (loopback 127.0.0.1:4545)
+              </span>
+              <span
+                className={cn(
+                  'gx-badge',
+                  obsStatus?.running
+                    ? 'border-brand-500/40 bg-brand-500/10 text-brand-300'
+                    : 'border-ink-700 bg-ink-800/70 text-ink-400'
+                )}
+              >
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full',
+                    obsStatus?.running ? 'animate-pulse bg-brand-400' : 'bg-ink-500'
+                  )}
+                />
+                {obsStatus?.running
+                  ? `ATIVO · ${obsStatus.clientsCount} conectado(s)`
+                  : 'PARADO'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className={BTN}
+              disabled={obsBusy}
+              onClick={toggleObsServer}
+            >
+              {obsStatus?.running
+                ? 'Parar OBS'
+                : `Ativar OBS (127.0.0.1:${obsStatus?.port ?? 4545})`}
+            </button>
+          </div>
+
+          {obsStatus?.running && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-ink-800 bg-ink-900/60 px-3 py-2">
+              <code className="truncate font-body text-xs tabular-nums text-brand-300">{obsStatus.url}</code>
+              <button type="button" className={BTN_SOFT} onClick={() => void copyObsUrl()}>
+                {copiedObsUrl ? <Check size={12} className="text-brand-400" /> : <Copy size={12} />}
+                {copiedObsUrl ? 'Copiado!' : 'Copiar URL'}
+              </button>
+            </div>
+          )}
+
+          {obsStatus?.error && (
+            <p className="mt-2 rounded-md border border-amber-500/20 bg-amber-500/5 px-2.5 py-1.5 text-xs text-amber-200/80">
+              {obsStatus.error}
+            </p>
+          )}
+        </div>
+      </Section>
+
       {/* A.9 — Legenda de atalhos */}
-      <footer className="flex flex-wrap gap-x-5 gap-y-1 px-1 text-[11px] text-slate-500">
+      <footer className="flex flex-wrap gap-x-5 gap-y-1 px-1 text-xs text-ink-500">
         <span>
-          <kbd className="text-slate-400">Ctrl+Z</kbd> desfazer
+          <kbd className="text-ink-400">Ctrl+Z</kbd> desfazer
         </span>
         <span>
-          <kbd className="text-slate-400">Ctrl+Y</kbd> refazer
+          <kbd className="text-ink-400">Ctrl+Y</kbd> refazer
         </span>
         <span>
-          <kbd className="text-slate-400">Shift+A</kbd> +1 Equipe A
+          <kbd className="text-ink-400">Shift+A</kbd> +1 Equipe A
         </span>
         <span>
-          <kbd className="text-slate-400">Shift+B</kbd> +1 Equipe B
+          <kbd className="text-ink-400">Shift+B</kbd> +1 Equipe B
         </span>
         <span>
-          <kbd className="text-slate-400">Shift+S</kbd> inverter lados
+          <kbd className="text-ink-400">Shift+S</kbd> inverter lados
         </span>
         <span>
-          <kbd className="text-slate-400">Espaço</kbd> iniciar/pausar
+          <kbd className="text-ink-400">Espaço</kbd> iniciar/pausar
         </span>
       </footer>
     </section>

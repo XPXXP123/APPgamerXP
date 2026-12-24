@@ -499,3 +499,52 @@ export interface ParsedPairing {
   baseUrl: string | null
   exp: number | null
 }
+
+// ---------------------------------------------------------------------------
+// Telemetria do PC (GET /api/v1/telemetry, Bearer) e log (GET /api/v1/logs)
+// ---------------------------------------------------------------------------
+
+// Valores não medidos vêm como null: a UI mostra "sem leitura", nunca zero.
+export interface PlaceTelemetry {
+  sampledAt: number
+  host: {
+    hostname: string
+    platform: string // process.platform
+    osRelease: string
+    arch: string
+    cpuModel: string
+    cpuCores: number // threads lógicas
+    uptimeMs: number // tempo ligado do PC
+  }
+  cpu: { usagePct: number | null } // 0-100, média de todas as threads
+  memory: { totalBytes: number; usedBytes: number; usagePct: number }
+  disk: { totalBytes: number; usedBytes: number; usagePct: number } | null // volume dos dados do app
+  app: { version: string; uptimeMs: number; memoryBytes: number; dbOk: boolean }
+  server: { connectedClients: number; requestsTotal: number; errorsTotal: number }
+  history: PlaceTelemetryPoint[] // mais antigo primeiro, máx. 60 pontos
+}
+
+export interface PlaceTelemetryPoint {
+  at: number
+  cpuPct: number | null
+  memoryPct: number
+}
+
+export type PlaceLogLevel = 'debug' | 'info' | 'warn' | 'error'
+export type PlaceLogScope = 'app' | 'server' | 'pairing' | 'stream' | 'api' | 'db'
+
+// Nunca contém token, código de pareamento, nome ou contato de cliente.
+export interface PlaceLogEntry {
+  id: number // crescente dentro da execução do app
+  at: number
+  level: PlaceLogLevel
+  scope: PlaceLogScope
+  message: string // pt-BR, curta
+  data?: Record<string, string | number | boolean | null>
+}
+
+// Query: level (nível mínimo), limit (1-500, padrão 200), since (id exclusivo).
+export interface PlaceLogsResponse {
+  entries: PlaceLogEntry[] // mais recente primeiro
+  lastId: number // 0 quando vazio
+}

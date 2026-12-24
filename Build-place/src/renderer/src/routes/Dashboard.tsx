@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
-  Activity,
   CalendarClock,
   CircleAlert,
   Clock,
@@ -8,8 +7,7 @@ import {
   History,
   Monitor,
   MonitorPlay,
-  ShieldCheck,
-  TriangleAlert,
+  RefreshCw,
   Wifi,
   WifiOff,
   type LucideIcon
@@ -26,6 +24,7 @@ import type {
 } from '@shared/types'
 import type { BookingAlertItem, PlaceServerStatus } from '@shared/place'
 import { cn } from '../lib/cn'
+import { usePanelLight } from '../lib/motion'
 import TimeTab from '../components/time/TimeTab'
 import BookingsTab from '../components/bookings/BookingsTab'
 import SubscribersTab from '../components/subscribers/SubscribersTab'
@@ -33,19 +32,25 @@ import CorujaoTab from '../components/hud/CorujaoTab'
 import StationsTab from '../components/stations/StationsTab'
 import HistoryTab from '../components/history/HistoryTab'
 import PlaceServerModal from '../components/place/PlaceServerModal'
+import BrandIntro from '../components/brand/BrandIntro'
+import LiveMark from '../components/brand/LiveMark'
+import ArenaStrip from '../components/shell/ArenaStrip'
+import ShellMetric from '../components/shell/ShellMetric'
+import ShellNav, { ShellNavCount, ShellNavItem } from '../components/shell/ShellNav'
 
 const TABS: ReadonlyArray<{
   id: DashboardTab
   label: string
+  short: string
   caption: string
   icon: LucideIcon
 }> = [
-  { id: 'time', label: 'Gestão de Tempo', caption: 'Sessões ativas e cronômetros', icon: Clock },
-  { id: 'corujao', label: 'Corujão HUD', caption: 'Monitores e templates de transmissão', icon: MonitorPlay },
-  { id: 'stations', label: 'Estações', caption: 'Máquinas da LAN House', icon: Monitor },
-  { id: 'bookings', label: 'Agendamentos', caption: 'Reservas de estações e pools por categoria', icon: CalendarClock },
-  { id: 'subscribers', label: 'Assinantes', caption: 'Planos recorrentes e tempo diário', icon: Crown },
-  { id: 'history', label: 'Histórico / Incidentes', caption: 'Ocorrências registradas', icon: History }
+  { id: 'time', label: 'Gestão de Tempo', short: 'Tempo', caption: 'Sessões ativas e cronômetros', icon: Clock },
+  { id: 'corujao', label: 'Corujão HUD', short: 'Corujão', caption: 'Monitores e templates de transmissão', icon: MonitorPlay },
+  { id: 'stations', label: 'Estações', short: 'Estações', caption: 'Máquinas da LAN House', icon: Monitor },
+  { id: 'bookings', label: 'Agendamentos', short: 'Reservas', caption: 'Reservas de estações e pools por categoria', icon: CalendarClock },
+  { id: 'subscribers', label: 'Assinantes', short: 'Assinantes', caption: 'Planos recorrentes e tempo diário', icon: Crown },
+  { id: 'history', label: 'Histórico / Incidentes', short: 'Histórico', caption: 'Ocorrências registradas', icon: History }
 ]
 
 interface DashboardData {
@@ -222,25 +227,11 @@ function useDashboardData(): DashboardData {
   }
 }
 
-function StatusBarItem({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  valueClassName
-}: {
-  icon: LucideIcon
-  label: string
-  value: string
-  hint?: string
-  valueClassName?: string
-}) {
+function StatusBarItem({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="flex min-w-0 items-center gap-1.5" title={hint}>
-      <Icon size={13} className="shrink-0 text-slate-500" />
-      <span className="shrink-0 text-slate-500">{label}</span>
-      <span className={cn('truncate font-medium', valueClassName ?? 'text-slate-300')}>{value}</span>
-    </div>
+    <p className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-ink-400" title={hint}>
+      {label} <span className="font-medium text-ink-200">{value}</span>
+    </p>
   )
 }
 
@@ -248,6 +239,8 @@ export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<DashboardTab>('time')
   const [placeStatus, setPlaceStatus] = useState<PlaceServerStatus | null>(null)
   const [placeModalOpen, setPlaceModalOpen] = useState(false)
+  const [introVisible, setIntroVisible] = useState(true)
+  const handleIntroDone = useCallback(() => setIntroVisible(false), [])
   const {
     health,
     sessions,
@@ -294,150 +287,209 @@ export default function Dashboard() {
       (item.subscriber.validUntil === null || item.subscriber.validUntil >= serverTime)
   ).length
 
+  const activeSessions = sessions.filter((session) => session.status === 'active').length
+
+  // Só apresentação: ligação entre placas do salão e linhas da lista, e sentido da troca de aba.
+  const rootRef = useRef<HTMLDivElement>(null)
+  const mainRef = useRef<HTMLElement>(null)
+  usePanelLight(rootRef)
+  const [linkedKey, setLinkedKey] = useState('')
+  const linkedStations = linkedKey === '' ? [] : linkedKey.split(' ')
+  const [locate, setLocate] = useState<{ stationId: string } | null>(null)
+  const [tabDirection, setTabDirection] = useState(1)
+  const floorSignal = [
+    ...sessions.filter((session) => session.status !== 'finished').map((session) => session.id).sort(),
+    alerts.length
+  ].join('|')
+
+  const openTab = (tab: DashboardTab): void => {
+    const position = (id: DashboardTab): number => TABS.findIndex((item) => item.id === id)
+    if (tab !== activeTab) {
+      setTabDirection(position(tab) > position(activeTab) ? 1 : -1)
+      mainRef.current?.scrollTo({ top: 0 })
+    }
+    setLocate(null)
+    setActiveTab(tab)
+  }
+  const locateStation = (stationId: string): void => {
+    openTab('time')
+    setLocate({ stationId })
+  }
+
+  useEffect(() => {
+    const ids = linkedKey.split(' ')
+    mainRef.current?.querySelectorAll<HTMLElement>('[data-stations]').forEach((row) => {
+      const linked = (row.dataset.stations ?? '').split(' ').some((id) => id !== '' && ids.includes(id))
+      row.toggleAttribute('data-linked', linked)
+    })
+  }, [linkedKey])
+
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
-      <aside className="flex w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-900/60">
-        <div className="flex h-20 shrink-0 items-center gap-3 border-b border-slate-800 px-5">
-          <img src="./assets/brand/gamerxp-logo.png" alt="GamerXP" className="h-9 w-9 shrink-0 rounded-lg object-contain ring-1 ring-slate-700/80" />
-          <div className="min-w-0">
-            <p className="text-base font-bold tracking-tight">
-              Gamer<span className="text-emerald-400">XP</span>
-            </p>
-            <p className="truncate text-[10px] uppercase tracking-widest text-slate-500">E-SPORTS ARENA</p>
-          </div>
-        </div>
-
-        <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
-          <p className="gx-section-title px-3 pb-2 pt-1">Navegação</p>
-          {TABS.map((tab) => {
-            const Icon = tab.icon
-            const active = activeTab === tab.id
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  'group flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition',
-                  active
-                    ? 'bg-emerald-500/10 text-emerald-300 ring-1 ring-inset ring-emerald-500/20'
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100'
-                )}
-              >
-                <Icon size={17} className={active ? 'text-emerald-400' : 'text-slate-500 group-hover:text-slate-300'} />
-                <span className="flex-1 truncate">{tab.label}</span>
-                {tab.id === 'time' && alerts.length > 0 && (
-                  <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white">
-                    {alerts.length}
-                  </span>
-                )}
-                {tab.id === 'bookings' && bookingAlerts.length > 0 && (
-                  <span
-                    title="Reservas aguardando decisão"
-                    className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-slate-950"
-                  >
-                    {bookingAlerts.length}
-                  </span>
-                )}
-                {tab.id === 'subscribers' &&
-                  (subscribersPlayingNow > 0 || subscribersActive > 0) && (
-                    <span
-                      title={
-                        subscribersPlayingNow > 0
-                          ? `${subscribersPlayingNow} assinantes jogando agora · ${subscribersActive} ativos`
-                          : `${subscribersActive} assinantes ativos`
-                      }
-                      className={cn(
-                        'inline-flex h-5 min-w-5 shrink-0 items-center gap-1 rounded-full border px-1.5 text-[10px] font-semibold tabular-nums',
-                        subscribersPlayingNow > 0
-                          ? 'border-violet-400/40 bg-violet-500/20 text-violet-200'
-                          : 'border-slate-700 bg-slate-800/80 text-slate-400'
-                      )}
-                    >
-                      {subscribersPlayingNow > 0 && <Crown size={10} />}
-                      {subscribersPlayingNow > 0 ? subscribersPlayingNow : subscribersActive}
-                    </span>
-                  )}
-                {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />}
-              </button>
-            )
-          })}
-        </nav>
-
-        <div className="shrink-0 border-t border-slate-800 p-4">
+    <div ref={rootRef} className="gx-ui flex h-dvh w-screen flex-col overflow-hidden min-[700px]:flex-row">
+      <ShellNav
+        activeKey={activeTab}
+        signal={floorSignal}
+        markHidden={introVisible}
+        footer={
           <button
             type="button"
             onClick={() => setPlaceModalOpen(true)}
             title="Configurar servidor Multi-Place e pareamento de dispositivos"
-            className={cn(
-              'flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left transition',
-              placeRunning
-                ? 'border-emerald-500/40 bg-emerald-500/10 hover:border-emerald-400/60'
-                : 'border-slate-700/70 bg-slate-800/40 hover:border-slate-600'
-            )}
+            className="flex min-h-12 w-full min-w-11 items-center justify-center gap-1 rounded-control py-1.5 text-left transition-colors duration-150 ease-gx hover:bg-ink-800 min-[700px]:flex-col min-[1280px]:flex-row min-[1280px]:justify-start min-[1280px]:gap-3 min-[1280px]:px-3"
           >
             {placeRunning ? (
-              <Wifi size={14} className="shrink-0 text-emerald-400" />
+              <Wifi size={18} aria-hidden="true" className="shrink-0 text-brand-300" />
             ) : (
-              <WifiOff size={14} className="shrink-0 text-slate-400" />
+              <WifiOff size={18} aria-hidden="true" className="shrink-0 text-ink-400" />
             )}
-            <div className="min-w-0 flex-1">
-              <p
-                className={cn(
-                  'truncate text-[11px] font-semibold',
-                  placeRunning ? 'text-emerald-300' : 'text-slate-300'
-                )}
-              >
+            <span aria-hidden="true" className="text-xs text-ink-300 max-[699px]:hidden min-[1280px]:hidden">
+              Servidor
+            </span>
+            <span className="sr-only min-w-0 min-[1280px]:not-sr-only min-[1280px]:flex-1">
+              <span className="block truncate text-sm font-medium text-ink-100">
                 {placeRunning ? `Servidor ativo · :${placeStatus?.port}` : 'Servidor parado'}
-              </p>
-              <p className="truncate text-[10px] text-slate-500">
+              </span>
+              <span className="block truncate text-xs text-ink-400">
                 {placeRunning
                   ? `${placeStatus?.clientsCount ?? 0} cliente(s) SSE conectado(s)`
                   : 'Clique para configurar'}
-              </p>
-            </div>
-            {placeRunning && (
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-            )}
+              </span>
+            </span>
           </button>
-        </div>
-      </aside>
+        }
+      >
+        {TABS.map((tab) => (
+          <ShellNavItem
+            key={tab.id}
+            icon={tab.icon}
+            label={tab.label}
+            shortLabel={tab.short}
+            active={activeTab === tab.id}
+            onSelect={() => openTab(tab.id)}
+          >
+            {tab.id === 'time' && alerts.length > 0 && (
+              <ShellNavCount key={alerts.length} className="bg-rose-500 text-ink-950">{alerts.length}</ShellNavCount>
+            )}
+            {tab.id === 'bookings' && bookingAlerts.length > 0 && (
+              <ShellNavCount title="Reservas aguardando decisão" className="bg-amber-400 text-ink-950">
+                {bookingAlerts.length}
+              </ShellNavCount>
+            )}
+            {tab.id === 'subscribers' && (subscribersPlayingNow > 0 || subscribersActive > 0) && (
+              <ShellNavCount
+                title={
+                  subscribersPlayingNow > 0
+                    ? `${subscribersPlayingNow} assinantes jogando agora · ${subscribersActive} ativos`
+                    : `${subscribersActive} assinantes ativos`
+                }
+                className={
+                  subscribersPlayingNow > 0 ? 'bg-royal-800 text-royal-100' : 'bg-ink-800 text-ink-300'
+                }
+              >
+                {subscribersPlayingNow > 0 && <Crown size={12} aria-hidden="true" className="max-[1279px]:hidden" />}
+                {subscribersPlayingNow > 0 ? subscribersPlayingNow : subscribersActive}
+              </ShellNavCount>
+            )}
+          </ShellNavItem>
+        ))}
+      </ShellNav>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-20 shrink-0 items-center justify-between gap-4 border-b border-slate-800 bg-slate-950/60 px-6">
-          <div className="min-w-0">
-            <h1 className="truncate text-lg font-semibold tracking-tight">{activeMeta.label}</h1>
-            <p className="truncate text-xs text-slate-500">{activeMeta.caption}</p>
+      <div inert={introVisible} className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header
+          data-intro-reveal="header"
+          className="flex min-h-22 shrink-0 flex-wrap items-center gap-x-4 gap-y-3 border-b border-ink-800 px-4 py-3 min-[1000px]:h-22 min-[1000px]:flex-nowrap min-[1000px]:py-0 min-[1280px]:gap-x-6 min-[1280px]:px-6"
+        >
+          <LiveMark
+            title="GamerXP E-Sports Arena"
+            signal={floorSignal}
+            hidden={introVisible}
+            className="w-12 shrink-0 min-[700px]:hidden"
+          />
+          <div key={activeTab} className="gx-drop min-w-0 flex-1 min-[1000px]:min-w-60">
+            <h1 className="gx-title truncate text-2xl" title={activeMeta.caption}>
+              <span className="max-[419px]:hidden">{activeMeta.label}</span>
+              <span className="min-[420px]:hidden">{activeMeta.id === 'history' ? activeMeta.short : activeMeta.label}</span>
+            </h1>
+            <dl aria-label="Resumo da operação" className="mt-1 flex flex-wrap gap-x-3.5">
+              <ShellMetric
+                label={activeSessions === 1 ? 'sessão ativa' : 'sessões ativas'}
+                value={String(activeSessions)}
+                highlight={activeSessions > 0}
+              />
+              <ShellMetric
+                label={alerts.length === 1 ? 'alerta' : 'alertas'}
+                value={String(alerts.length)}
+                highlight={alerts.length > 0}
+                highlightClassName="text-rose-300"
+              />
+              <ShellMetric
+                label={bookingAlerts.length === 1 ? 'reserva pendente' : 'reservas pendentes'}
+                value={String(bookingAlerts.length)}
+                highlight={bookingAlerts.length > 0}
+                highlightClassName="text-amber-300"
+              />
+              <ShellMetric
+                label="assinantes"
+                value={`${subscribersPlayingNow}/${subscribersActive}`}
+                hint="Jogando agora / ativos"
+                highlight={subscribersPlayingNow > 0}
+                highlightClassName="text-royal-300"
+              />
+            </dl>
           </div>
+
+          <ArenaStrip
+            stations={stations}
+            sessions={sessions}
+            now={serverTime}
+            live={!introVisible}
+            linkedStations={linkedStations}
+            onLink={(stationId) => setLinkedKey(stationId ?? '')}
+            onLocate={locateStation}
+          />
+
           <button
             type="button"
             onClick={reload}
-            className="gx-badge shrink-0 transition hover:border-emerald-500/40 hover:text-emerald-300"
+            title={loading ? 'Carregando dados...' : 'Atualizar dados'}
+            className="gx-btn min-w-9 shrink-0 px-2.5"
           >
-            <Activity size={12} /> {loading ? 'Carregando dados...' : 'Atualizar dados'}
+            <RefreshCw size={16} aria-hidden="true" className={loading ? 'animate-spin' : undefined} />
+            <span className="sr-only">{loading ? 'Carregando dados...' : 'Atualizar dados'}</span>
           </button>
         </header>
 
         {error && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-amber-500/20 bg-amber-500/5 px-6 py-2 text-xs text-amber-200/80">
-            <CircleAlert size={13} className="shrink-0" />
+          <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-6 text-sm text-amber-100">
+            <CircleAlert size={16} aria-hidden="true" className="shrink-0 text-amber-300" />
             <span className="flex-1">{error}</span>
             <button
               type="button"
               onClick={reload}
-              className="shrink-0 underline underline-offset-2 transition hover:text-amber-100"
+              className="min-h-9 shrink-0 px-2 font-semibold underline underline-offset-2 transition-colors hover:text-amber-50"
             >
               Tentar novamente
             </button>
           </div>
         )}
 
-        <main className="min-h-0 flex-1 overflow-y-auto p-6">
+        <main
+          ref={mainRef}
+          data-intro-reveal="main"
+          onPointerOver={(event) => {
+            const row = (event.target as HTMLElement).closest<HTMLElement>('[data-stations]')
+            setLinkedKey(row?.dataset.stations ?? '')
+          }}
+          onPointerLeave={() => setLinkedKey('')}
+          className="min-h-0 flex-1 overflow-y-auto p-3 min-[700px]:p-4 min-[1280px]:p-6"
+        >
+          <div key={activeTab} className="gx-tab-in" style={{ '--tab-dir': tabDirection } as CSSProperties}>
           {activeTab === 'time' && (
             <TimeTab
               sessions={sessions}
               stations={stations}
               serverTime={serverTime}
+              locate={locate}
               onDataChanged={reload}
             />
           )}
@@ -450,50 +502,31 @@ export default function Dashboard() {
           {activeTab === 'history' && (
             <HistoryTab incidents={incidents} sessions={sessions} stations={stations} />
           )}
+          </div>
         </main>
 
-        <footer className="flex h-10 shrink-0 flex-wrap items-center gap-x-5 gap-y-1 border-t border-slate-800 bg-slate-950/80 px-6 text-[11px]">
-          <StatusBarItem
-            icon={health ? ShieldCheck : CircleAlert}
-            label="SQLite local"
-            value={health ? 'Conectado' : 'Indisponível'}
-            hint={health?.dbPath}
-          />
-          <StatusBarItem
-            icon={Activity}
-            label="Sessões ativas"
-            value={String(sessions.filter((session) => session.status === 'active').length)}
-          />
-          <StatusBarItem
-            icon={TriangleAlert}
-            label="Alertas"
-            value={String(alerts.length)}
-            valueClassName={alerts.length > 0 ? 'text-rose-300 font-semibold' : 'text-slate-300'}
-          />
-          <StatusBarItem
-            icon={CalendarClock}
-            label="Reservas pendentes"
-            value={String(bookingAlerts.length)}
-            valueClassName={bookingAlerts.length > 0 ? 'text-amber-300 font-semibold' : 'text-slate-300'}
-          />
-          <StatusBarItem
-            icon={Crown}
-            label="Assinantes"
-            value={`${subscribersPlayingNow}/${subscribersActive}`}
-            hint="Jogando agora / ativos"
-            valueClassName={subscribersPlayingNow > 0 ? 'text-violet-300 font-semibold' : 'text-slate-300'}
-          />
-          <StatusBarItem icon={Monitor} label="Estações" value={String(stations.length)} />
-          <StatusBarItem icon={MonitorPlay} label="Monitores" value={String(displays.length)} />
-          <div className="ml-auto flex items-center gap-3 text-slate-500">
-            <WifiOff size={12} className="text-slate-500" />
-            <span>App v{health?.appVersion ?? '—'}</span>
-            <span>Electron v{health?.electronVersion ?? '—'}</span>
-          </div>
+        <footer className="flex h-8 shrink-0 items-center gap-x-6 overflow-hidden border-t border-ink-800 px-4 text-xs max-[699px]:hidden min-[1280px]:px-6">
+          <p className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-ink-400" title={health?.dbPath}>
+            <span
+              aria-hidden="true"
+              className={cn('h-1.5 w-1.5 shrink-0 rounded-full', health ? 'bg-brand-400' : 'bg-rose-400')}
+            />
+            SQLite local{' '}
+            <span className={cn('font-medium', health ? 'text-ink-200' : 'text-rose-300')}>
+              {health ? 'Conectado' : 'Indisponível'}
+            </span>
+          </p>
+          <StatusBarItem label="Estações" value={String(stations.length)} />
+          <StatusBarItem label="Monitores" value={String(displays.length)} />
+          <p className="ml-auto whitespace-nowrap text-ink-400">
+            App v{health?.appVersion ?? '—'}
+            <span className="ml-4">Electron v{health?.electronVersion ?? '—'}</span>
+          </p>
         </footer>
       </div>
 
       {placeModalOpen && <PlaceServerModal onClose={() => setPlaceModalOpen(false)} />}
+      {introVisible && <BrandIntro onDone={handleIntroDone} />}
     </div>
   )
 }

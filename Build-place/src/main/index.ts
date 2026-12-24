@@ -16,9 +16,11 @@ import { ObsHudServer } from './obsServer'
 import { TeamLogoStore } from './teamLogos'
 import { PlaceAuthService } from './placeAuth'
 import { PlaceServer } from './placeServer'
+import { Logger } from './logger'
+import { TelemetrySampler } from './telemetry'
 import { IPC_CHANNELS } from '../shared/ipc'
 import type { AlertQueueItem, SessionsTickPayload, SubscriberWithTodayUsage } from '../shared/types'
-import type { Booking, BookingAlertItem } from '../shared/place'
+import type { Booking, BookingAlertItem, PlaceLogScope } from '../shared/place'
 
 let mainWindow: BrowserWindow | null = null
 let database: GamerXpDatabase | null = null
@@ -30,6 +32,14 @@ let obsServer: ObsHudServer | null = null
 let placeServer: PlaceServer | null = null
 const alertWindowManager = new AlertWindowManager()
 let dbClosed = false
+let logger: Logger | null = null
+let shutdownLogged = false
+
+// Usa o log do Place quando já existe; antes disso, o console.
+function logError(scope: PlaceLogScope, message: string, error: unknown): void {
+  if (logger) logger.error(scope, message, undefined, error)
+  else console.error(`[main] ${message}:`, error)
+}
 
 // Envia eventos push ao renderer apenas quando a janela principal está pronta.
 function sendToMain(channel: string, payload: unknown): void {
@@ -80,7 +90,7 @@ function closeDatabase(): void {
   try {
     database?.close()
   } catch (error) {
-    console.error('[main] Falha ao fechar o banco local:', error)
+    logError('db', 'Falha ao fechar o banco local', error)
   } finally {
     database = null
   }
@@ -88,10 +98,15 @@ function closeDatabase(): void {
 
 // Encerramento idempotente: chamado uma ou várias vezes pelo before-quit.
 function shutdown(): void {
+  if (!shutdownLogged) {
+    shutdownLogged = true
+    logger?.info('app', 'Aplicativo encerrando')
+  }
+
   try {
     timerEngine?.stop()
   } catch (error) {
-    console.error('[main] Falha ao parar o motor de timers:', error)
+    logError('app', 'Falha ao parar o motor de timers', error)
   }
   timerEngine = null
   domainService = null
@@ -99,38 +114,38 @@ function shutdown(): void {
   try {
     hudStore?.stopClock()
   } catch (error) {
-    console.error('[main] Falha ao parar o relógio do HUD:', error)
+    logError('app', 'Falha ao parar o relógio do HUD', error)
   }
   hudStore = null
 
   try {
     alertWindowManager.forceClose()
   } catch (error) {
-    console.error('[main] Falha ao fechar a janela de alerta:', error)
+    logError('app', 'Falha ao fechar a janela de alerta', error)
   }
 
   try {
     hudWindowManager?.forceClose()
   } catch (error) {
-    console.error('[main] Falha ao fechar a janela do HUD:', error)
+    logError('app', 'Falha ao fechar a janela do HUD', error)
   }
   hudWindowManager = null
 
   try {
     void obsServer?.stop().catch((error) => {
-      console.error('[main] Falha ao parar o servidor OBS:', error)
+      logError('server', 'Falha ao parar o servidor OBS', error)
     })
   } catch (error) {
-    console.error('[main] Falha ao parar o servidor OBS:', error)
+    logError('server', 'Falha ao parar o servidor OBS', error)
   }
   obsServer = null
 
   try {
     void placeServer?.stop().catch((error) => {
-      console.error('[main] Falha ao parar o servidor Place:', error)
+      logError('server', 'Falha ao parar o servidor Place', error)
     })
   } catch (error) {
-    console.error('[main] Falha ao parar o servidor Place:', error)
+    logError('server', 'Falha ao parar o servidor Place', error)
   }
   placeServer = null
 
@@ -205,6 +220,18 @@ if (gotSingleInstanceLock) {
   app
     .whenReady()
     .then(async () => {
+      const appLogger = new Logger({ dir: join(app.getPath('userData'), 'logs') })
+      logger = appLogger
+      appLogger.info('app', 'Aplicativo iniciado', {
+        version: app.getVersion(),
+        platform: process.platform
+      })
+      // Só observa: o encerramento por exceção continua como antes.
+      process.on('uncaughtExceptionMonitor', (error, origin) => {
+        appLogger.error('app', 'Exceção não capturada', { origin }, error)
+        appLogger.flushSync()
+      })
+
       if (!process.env.ELECTRON_RENDERER_URL) {
         session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
           callback({
@@ -235,7 +262,7 @@ if (gotSingleInstanceLock) {
       try {
         dailyHistory.checkDayRollover(Date.now())
       } catch (error) {
-        console.error('[main] Falha na verificação de virada do dia:', error)
+        logError('app', 'Falha na verificação de virada do dia', error)
       }
 
       const teamLogoStore = new TeamLogoStore(join(app.getPath('userData'), 'team-logos'))
@@ -327,7 +354,13 @@ if (gotSingleInstanceLock) {
 
       // Servidor Multi-Place (F8.3): auth/pareamento + HTTP/SSE opcional.
       const placeAuth = new PlaceAuthService({ db, appVersion: app.getVersion() })
-      const place = new PlaceServer({ domain, auth: placeAuth, dailyHistory })
+      const place = new PlaceServer({
+        domain,
+        auth: placeAuth,
+        dailyHistory,
+        logger: appLogger,
+        telemetry: new TelemetrySampler({ diskPath: app.getPath('userData') })
+      })
       placeServer = place
 
       // Modo 'server' sobe no boot; falha de porta vira status.error sem
@@ -341,7 +374,7 @@ if (gotSingleInstanceLock) {
             sendToMain(IPC_CHANNELS.EVENTS_PLACE_SERVER_STATUS, status)
           })
           .catch((error: unknown) => {
-            console.error('[main] Falha ao iniciar o servidor Place:', error)
+            logError('server', 'Falha ao iniciar o servidor Place', error)
           })
       }
 
@@ -374,7 +407,8 @@ if (gotSingleInstanceLock) {
       })
     })
     .catch((error: unknown) => {
-      console.error('[main] Falha ao inicializar o GamerXP:', error)
+      logError('app', 'Falha ao inicializar o GamerXP', error)
+      logger?.flushSync()
       app.quit()
     })
 }
@@ -391,15 +425,17 @@ app.on('before-quit', (event) => {
     void serverToStop
       .stop()
       .catch((error: unknown) => {
-        console.error('[main] Falha ao parar o servidor Place:', error)
+        logError('server', 'Falha ao parar o servidor Place', error)
       })
-      .finally(() => {
+      .finally(async () => {
         shutdown()
+        await logger?.flush()
         app.quit()
       })
     return
   }
   shutdown()
+  logger?.flushSync()
 })
 
 app.on('window-all-closed', () => {

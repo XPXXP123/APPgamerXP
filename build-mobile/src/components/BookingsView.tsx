@@ -12,7 +12,7 @@ import type { UsePlaceActionsResult } from '../hooks/usePlaceActions'
 import type { Booking, BookingStatus, PlaceSnapshot } from '../types/place'
 import { CheckInModal, NewBookingModal } from './BookingModals'
 import { BOOKING_STATUS_LABELS, CATEGORY_LABELS, formatDateTime } from './format'
-import { Badge, Card, EmptyState, PrimaryButton, type Tone } from './ui'
+import { Badge, EmptyState, PrimaryButton, type Tone } from './ui'
 
 type FilterKey = 'all' | 'scheduled' | 'late' | 'active' | 'history'
 
@@ -94,23 +94,24 @@ export function BookingsView({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-3 px-1">
         <div>
-          <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
-            Agendamentos
-          </h2>
-          <p className="text-xs text-slate-400">{sorted.length} reserva{sorted.length === 1 ? '' : 's'}</p>
+          <h2 className="gx-title text-xl">Agenda</h2>
+          <p className="text-xs text-ink-400">
+            {sorted.length} reserva{sorted.length === 1 ? '' : 's'}
+          </p>
         </div>
-        <PrimaryButton
-          onClick={() => setShowNewModal(true)}
-          className="w-auto px-3 py-2 text-xs"
-        >
+        <PrimaryButton onClick={() => setShowNewModal(true)} className="px-3 text-xs">
           <Plus className="h-4 w-4" aria-hidden />
           Nova Reserva
         </PrimaryButton>
       </div>
 
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
+      <div
+        className="flex gap-0.5 overflow-x-auto rounded-panel border border-ink-700/60 bg-ink-900 p-0.5"
+        role="tablist"
+        aria-label="Filtrar reservas"
+      >
         {FILTERS.map((item) => {
           const count = sorted.filter((booking) => matchesFilter(booking.status, item.key)).length
           const active = filter === item.key
@@ -118,17 +119,17 @@ export function BookingsView({
             <button
               key={item.key}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => setFilter(item.key)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+              className={`flex min-h-11 shrink-0 items-center gap-1 rounded-control px-2 text-xs font-semibold transition-colors ${
                 active
-                  ? 'border-gx-cyan/60 bg-gx-cyan/15 text-gx-cyan'
-                  : 'border-gx-line bg-gx-panel text-slate-400 hover:text-slate-200'
+                  ? 'bg-brand-400/15 text-brand-300'
+                  : 'text-ink-400 hover:bg-ink-800 hover:text-ink-200'
               }`}
             >
               {item.label}
-              <span className={`text-[10px] ${active ? 'text-gx-cyan' : 'text-slate-500'}`}>
-                {count}
-              </span>
+              <span className={`text-xs ${active ? 'text-brand-300' : 'text-ink-500'}`}>{count}</span>
             </button>
           )
         })}
@@ -141,7 +142,7 @@ export function BookingsView({
           description="Crie uma nova reserva ou selecione outro status para visualizar os agendamentos."
         />
       ) : (
-        <div className="space-y-2">
+        <div className="gx-panel divide-y divide-ink-700/50 overflow-hidden">
           {visible.map((booking) => {
             const canConfirm =
               booking.status === 'scheduled' || booking.status === 'late_unacked'
@@ -150,12 +151,12 @@ export function BookingsView({
               booking.status === 'late_unacked' ||
               booking.status === 'expired_unacked'
             return (
-              <Card key={booking.id} className="p-3.5">
+              <article key={booking.id} className="px-4 py-3.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-white">{booking.customerName}</p>
-                    <p className="mt-0.5 flex items-center gap-1 text-xs text-gx-cyan/90">
-                      <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                    <p className="truncate text-sm font-semibold text-ink-50">{booking.customerName}</p>
+                    <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-300">
+                      <CalendarClock className="h-3.5 w-3.5 shrink-0 text-brand-400" aria-hidden />
                       {formatDateTime(booking.startsAt)} – {formatDateTime(booking.endsAt)}
                     </p>
                   </div>
@@ -164,32 +165,32 @@ export function BookingsView({
                   </Badge>
                 </div>
 
-                <p className="mt-2 flex items-center gap-1 text-[11px] text-slate-400">
+                <p className="mt-1.5 flex items-center gap-1 text-xs text-ink-400">
                   <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
                   <span className="truncate">{bookingTargetLabel(booking, stationNames)}</span>
                 </p>
                 {booking.phone ? (
-                  <p className="mt-0.5 text-[11px] text-slate-500">{booking.phone}</p>
+                  <p className="mt-0.5 text-xs text-ink-500">{booking.phone}</p>
                 ) : null}
                 {booking.notes ? (
-                  <p className="mt-1.5 rounded-lg bg-gx-card px-2.5 py-1.5 text-[11px] text-slate-300">
+                  <p className="mt-2 rounded-control bg-ink-800/60 px-2.5 py-1.5 text-xs text-ink-300">
                     {booking.notes}
                   </p>
                 ) : null}
 
                 {canDismiss ? (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
+                  <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2">
                     {canConfirm ? (
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => setCheckInTarget(booking)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-gx-cyan px-3 py-1.5 text-xs font-bold text-gx-dark disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-control bg-brand-400 px-3 text-xs font-bold text-ink-950 transition-colors hover:bg-brand-300 disabled:opacity-50"
                       >
                         {actions.busyKey === `checkin:${booking.id}` ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                         ) : (
-                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+                          <CheckCircle2 className="h-4 w-4" aria-hidden />
                         )}
                         Check-in
                       </button>
@@ -198,29 +199,29 @@ export function BookingsView({
                       type="button"
                       disabled={busy}
                       onClick={() => void actions.noShow(booking.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-gx-line px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-amber-400/50 disabled:opacity-50"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-ink-700 px-3 text-xs font-semibold text-ink-200 transition-colors hover:border-amber-400/50 hover:text-amber-200 disabled:opacity-50"
                     >
-                      <XCircle className="h-3.5 w-3.5" aria-hidden />
+                      <XCircle className="h-4 w-4" aria-hidden />
                       No-Show
                     </button>
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void actions.cancel(booking.id)}
-                      className="rounded-lg border border-gx-line px-3 py-1.5 text-xs font-semibold text-slate-400 hover:border-rose-400/50 hover:text-rose-300 disabled:opacity-50"
+                      className="inline-flex min-h-11 items-center rounded-control px-3 text-xs font-semibold text-ink-400 transition-colors hover:text-rose-300 disabled:opacity-50"
                     >
                       Cancelar
                     </button>
                   </div>
                 ) : null}
-              </Card>
+              </article>
             )
           })}
         </div>
       )}
 
       {actions.error ? (
-        <p className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+        <p className="rounded-control border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
           {actions.error}
         </p>
       ) : null}
