@@ -264,6 +264,8 @@ export function usePlaceConnection(
             handleUnauthorized()
             return
           }
+          // O stream já confirmou os dados: esta falha não derruba a conexão.
+          if (streamOpen && fresh) return
           setError(cause instanceof Error ? cause.message : 'Falha ao carregar snapshot.')
           setStatus('offline')
           logState('offline')

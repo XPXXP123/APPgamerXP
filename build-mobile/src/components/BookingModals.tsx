@@ -316,7 +316,7 @@ export function CheckInModal({
   onClose: () => void
   onSubmit: (stationIds: string[]) => Promise<boolean>
 }) {
-  const { values: { selected }, update, clear } = useDraft(`checkIn:${booking.id}`, () => ({
+  const { values: draft, update, clear } = useDraft(`checkIn:${booking.id}`, () => ({
     selected: booking.mode === 'specific_stations' ? booking.stationIds : []
   }))
   const [error, setError] = useState<string | null>(null)
@@ -349,6 +349,13 @@ export function CheckInModal({
   const candidateStations = stations.filter(
     (station) => station.active && (booking.mode === 'specific_stations' || station.category === booking.category)
   )
+  // Uma estação do rascunho pode ter sido ocupada enquanto o formulário estava fechado.
+  const selected = booking.mode === 'specific_stations'
+    ? draft.selected
+    : draft.selected.filter(
+        (id) =>
+          candidateStations.some((station) => station.id === id) && !occupiedIds.has(id) && !reservedIds.has(id)
+      )
 
   const toggle = (id: string): void => {
     update({ selected: selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id] })

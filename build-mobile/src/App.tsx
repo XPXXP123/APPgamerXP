@@ -63,6 +63,7 @@ export default function App() {
   const pair = modal?.kind === 'pair' ? modal : null
   const lastModal = useRef<{ id: number; modal: Modal } | null>(null)
   const nextModalId = useRef(0)
+  const closingModalId = useRef<number | null>(null)
   const pendingPlace = useRef<string | null>(null)
   const [revokedPlace, setRevokedPlace] = useState<SavedPlace | null>(null)
   const openedAtRef = useRef(0)
@@ -92,6 +93,7 @@ export default function App() {
 
   useEffect(() => {
     const onPopState = (event: PopStateEvent): void => {
+      closingModalId.current = null
       let nav = event.state as NavState | null
       if (pendingPlace.current) {
         nav = { placeId: pendingPlace.current }
@@ -126,8 +128,15 @@ export default function App() {
   const closeModal = (): void => {
     // Uma resposta tardia não deve fechar outra tela.
     if (!modal || lastModal.current?.modal !== modal) return
-    if (window.history.state?.modalId === lastModal.current.id) window.history.back()
+    const id = lastModal.current.id
+    // O popstate é assíncrono: um toque duplo não pode voltar duas vezes.
+    if (closingModalId.current === id || window.history.state?.modalId !== id) return
+    closingModalId.current = id
+    window.history.back()
   }
+
+  // Entradas do histórico entre a tela atual e a lista de PCs.
+  const stepsToHome = 1 + (logsOpen ? 1 : 0) + (modal ? 1 : 0)
 
   const openPlace = (id: string): void => {
     const nav: NavState = { placeId: id }
@@ -135,7 +144,7 @@ export default function App() {
     if (modal && openPlaceId) {
       // Volta à lista e empilha só o novo PC, descartando a gaveta e o PC anterior.
       pendingPlace.current = id
-      window.history.go(-2)
+      window.history.go(-stepsToHome)
     } else if (openPlaceId || modal) window.history.replaceState(nav, '')
     else window.history.pushState(nav, '')
     if (id !== openPlaceId) openedAtRef.current = Date.now()
@@ -168,7 +177,7 @@ export default function App() {
     if (revokedPlace?.id === id) setRevokedPlace(null)
     if (openPlaceId === id) {
       lastModal.current = null
-      window.history.go(modal ? -2 : -1)
+      window.history.go(-stepsToHome)
     }
   }
 
